@@ -30,6 +30,7 @@ project "Core"
 
    targetdir ("../Binaries/" .. OutputDir .. "/%{prj.name}")
    objdir ("../Binaries/Intermediates/" .. OutputDir .. "/%{prj.name}")
+   debugdir "%{wks.location}"
 
    filter "system:windows"
        systemversion "latest"
