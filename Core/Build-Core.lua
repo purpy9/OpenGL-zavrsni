@@ -5,11 +5,27 @@ project "Core"
    targetdir "Binaries/%{cfg.buildcfg}"
    staticruntime "off"
 
-   files { "Source/**.h", "Source/**.cpp" }
+   files { "Source/**.h", "Source/**.cpp", "Source/**.hpp", "Source/**.c", "../External/glad/src/glad.c" }
 
    includedirs
    {
-      "Source"
+      "Source",
+      "../Core/Source",
+      "../External/cgltf",
+      "../External/glad/include",
+      "../External/glfw/include",
+      "../External/glm"
+   }
+
+   libdirs
+   {
+      "../External/glfw/lib-vc2022"
+   }
+   
+   links
+   {
+      "glfw3_mt",
+      "opengl32" -- example, depending on platform
    }
 
    targetdir ("../Binaries/" .. OutputDir .. "/%{prj.name}")
