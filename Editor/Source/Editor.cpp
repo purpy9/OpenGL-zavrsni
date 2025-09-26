@@ -6,6 +6,9 @@
 #include <iostream>
 #include <filesystem>
 
+#include <windows.h>
+#include <commdlg.h>
+
 #include "Core/Shader.h"
 #include "Core/Model.h"
 
@@ -13,15 +16,55 @@ unsigned int shaderProgram;
 float screenWidth = 1600.0f;
 float screenHeight = 900.0f;
 
+bool openDialogPressed = false;
+
+Model model;
+
 // Function to handle window resizing
-void static framebuffer_size_callback(GLFWwindow* window, int width, int height) {
+static void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
+static std::wstring OpenFileDialog() {
+    wchar_t szFile[MAX_PATH] = { 0 };
+
+    OPENFILENAME ofn{};
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = nullptr;
+    ofn.lpstrFile = szFile;
+    ofn.nMaxFile = MAX_PATH;
+    ofn.lpstrFilter = L"Models\0*.glb\0";
+    ofn.nFilterIndex = 1;
+    ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
+
+    if (GetOpenFileNameW(&ofn)) {
+        return std::wstring(ofn.lpstrFile);
+    }
+    return {};
+}
+
 // Function to handle input
-void static processInput(GLFWwindow* window) {
+static void processInput(GLFWwindow* window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, true);
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+        if (!openDialogPressed) {
+            openDialogPressed = true;
+
+            std::wstring path = OpenFileDialog();
+
+            if (!path.empty()) {
+                if (!model.loadFromFile(path)) {
+                    std::cerr << "Failed to load model from path: " << std::endl;
+                }
+            }
+        }
+    }
+    else
+    {
+        openDialogPressed = false;
     }
 }
 
@@ -52,10 +95,8 @@ int main() {
 
     Shader shader("Resources/Shaders/vertex.glsl", "Resources/Shaders/fragment.glsl");
 
-    Model model;
-
-    if (!model.loadFromFile("Resources/Models/goodMic1.glb")) {
-        std::cerr << "Failed to load model from path: " << "Resources/Models/goodMic1.glb" << std::endl;
+    if (!model.loadFromFile(OpenFileDialog())) {
+        std::cerr << "Failed to load model from path: " << std::endl;
         return -1;
     }
 
