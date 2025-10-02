@@ -2,8 +2,6 @@
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
 
-
-
 // IMPORTANT: glad.h must be included before glfw3.h
 #include <glad/glad.h>              //A loader that finds and loads modern OpenGL function pointers at runtime.
 #include <glfw3.h>                  //A library for creating windows, contexts, and handling user input.
@@ -13,6 +11,7 @@
 
 #include "Core/Shader.h"
 #include "Core/Model.h"
+#include "Core/FileDialog.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
@@ -95,8 +94,6 @@ int main() {
 
     glm::mat4 viewM = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -9.0f)); //view matrix
 
-    model.loadFromFile("resources/models/goodMic1.glb");
-
     initializeImGui(window);
     glm::vec4 objectColor(1.0f, 0.0f, 1.0f, 1.0f);
     float modelScale = 1.0f;
@@ -107,9 +104,10 @@ int main() {
         processInput(window);
 
         // Rendering commands here
-        glClearColor(0.2f, 0.3f, 0.3f, 1.0f); // Dark cyan background
+        glClearColor(24.0f/255.0f, 24.0f / 255.0f, 24.0f / 255.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+        //Making new frame for imgui
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
@@ -117,6 +115,17 @@ int main() {
         shader.use();
 
         ImGui::Begin("Object properties");
+
+        if (ImGui::Button("Load model", ImVec2(100, 25))) {
+            std::string path;
+            if (FileDialog::getPath(path)) {
+                model.loadFromFile(path);
+
+                objectColor = glm::vec4(1.0f, 0.0f, 1.0f, 1.0f);;
+                modelScale = 1.0f;
+            }
+        }
+
         ImGui::ColorEdit4("Color", &objectColor[0]);
         ImGui::SliderFloat("Model Scale", &modelScale, 0.1f, 5.0f);
         ImGui::End();

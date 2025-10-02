@@ -11,6 +11,7 @@ project "Core"
     "Source/**.hpp",
     "Source/**.c",
     "../external/glad/src/glad.c",
+	"../external/tinyfiledialogs/tinyfiledialogs.c",
 
     -- ImGui core
     "../external/imgui/imgui.cpp",
@@ -33,7 +34,8 @@ project "Core"
       "../external/glfw/include",
       "../external/glm",
 	  "../external/imgui",
-	  "../external/stb_image"
+	  "../external/stb_image",
+	  "../external/tinyfiledialogs"
    }
 
    libdirs
