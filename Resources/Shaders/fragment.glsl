@@ -5,6 +5,7 @@ in vec3 vNormal;
 in vec3 vFragPos;
 
 uniform float uTime;
+uniform vec3 uColor;
 
 void main()
 {
@@ -16,9 +17,6 @@ void main()
     
     vec3 ambient = 0.2 * vec3(1.0, 0.8, 0.9); // A slight purple ambient light
 
-    // A base color for the object
-    vec3 objectColor = vec3(0.6, 0.2, 0.8);
-
-    vec3 result = (ambient + diffuse) * objectColor;
+    vec3 result = (ambient + diffuse) * uColor; 
     FragColor = vec4(result, 1.0);
 }

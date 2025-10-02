@@ -11,12 +11,9 @@ class Model {
 public:
 	std::vector<Mesh> meshes;
 
-	bool loadFromFile(const std::wstring& path);
+	bool loadFromFile(const std::string& path);
 	void Draw(const Shader& shader) const;
 	void Cleanup();
-
-	//temp
-	inline std::string toUtf8(const std::wstring& wstr);
 };
 
 #endif

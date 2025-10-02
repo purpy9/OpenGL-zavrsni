@@ -10,8 +10,8 @@ workspace "OpenGL-zavrsni"
 
 OutputDir = "%{cfg.system}-%{cfg.architecture}/%{cfg.buildcfg}"
 
-group "Core"
-	include "Core/Build-Core.lua"
+group "core"
+	include "core/build-core.lua"
 group ""
 
-include "Editor/Build-Editor.lua"
+include "editor/build-editor.lua"

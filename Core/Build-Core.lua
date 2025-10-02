@@ -2,24 +2,43 @@ project "Core"
    kind "StaticLib"
    language "C++"
    cppdialect "C++20"
-   targetdir "Binaries/%{cfg.buildcfg}"
+   targetdir "binaries/%{cfg.buildcfg}"
    staticruntime "off"
 
-   files { "Source/**.h", "Source/**.cpp", "Source/**.hpp", "Source/**.c", "../External/glad/src/glad.c" }
+   files {
+    "Source/**.h",
+    "Source/**.cpp",
+    "Source/**.hpp",
+    "Source/**.c",
+    "../external/glad/src/glad.c",
+
+    -- ImGui core
+    "../external/imgui/imgui.cpp",
+    "../external/imgui/imgui_draw.cpp",
+    "../external/imgui/imgui_tables.cpp",
+    "../external/imgui/imgui_widgets.cpp",
+    "../external/imgui/imgui_demo.cpp",   -- optional (for demo window)
+
+    -- ImGui backends
+    "../external/imgui/imgui_impl_glfw.cpp",
+    "../external/imgui/imgui_impl_opengl3.cpp"
+	}
 
    includedirs
    {
-      "Source",
-      "../Core/Source",
-      "../External/cgltf",
-      "../External/glad/include",
-      "../External/glfw/include",
-      "../External/glm"
+      "source",
+      "../core/Source",
+      "../external/cgltf",
+      "../external/glad/include",
+      "../external/glfw/include",
+      "../external/glm",
+	  "../external/imgui",
+	  "../external/stb_image"
    }
 
    libdirs
    {
-      "../External/glfw/lib-vc2022"
+      "../external/glfw/lib-vc2022"
    }
    
    links
@@ -28,8 +47,8 @@ project "Core"
       "opengl32" -- example, depending on platform
    }
 
-   targetdir ("../Binaries/" .. OutputDir .. "/%{prj.name}")
-   objdir ("../Binaries/Intermediates/" .. OutputDir .. "/%{prj.name}")
+   targetdir ("../binaries/" .. OutputDir .. "/%{prj.name}")
+   objdir ("../binaries/intermediates/" .. OutputDir .. "/%{prj.name}")
    debugdir "%{wks.location}"
 
    filter "system:windows"

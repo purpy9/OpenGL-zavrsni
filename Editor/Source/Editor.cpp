@@ -1,16 +1,21 @@
-// IMPORTANT: glad.h must be included before glfw3.h
-#include <glad/glad.h>  //A loader that finds and loads modern OpenGL function pointers at runtime.
-#include <glfw3.h>      //A library for creating windows, contexts, and handling user input.
-#include <glm.hpp>      //A library for matrix math
-#include <gtc/matrix_transform.hpp>
-#include <iostream>
-#include <filesystem>
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
 
-#include <windows.h>
-#include <commdlg.h>
+
+
+// IMPORTANT: glad.h must be included before glfw3.h
+#include <glad/glad.h>              //A loader that finds and loads modern OpenGL function pointers at runtime.
+#include <glfw3.h>                  //A library for creating windows, contexts, and handling user input.
+#include <glm.hpp>                  //A library for matrix math
+#include <gtc/matrix_transform.hpp> //A library for matrix transformation
+#include <iostream>                 
 
 #include "Core/Shader.h"
 #include "Core/Model.h"
+
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
 
 unsigned int shaderProgram;
 float screenWidth = 1600.0f;
@@ -25,47 +30,39 @@ static void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
-static std::wstring OpenFileDialog() {
-    wchar_t szFile[MAX_PATH] = { 0 };
-
-    OPENFILENAME ofn{};
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = nullptr;
-    ofn.lpstrFile = szFile;
-    ofn.nMaxFile = MAX_PATH;
-    ofn.lpstrFilter = L"Models\0*.glb\0";
-    ofn.nFilterIndex = 1;
-    ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
-
-    if (GetOpenFileNameW(&ofn)) {
-        return std::wstring(ofn.lpstrFile);
-    }
-    return {};
-}
-
 // Function to handle input
 static void processInput(GLFWwindow* window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, true);
     }
+}
 
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-        if (!openDialogPressed) {
-            openDialogPressed = true;
+static void initializeImGui(GLFWwindow* window) {
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+    ImGui::StyleColorsDark();
+    ImGui_ImplGlfw_InitForOpenGL(window, true);
+    ImGui_ImplOpenGL3_Init("#version 330");
+}
 
-            std::wstring path = OpenFileDialog();
+static void finalizeImGui() {
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
+}
 
-            if (!path.empty()) {
-                if (!model.loadFromFile(path)) {
-                    std::cerr << "Failed to load model from path: " << std::endl;
-                }
-            }
-        }
+static void setWindwowIcon(GLFWwindow* window, const char* filename) {
+    GLFWimage images[1];
+    int channels;
+    images[0].pixels = stbi_load(filename, &images[0].width, &images[0].height, &channels, 4);
+    if (!images[0].pixels) {
+        std::cerr << "Failed to load icon: " << filename << std::endl;
+        return;
     }
-    else
-    {
-        openDialogPressed = false;
-    }
+
+    glfwSetWindowIcon(window, 1, images);
+    stbi_image_free(images[0].pixels);
 }
 
 int main() {
@@ -76,7 +73,7 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     // Creating a window
-    GLFWwindow* window = glfwCreateWindow(screenWidth, screenHeight, "OpenGL-Test", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(screenWidth, screenHeight, "Mango Engine - ver1.0", NULL, NULL);
     if (window == NULL) {
         std::cout << "Failed to create GLFW window" << std::endl;
         glfwTerminate();
@@ -84,6 +81,7 @@ int main() {
     }
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    setWindwowIcon(window, "resources/icons/my_icon.png");
 
     //Loading GLAD
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
@@ -95,16 +93,13 @@ int main() {
 
     Shader shader("Resources/Shaders/vertex.glsl", "Resources/Shaders/fragment.glsl");
 
-    if (!model.loadFromFile(OpenFileDialog())) {
-        std::cerr << "Failed to load model from path: " << std::endl;
-        return -1;
-    }
-
-    glm::mat4 projM = glm::perspective(glm::radians(60.0f), screenWidth / screenHeight, 0.1f, 100.0f);
-
     glm::mat4 viewM = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -9.0f)); //view matrix
 
-    glm::mat4 modelM = glm::mat4(1.0f);
+    model.loadFromFile("resources/models/goodMic1.glb");
+
+    initializeImGui(window);
+    glm::vec4 objectColor(1.0f, 0.0f, 1.0f, 1.0f);
+    float modelScale = 1.0f;
 
     //Render Loop
     while (!glfwWindowShouldClose(window)) {
@@ -115,23 +110,44 @@ int main() {
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f); // Dark cyan background
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
         shader.use();
 
-        // Spin around world Y axis based on time
-        modelM = glm::rotate(glm::mat4(1.0f), (float)glfwGetTime() * glm::radians(25.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        ImGui::Begin("Object properties");
+        ImGui::ColorEdit4("Color", &objectColor[0]);
+        ImGui::SliderFloat("Model Scale", &modelScale, 0.1f, 5.0f);
+        ImGui::End();
+
+        int fbWidth, fbHeight;
+        glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
+        glViewport(0, 0, fbWidth, fbHeight);
+        glm::mat4 projM = glm::perspective(glm::radians(60.0f), (float)fbWidth / (float)fbHeight, 0.1f, 100.0f);
+
+        glm::mat4 modelM = glm::mat4(1.0f);
+        modelM = glm::rotate(modelM, (float)glfwGetTime() * glm::radians(25.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        modelM = glm::scale(modelM, glm::vec3(modelScale));
 
         glm::mat4 mvp = projM * viewM * modelM;
+
         shader.setMat4("uMVP", mvp);
-        shader.setMat4("uModelMatrix", modelM); // Pass model matrix for lighting
-        shader.setFloat("uTime", (float)glfwGetTime()); // Pass time to shader
+        shader.setMat4("uModelMatrix", modelM);
+        shader.setFloat("uTime", (float)glfwGetTime());
+        shader.setVec3("uColor", glm::vec3(objectColor));
 
         model.Draw(shader);
+
+        ImGui::Render();
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
         // Swap buffers and poll IO events
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
+    finalizeImGui();
     glfwTerminate();
     return 0;
 }

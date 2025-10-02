@@ -10,7 +10,7 @@
 #define CGLTF_IMPLEMENTATION
 #include "cgltf.h"
 
-bool Model::loadFromFile(const std::wstring& path) {
+bool Model::loadFromFile(const std::string& path) {
 	Cleanup();
 
 	//Setting up cgltf
@@ -18,13 +18,13 @@ bool Model::loadFromFile(const std::wstring& path) {
 	cgltf_data* data = nullptr;
 	cgltf_result res = {};
 	
-	res = cgltf_parse_file(&options, toUtf8(path).c_str(), &data);
+	res = cgltf_parse_file(&options, path.c_str(), &data);
 	if (res != cgltf_result_success) {
-		std::cerr << "Failed to parse glTF: " << toUtf8(path).c_str() << std::endl;
+		std::cerr << "Failed to parse glTF: " << path.c_str() << std::endl;
 		return false;
 	}
 
-	res = cgltf_load_buffers(&options, data, toUtf8(path).c_str());
+	res = cgltf_load_buffers(&options, data, path.c_str());
 	if (res != cgltf_result_success) {
 		std::cerr << "Failed to load buffers!\n";
 		cgltf_free(data);
@@ -125,20 +125,4 @@ void Model::Draw(const Shader& shader) const {
 void Model::Cleanup() {
 	// Clear the vector of meshes as they are no longer valid
 	meshes.clear();
-}
-
-inline std::string Model::toUtf8(const std::wstring& wstr) {
-	if (wstr.empty()) return {};
-
-	int sizeNeeded = WideCharToMultiByte(
-		CP_UTF8, 0, wstr.c_str(), (int)wstr.size(),
-		nullptr, 0, nullptr, nullptr);
-
-	std::string result(sizeNeeded, 0);
-
-	WideCharToMultiByte(
-		CP_UTF8, 0, wstr.c_str(), (int)wstr.size(),
-		&result[0], sizeNeeded, nullptr, nullptr);
-
-	return result;
 }
