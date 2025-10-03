@@ -1,41 +1,67 @@
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
+                                        // IMPORTANT: glad.h must be included before glfw3.h
+#include <glad/glad.h>                  //loader that finds and loads modern OpenGL function pointers at runtime.
+#include <glfw3.h>                      //library for creating windows, contexts, and handling user input.
+#include <glm.hpp>                      //library for matrix math
+#include <gtc/matrix_transform.hpp>     //library for matrix transformation
+#include <iostream>                     //library for input/output to console
 
-// IMPORTANT: glad.h must be included before glfw3.h
-#include <glad/glad.h>              //A loader that finds and loads modern OpenGL function pointers at runtime.
-#include <glfw3.h>                  //A library for creating windows, contexts, and handling user input.
-#include <glm.hpp>                  //A library for matrix math
-#include <gtc/matrix_transform.hpp> //A library for matrix transformation
-#include <iostream>                 
+#include "imgui.h"                      //library for ui elements
+#include "imgui_impl_glfw.h"            //library for ui in glfw
+#include "imgui_impl_opengl3.h"         //library for ui in opengl
 
-#include "Core/Shader.h"
-#include "Core/Model.h"
-#include "Core/FileDialog.h"
+#include "Core/Shader.h"                //Shader header file
+#include "Core/Model.h"                 //Model header file
+#include "Core/FileDialog.h"            //File dialog header file
 
 #define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
+#include <stb_image.h>                  //Header file for loading images - temp
 
 unsigned int shaderProgram;
-float screenWidth = 1600.0f;
-float screenHeight = 900.0f;
-
-bool openDialogPressed = false;
-
+float screenWidth = 1280.0f;
+float screenHeight = 720.0f;
 Model model;
 
-// Function to handle window resizing
+//function to handle window resizing
 static void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
-// Function to handle input
+//function to handle input
 static void processInput(GLFWwindow* window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, true);
     }
 }
 
+//function for initializing glfwwindow
+static GLFWwindow* initializeGLFWWindow() {
+    //Initializing GLFW
+    glfwInit();
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+    // Creating a window
+    GLFWwindow* window = glfwCreateWindow(screenWidth, screenHeight, "Mango Engine - ver1.0", NULL, NULL);
+    if (window == NULL) {
+        std::cout << "Failed to create GLFW window" << std::endl;
+        glfwTerminate();
+        return nullptr;
+    }
+    glfwMakeContextCurrent(window);
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    setWindwowIcon(window, "resources/icons/my_icon.png");
+
+    //Loading GLAD
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+        std::cout << "Failed to initialize GLAD" << std::endl;
+        return nullptr;
+    }
+
+    return window;
+}
+
+//function to setup imgui for ui
 static void initializeImGui(GLFWwindow* window) {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -45,12 +71,14 @@ static void initializeImGui(GLFWwindow* window) {
     ImGui_ImplOpenGL3_Init("#version 330");
 }
 
+//function to clear imgui before exiting
 static void finalizeImGui() {
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
 }
 
+//function for loading a file and setting it as an icon
 static void setWindwowIcon(GLFWwindow* window, const char* filename) {
     GLFWimage images[1];
     int channels;
@@ -65,28 +93,7 @@ static void setWindwowIcon(GLFWwindow* window, const char* filename) {
 }
 
 int main() {
-    //Initializing GLFW
-    glfwInit();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-    // Creating a window
-    GLFWwindow* window = glfwCreateWindow(screenWidth, screenHeight, "Mango Engine - ver1.0", NULL, NULL);
-    if (window == NULL) {
-        std::cout << "Failed to create GLFW window" << std::endl;
-        glfwTerminate();
-        return -1;
-    }
-    glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    setWindwowIcon(window, "resources/icons/my_icon.png");
-
-    //Loading GLAD
-    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-        std::cout << "Failed to initialize GLAD" << std::endl;
-        return -1;
-    }
+    GLFWwindow *window = initializeGLFWWindow();
 
     glEnable(GL_DEPTH_TEST);
 
@@ -112,8 +119,7 @@ int main() {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        shader.use();
-
+        ImGui::SetNextWindowSize(ImVec2(300, 150), ImGuiCond_Appearing);
         ImGui::Begin("Object properties");
 
         if (ImGui::Button("Load model", ImVec2(100, 25))) {
@@ -129,6 +135,8 @@ int main() {
         ImGui::ColorEdit4("Color", &objectColor[0]);
         ImGui::SliderFloat("Model Scale", &modelScale, 0.1f, 5.0f);
         ImGui::End();
+
+        shader.use();
 
         int fbWidth, fbHeight;
         glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
