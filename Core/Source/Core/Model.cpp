@@ -1,24 +1,20 @@
 #define _CRT_SECURE_NO_WARNINGS
-
 #include "Model.h"
 #include <iostream>
 #include <glm.hpp>
 #include <cstring>
 
-#include <windows.h>
-
 #define CGLTF_IMPLEMENTATION
 #include "cgltf.h"
 
-bool Model::loadFromFile(const std::string& path) {
+bool Model::LoadFromFile(const std::string& path) {
 	Cleanup();
 
 	//Setting up cgltf
 	cgltf_options options = {};
 	cgltf_data* data = nullptr;
-	cgltf_result res = {};
+	cgltf_result res = cgltf_parse_file(&options, path.c_str(), &data);
 	
-	res = cgltf_parse_file(&options, path.c_str(), &data);
 	if (res != cgltf_result_success) {
 		std::cerr << "Failed to parse glTF: " << path.c_str() << std::endl;
 		return false;

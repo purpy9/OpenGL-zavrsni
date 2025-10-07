@@ -1,36 +1,55 @@
-                                        // IMPORTANT: glad.h must be included before glfw3.h
-#include <glad/glad.h>                  //loader that finds and loads modern OpenGL function pointers at runtime.
-#include <glfw3.h>                      //library for creating windows, contexts, and handling user input.
+#include <glad/glad.h>                  //loader for modern OpenGL function pointers
+#include <glfw3.h>                      //library for creating windows, contexts, and handling user input
+
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm.hpp>                      //library for matrix math
 #include <gtc/matrix_transform.hpp>     //library for matrix transformation
+#include <gtc/quaternion.hpp>
+
 #include <iostream>                     //library for input/output to console
+#include <memory>
 
-#include "imgui.h"                      //library for ui elements
-#include "imgui_impl_glfw.h"            //library for ui in glfw
-#include "imgui_impl_opengl3.h"         //library for ui in opengl
+#include "imgui.h"                      //core imgui library
+#include "imgui_impl_glfw.h"            //imgui implementation for glfw
+#include "imgui_impl_opengl3.h"         //imgui implementation for opengl3
 
-#include "Core/Shader.h"                //Shader header file
-#include "Core/Model.h"                 //Model header file
-#include "Core/FileDialog.h"            //File dialog header file
+#include "core/Shader.h"                //Shader header file
+#include "core/Model.h"                 //Model header file
+#include "core/FileDialog.h"            //File dialog header file
+#include "core/Framebuffer.h"           //Framebuffer header file
+#include "core/Camera.h"
+#include "core/GridRenderer.h"
+#include "core/Stage.h"
+#include "core/RenderModule.h"
+#include "core/Material.h"
+#include "core/TransformProcess.h"
+#include "core/RenderProcess.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>                  //Header file for loading images - temp
 
-unsigned int shaderProgram;
-float screenWidth = 1280.0f;
-float screenHeight = 720.0f;
-Model model;
+// --- global variables ---
+int screenWidth = 1280;
+int screenHeight = 720;
+Camera camera(glm::vec3(0.0f, 0.0f, 15.0f));
 
 //function to handle window resizing
 static void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
-//function to handle input
-static void processInput(GLFWwindow* window) {
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-        glfwSetWindowShouldClose(window, true);
+//function for loading a file and setting it as an icon
+static void setWindwowIcon(GLFWwindow* window, const char* filename) {
+    GLFWimage images[1];
+    int channels;
+    images[0].pixels = stbi_load(filename, &images[0].width, &images[0].height, &channels, 4);
+    if (!images[0].pixels) {
+        std::cerr << "Failed to load icon: " << filename << std::endl;
+        return;
     }
+
+    glfwSetWindowIcon(window, 1, images);
+    stbi_image_free(images[0].pixels);
 }
 
 //function for initializing glfwwindow
@@ -66,105 +85,308 @@ static void initializeImGui(GLFWwindow* window) {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
+
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+
     ImGui::StyleColorsDark();
+
+    ImGuiStyle& style = ImGui::GetStyle();
+    if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+        style.WindowRounding = 0.0f;
+        style.Colors[ImGuiCol_WindowBg].w = 1.0f;
+    }
+
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 }
 
+static void uiCreateDockspace() {
+    static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
+    ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
+
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->WorkPos);
+    ImGui::SetNextWindowSize(viewport->WorkSize);
+    ImGui::SetNextWindowViewport(viewport->ID);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+
+    if (dockspace_flags & ImGuiDockNodeFlags_PassthruCentralNode)
+        window_flags |= ImGuiWindowFlags_NoBackground;
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::Begin("Dockspace Demo", nullptr, window_flags);
+    ImGui::PopStyleVar();
+    ImGui::PopStyleVar(2);
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.ConfigFlags & ImGuiConfigFlags_DockingEnable) {
+        ImGuiID dockspace_id = ImGui::GetID("MyDockSpace");
+        ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
+    }
+
+    ImGui::End();
+}
+
+static void uiCreateMenuBar() {
+    if (ImGui::BeginMainMenuBar()) {
+        if (ImGui::BeginMenu("File")) {
+            if (ImGui::MenuItem("New")) {}
+            if (ImGui::MenuItem("Open")) {}
+            if (ImGui::MenuItem("Save")) {}
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Edit")) {
+            if (ImGui::MenuItem("Undo", "Ctrl + Z")) {}
+            if (ImGui::MenuItem("Redo", "Ctrl + Y")) {}
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Window")) {
+            if (ImGui::MenuItem("Layouts")) {}
+            ImGui::EndMenu();
+        }
+        ImGui::EndMainMenuBar();
+    }
+}
+
+static void drawImGuiData(GLFWwindow* window) {
+    int displayW, displayH;
+    glfwGetFramebufferSize(window, &displayW, &displayH);
+    glViewport(0, 0, displayW, displayH);
+    glClearColor(24.0f / 255.0f, 24.0f / 255.0f, 24.0f / 255.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+    if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+        GLFWwindow* backup_current_context = glfwGetCurrentContext();
+        ImGui::UpdatePlatformWindows();
+        ImGui::RenderPlatformWindowsDefault();
+        glfwMakeContextCurrent(backup_current_context);
+    }
+}
+
 //function to clear imgui before exiting
-static void finalizeImGui() {
+static void imGuiTerminate() {
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
 }
 
-//function for loading a file and setting it as an icon
-static void setWindwowIcon(GLFWwindow* window, const char* filename) {
-    GLFWimage images[1];
-    int channels;
-    images[0].pixels = stbi_load(filename, &images[0].width, &images[0].height, &channels, 4);
-    if (!images[0].pixels) {
-        std::cerr << "Failed to load icon: " << filename << std::endl;
-        return;
-    }
+void DrawEntityNode(Stage& stage, EntityID entityId, EntityID& selectedEntity) {
+    Entity* entity = stage.GetEntity(entityId);
+    if (!entity) return;
 
-    glfwSetWindowIcon(window, 1, images);
-    stbi_image_free(images[0].pixels);
+    auto transform = entity->GetModule<TransformModule>();
+
+    ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
+
+    if (selectedEntity == entityId) { flags |= ImGuiTreeNodeFlags_Selected; }
+
+    bool isLeaf = transform->children.empty();
+
+    if (isLeaf) { flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen; }
+
+    bool isOpen = ImGui::TreeNodeEx((void*)(uint64_t)entityId, flags, entity->GetName().c_str());
+
+    if (ImGui::IsItemClicked()) { selectedEntity = entityId; }
+
+    if (!isLeaf && isOpen) {
+        for (EntityID childId : transform->children) {
+            DrawEntityNode(stage, childId, selectedEntity);
+        }
+        ImGui::TreePop();
+    }
 }
 
 int main() {
     GLFWwindow *window = initializeGLFWWindow();
+    if (!window) return -1;
 
     glEnable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    Shader shader("Resources/Shaders/vertex.glsl", "Resources/Shaders/fragment.glsl");
+    TransformProcess transformProcess;
+    RenderProcess renderProcess;
 
-    glm::mat4 viewM = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -9.0f)); //view matrix
+    auto mainShader = std::make_shared<Shader>("resources/shaders/vertex.glsl", "resources/shaders/fragment.glsl");
+
+    std::unordered_map<std::string, std::shared_ptr<Model>> modelCache;
+
+    GridRenderer gridRenderer;
+    Framebuffer viewportFBO(screenWidth, screenHeight);
+
+    Stage stage;
+    EntityID selectedEntity = INVALID_ENTITY_ID;
+
+    bool showGrid = true;
+    float gridThickness = 1.0f;
+    float lastFrame = 0.0f;
 
     initializeImGui(window);
-    glm::vec4 objectColor(1.0f, 0.0f, 1.0f, 1.0f);
-    float modelScale = 1.0f;
+    glfwSetWindowUserPointer(window, &camera);
 
     //Render Loop
     while (!glfwWindowShouldClose(window)) {
-        // Input
-        processInput(window);
+        //deltaTime calculation
+        float currentFrame = glfwGetTime();
+        float deltaTime = currentFrame - lastFrame;
+        lastFrame = currentFrame;
 
-        // Rendering commands here
-        glClearColor(24.0f/255.0f, 24.0f / 255.0f, 24.0f / 255.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glfwPollEvents();
 
-        //Making new frame for imgui
+        transformProcess.Update(stage, deltaTime);
+
+        //making new frame for imgui
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        ImGui::SetNextWindowSize(ImVec2(300, 150), ImGuiCond_Appearing);
-        ImGui::Begin("Object properties");
+        //creating dockspace
+        uiCreateDockspace();
+        //creating main menu bar
+        uiCreateMenuBar();
 
-        if (ImGui::Button("Load model", ImVec2(100, 25))) {
-            std::string path;
-            if (FileDialog::getPath(path)) {
-                model.loadFromFile(path);
-
-                objectColor = glm::vec4(1.0f, 0.0f, 1.0f, 1.0f);;
-                modelScale = 1.0f;
-            }
+        //hierarchy panel
+        ImGui::Begin("Hierarchy");
+        if (ImGui::Button("Add Entity", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f))) 
+            stage.CreateEntity();
+        ImGui::Separator();
+        for (EntityID id : stage.GetRootEntities()) {
+            DrawEntityNode(stage, id, selectedEntity);
         }
-
-        ImGui::ColorEdit4("Color", &objectColor[0]);
-        ImGui::SliderFloat("Model Scale", &modelScale, 0.1f, 5.0f);
         ImGui::End();
 
-        shader.use();
 
-        int fbWidth, fbHeight;
-        glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
-        glViewport(0, 0, fbWidth, fbHeight);
-        glm::mat4 projM = glm::perspective(glm::radians(60.0f), (float)fbWidth / (float)fbHeight, 0.1f, 100.0f);
 
-        glm::mat4 modelM = glm::mat4(1.0f);
-        modelM = glm::rotate(modelM, (float)glfwGetTime() * glm::radians(25.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-        modelM = glm::scale(modelM, glm::vec3(modelScale));
+        ImGui::Begin("Properties");
+        if (selectedEntity != INVALID_ENTITY_ID) {
+            Entity* entity = stage.GetEntity(selectedEntity);
+            if (entity) {
+                ImGui::Text("Name: %s", entity->GetName().c_str());
+                ImGui::Separator();
 
-        glm::mat4 mvp = projM * viewM * modelM;
+                //transform module
+                if (auto transform = entity->GetModule<TransformModule>()) {
+                    if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
+                        ImGui::DragFloat3("Position", &transform->Position.x, 0.1f);
 
-        shader.setMat4("uMVP", mvp);
-        shader.setMat4("uModelMatrix", modelM);
-        shader.setFloat("uTime", (float)glfwGetTime());
-        shader.setVec3("uColor", glm::vec3(objectColor));
+                        // Convert quaternion to Euler angles in degrees for the UI
+                        glm::vec3 eulerAngles = glm::degrees(glm::eulerAngles(transform->Rotation));
 
-        model.Draw(shader);
+                        // Create a drag float UI for the Euler angles. It returns true if the value changes.
+                        if (ImGui::DragFloat3("Rotation", &eulerAngles.x, 1.0f)) {
+                            // If the user changes the values, convert degrees back to a quaternion
+                            transform->Rotation = glm::quat(glm::radians(eulerAngles));
+                        }
+
+                        ImGui::DragFloat3("Scale", &transform->Scale.x, 0.1f);
+                    }
+                }
+
+                //render module
+                if (auto* render = entity->GetModule<RenderModule>()) {
+                    if (ImGui::CollapsingHeader("Render Module", ImGuiTreeNodeFlags_DefaultOpen)) {
+                        ImGui::Checkbox("Visible", &render->visible);
+
+                        const char* modelName = render->model ? "Model Loaded" : "None";
+                        ImGui::Text("Model: %s", modelName);
+
+                        if (ImGui::Button("Load Model...")) {
+                            std::string path;
+                            if (FileDialog::getPath(path)) {
+                                if (modelCache.find(path) == modelCache.end()) {
+                                    auto newModel = std::make_shared<Model>();
+                                    if (newModel->LoadFromFile(path)) {
+                                        modelCache[path] = newModel;
+                                    }
+                                }
+
+                                render->model = modelCache[path];
+                            }
+                        }
+
+                        if (render->material) {
+                            ImGui::ColorEdit4("Color Tint", &render->material->colorTint[0]);
+                        }
+                    }
+                }
+
+                ImGui::Separator();
+
+                if (!entity->HasModule<RenderModule>()) {
+                    if (ImGui::Button("Add Render Module")) {
+                        auto& render = entity->AddModule<RenderModule>();
+
+                        render.material = std::make_shared<Material>();
+                        render.material->shader = mainShader;
+                    }
+                }
+            }
+        }
+        else {
+            ImGui::Text("No entity selected.");
+        }
+        ImGui::End();
+
+
+
+        //3d viewport panel
+        ImGui::Begin("3D Viewport", nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+
+        if (ImGui::IsWindowHovered() || camera.IsInFlyMode() || camera.IsDragging()) {
+            camera.Update(window, deltaTime);
+        }
+
+        if (ImGui::IsWindowHovered()) {
+            float scroll = ImGui::GetIO().MouseWheel;
+            if (scroll != 0.0f)
+                camera.ProcessMouseScroll(scroll);
+        }
+
+        viewportFBO.resize(viewportSize.x, viewportSize.y);
+        viewportFBO.bind();
+
+        glEnable(GL_DEPTH_TEST);
+        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        ImGui::Checkbox("Show Grid", &showGrid);
+        ImGui::InputFloat("Grid Thickness", &gridThickness, 1.0f, 0.0f, "%.1f");
+        gridThickness = glm::clamp(gridThickness, 1.0f, 5.0f);
+
+        if (viewportSize.x > 0 && viewportSize.y > 0) {
+            glm::mat4 projM = glm::perspective(glm::radians(60.0f), viewportSize.x / viewportSize.y, 0.1f, 100.0f);
+            glm::mat4 viewM = camera.GetViewMatrix();
+
+            renderProcess.Draw(stage, viewM, projM);
+
+            if (showGrid) {
+                glLineWidth(gridThickness);
+
+                glm::mat4 viewProjection = projM * viewM;
+                glm::vec3 cameraPosition = camera.GetPosition();
+
+                // Draw the grid
+                gridRenderer.draw(viewProjection, cameraPosition);
+            }
+        }
+        viewportFBO.unbind();
+        ImGui::Image((void*)(intptr_t)viewportFBO.getColorAttachmentID(), viewportSize, ImVec2(0, 1), ImVec2(1, 0));
+        ImGui::End();
+
 
         ImGui::Render();
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-        // Swap buffers and poll IO events
+        drawImGuiData(window);
         glfwSwapBuffers(window);
-        glfwPollEvents();
     }
 
-    finalizeImGui();
+    imGuiTerminate();
     glfwTerminate();
     return 0;
 }
