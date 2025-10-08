@@ -159,36 +159,19 @@ void Camera::processMouseMovement(double xpos, double ypos) {
 	xOffset *= sens;
 	yOffset *= sens;
 
-	if (mCurrentMode == CameraMode::Fly) {
-		glm::quat yawRotation = glm::angleAxis(glm::radians((float)-xOffset), WorldUp);
-		glm::quat pitchRotation = glm::angleAxis(glm::radians((float)yOffset), Right);
 
-		glm::quat orientationChange = yawRotation * pitchRotation;
+    // Orbiting: Lock the camera up vector to the Z-axis and apply yaw/pitch rotations
+    glm::quat yawRotation = glm::angleAxis(glm::radians((float)-xOffset), WorldUp);
+    glm::quat pitchRotation = glm::angleAxis(glm::radians((float)yOffset), Right);
 
-		Front = glm::rotate(orientationChange, Front);
-		Right = glm::normalize(glm::cross(Front, WorldUp));
-		Up = glm::normalize(glm::cross(Right, Front));
-	}
-	else { // Orbit Mode
-		glm::vec3 offset = Position - Target;
-		float distance = glm::length(offset);
+    // Combine the rotations
+    glm::quat orientationChange = yawRotation * pitchRotation;
 
-		float currentPitch = glm::degrees(asin(offset.z / distance));
-		float currentYaw = glm::degrees(atan2(offset.y, offset.x));
+    Front = glm::rotate(orientationChange, Front);
+    Up = glm::normalize(glm::cross(Right, Front)); // Ensures up stays aligned with the world up
+    Right = glm::normalize(glm::cross(Front, Up));
 
-		currentYaw += xOffset;
-		currentPitch += yOffset;
-
-		currentPitch = glm::clamp(currentPitch, -89.0f, 89.0f);
-
-		offset.x = distance * cos(glm::radians(currentPitch)) * cos(glm::radians(currentYaw));
-		offset.y = distance * cos(glm::radians(currentPitch)) * sin(glm::radians(currentYaw));
-		offset.z = distance * sin(glm::radians(currentPitch));
-
-		Position = Target + offset;
-		Front = glm::normalize(Target - Position);
-
-		Right = glm::normalize(glm::cross(Front, WorldUp));
-		Up = glm::normalize(glm::cross(Right, Front));
-	}
+    // Lock the "Up" direction to avoid sideways rotation (can fix to +Y or +Z axis)
+    Up = glm::vec3(0.0f, 0.0f, 1.0f);  // Lock the up vector along Z-axis
+    Right = glm::normalize(glm::cross(Front, Up)); // Recalculate right vector
 }

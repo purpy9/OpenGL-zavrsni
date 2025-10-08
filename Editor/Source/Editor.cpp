@@ -134,7 +134,7 @@ static void uiCreateDockspace() {
 }
 
 //creating main menu bar
-static void uiCreateMainMenuBar() {
+static void uiCreateMainMenuBar(Stage& stage) {
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
             if (ImGui::MenuItem("New")) {}
@@ -145,6 +145,10 @@ static void uiCreateMainMenuBar() {
         if (ImGui::BeginMenu("Edit")) {
             if (ImGui::MenuItem("Undo", "Ctrl + Z")) {}
             if (ImGui::MenuItem("Redo", "Ctrl + Y")) {}
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Entity")) {
+            if (ImGui::MenuItem("Create Entity")) { stage.CreateEntity(); }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Window")) {
@@ -179,7 +183,8 @@ static void imGuiTerminate() {
     ImGui::DestroyContext();
 }
 
-void DrawEntityNode(Stage& stage, EntityID entityId, EntityID& selectedEntity) {
+//drawing Entity inside hierarchy
+static void DrawEntityNode(Stage& stage, EntityID entityId, EntityID& selectedEntity) {
     Entity* entity = stage.GetEntity(entityId);
 
     if (!entity) return;
@@ -253,87 +258,91 @@ int main() {
         //creating dockspace
         uiCreateDockspace();
         //creating main menu bar
-        uiCreateMainMenuBar();
+        uiCreateMainMenuBar(stage);
 
         //hierarchy panel
         ImGui::Begin("Hierarchy");
-        if (ImGui::Button("Add Entity", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f))) 
-            stage.CreateEntity();
-        ImGui::Separator();
-        for (EntityID id : stage.GetRootEntities()) {
-            DrawEntityNode(stage, id, selectedEntity);
+        {
+            if (ImGui::Button("Add Entity", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+                stage.CreateEntity();
+            ImGui::Separator();
+            for (EntityID id : stage.GetRootEntities()) {
+                DrawEntityNode(stage, id, selectedEntity);
+            }
         }
         ImGui::End();
 
 
 
         ImGui::Begin("Properties");
-        if (selectedEntity != INVALID_ENTITY_ID) {
-            Entity* entity = stage.GetEntity(selectedEntity);
-            if (entity) {
-                ImGui::Text("Name: %s", entity->GetName().c_str());
-                ImGui::Separator();
+        {
+            if (selectedEntity != INVALID_ENTITY_ID) {
+                Entity* entity = stage.GetEntity(selectedEntity);
+                if (entity) {
+                    ImGui::Text("Name: %s", entity->GetName().c_str());
+                    ImGui::Separator();
 
-                //transform module
-                if (auto transformModule = entity->GetModule<TransformModule>()) {
-                    if (ImGui::CollapsingHeader("Transform Module", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        ImGui::DragFloat3("Position", &transformModule->Position.x, 0.1f);
+                    //transform module
+                    if (auto transformModule = entity->GetModule<TransformModule>()) {
+                        if (ImGui::CollapsingHeader("Transform Module", ImGuiTreeNodeFlags_DefaultOpen)) {
+                            ImGui::DragFloat3("Position", &transformModule->Position.x, 0.1f);
 
-                        // Convert quaternion to Euler angles in degrees for the UI
-                        glm::vec3 eulerAngles = glm::degrees(glm::eulerAngles(transformModule->Rotation));
+                            // Convert quaternion to Euler angles in degrees for the UI
+                            glm::vec3 eulerAngles = glm::degrees(glm::eulerAngles(transformModule->Rotation));
 
-                        // Create a drag float UI for the Euler angles. It returns true if the value changes.
-                        if (ImGui::DragFloat3("Rotation", &eulerAngles.x, 1.0f)) {
-                            // If the user changes the values, convert degrees back to a quaternion
-                            transformModule->Rotation = glm::quat(glm::radians(eulerAngles));
+                            // Create a drag float UI for the Euler angles. It returns true if the value changes.
+                            if (ImGui::DragFloat3("Rotation", &eulerAngles.x, 1.0f)) {
+                                // If the user changes the values, convert degrees back to a quaternion
+                                transformModule->Rotation = glm::quat(glm::radians(eulerAngles));
+                            }
+
+                            ImGui::DragFloat3("Scale", &transformModule->Scale.x, 0.1f);
                         }
-
-                        ImGui::DragFloat3("Scale", &transformModule->Scale.x, 0.1f);
                     }
-                }
 
-                //render module
-                if (auto* renderModule = entity->GetModule<RenderModule>()) {
-                    if (ImGui::CollapsingHeader("Render Module", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        ImGui::Checkbox("Visible", &renderModule->visible);
+                    //render module
+                    if (auto* renderModule = entity->GetModule<RenderModule>()) {
+                        if (ImGui::CollapsingHeader("Render Module", ImGuiTreeNodeFlags_DefaultOpen)) {
+                            ImGui::Checkbox("Visible", &renderModule->visible);
 
-                        const char* modelName = renderModule->model ? "Model Loaded" : "None";
-                        ImGui::Text("Model: %s", modelName);
+                            const char* modelName = renderModule->model ? "Model Loaded" : "None";
+                            ImGui::Text("Model: %s", modelName);
 
-                        if (ImGui::Button("Load Model...")) {
-                            std::string path;
-                            if (FileDialog::getPath(path)) {
-                                if (modelCache.find(path) == modelCache.end()) {
-                                    auto newModel = std::make_shared<Model>();
-                                    if (newModel->LoadFromFile(path)) {
-                                        modelCache[path] = newModel;
+                            if (ImGui::Button("Load Model...")) {
+                                std::string path;
+                                if (FileDialog::getPath(path)) {
+                                    if (modelCache.find(path) == modelCache.end()) {
+                                        auto newModel = std::make_shared<Model>();
+                                        if (newModel->LoadFromFile(path)) {
+                                            modelCache[path] = newModel;
+                                        }
                                     }
-                                }
 
-                                renderModule->model = modelCache[path];
+                                    renderModule->model = modelCache[path];
+                                }
+                            }
+
+                            if (renderModule->material) {
+                                ImGui::ColorEdit4("Color Tint", &renderModule->material->colorTint[0]);
                             }
                         }
-
-                        if (renderModule->material) {
-                            ImGui::ColorEdit4("Color Tint", &renderModule->material->colorTint[0]);
-                        }
                     }
-                }
 
-                ImGui::Separator();
+                    ImGui::Separator();
 
-                if (!entity->HasModule<RenderModule>()) {
-                    if (ImGui::Button("Add Render Module")) {
-                        auto& render = entity->AddModule<RenderModule>();
+                    if (!entity->HasModule<RenderModule>()) {
+                        if (ImGui::Button("Add Render Module")) {
+                            auto& render = entity->AddModule<RenderModule>();
 
-                        render.material = std::make_shared<Material>();
-                        render.material->shader = mainShader;
+                            render.material = std::make_shared<Material>();
+                            render.material->shader = mainShader;
+                        }
                     }
                 }
             }
-        }
-        else {
-            ImGui::Text("No entity selected.");
+            else {
+                ImGui::Text("No entity selected.");
+            }
         }
         ImGui::End();
 
@@ -341,47 +350,49 @@ int main() {
 
         //3d viewport panel
         ImGui::Begin("3D Viewport", nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-        ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+        {
+            ImVec2 viewportSize = ImGui::GetContentRegionAvail();
 
-        if (ImGui::IsWindowHovered() || camera.IsInFlyMode() || camera.IsDragging()) {
-            camera.Update(window, deltaTime);
-        }
-
-        if (ImGui::IsWindowHovered()) {
-            float scroll = ImGui::GetIO().MouseWheel;
-            if (scroll != 0.0f)
-                camera.ProcessMouseScroll(scroll);
-        }
-
-        viewportFBO.resize(viewportSize.x, viewportSize.y);
-        viewportFBO.bind();
-
-        glEnable(GL_DEPTH_TEST);
-        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        ImGui::Checkbox("Show Grid", &showGrid);
-        ImGui::InputFloat("Grid Thickness", &gridThickness, 1.0f, 0.0f, "%.1f");
-        gridThickness = glm::clamp(gridThickness, 1.0f, 5.0f);
-
-        if (viewportSize.x > 0 && viewportSize.y > 0) {
-            glm::mat4 projM = glm::perspective(glm::radians(60.0f), viewportSize.x / viewportSize.y, 0.1f, 100.0f);
-            glm::mat4 viewM = camera.GetViewMatrix();
-
-            renderProcess.Draw(stage, viewM, projM);
-
-            if (showGrid) {
-                glLineWidth(gridThickness);
-
-                glm::mat4 viewProjection = projM * viewM;
-                glm::vec3 cameraPosition = camera.GetPosition();
-
-                // Draw the grid
-                gridRenderer.draw(viewProjection, cameraPosition);
+            if (ImGui::IsWindowHovered() || camera.IsInFlyMode() || camera.IsDragging()) {
+                camera.Update(window, deltaTime);
             }
+
+            if (ImGui::IsWindowHovered()) {
+                float scroll = ImGui::GetIO().MouseWheel;
+                if (scroll != 0.0f)
+                    camera.ProcessMouseScroll(scroll);
+            }
+
+            viewportFBO.resize(viewportSize.x, viewportSize.y);
+            viewportFBO.bind();
+
+            glEnable(GL_DEPTH_TEST);
+            glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+            ImGui::Checkbox("Show Grid", &showGrid);
+            ImGui::InputFloat("Grid Thickness", &gridThickness, 1.0f, 0.0f, "%.1f");
+            gridThickness = glm::clamp(gridThickness, 1.0f, 5.0f);
+
+            if (viewportSize.x > 0 && viewportSize.y > 0) {
+                glm::mat4 projM = glm::perspective(glm::radians(60.0f), viewportSize.x / viewportSize.y, 0.1f, 100.0f);
+                glm::mat4 viewM = camera.GetViewMatrix();
+
+                renderProcess.Draw(stage, viewM, projM);
+
+                if (showGrid) {
+                    glLineWidth(gridThickness);
+
+                    glm::mat4 viewProjection = projM * viewM;
+                    glm::vec3 cameraPosition = camera.GetPosition();
+
+                    // Draw the grid
+                    gridRenderer.draw(viewProjection, cameraPosition);
+                }
+            }
+            viewportFBO.unbind();
+            ImGui::Image((void*)(intptr_t)viewportFBO.getColorAttachmentID(), viewportSize, ImVec2(0, 1), ImVec2(1, 0));
         }
-        viewportFBO.unbind();
-        ImGui::Image((void*)(intptr_t)viewportFBO.getColorAttachmentID(), viewportSize, ImVec2(0, 1), ImVec2(1, 0));
         ImGui::End();
 
 
