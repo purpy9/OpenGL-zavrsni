@@ -41,7 +41,6 @@ private:
 	bool mIsDragging = false;
 
 	void processMouseMovement(double xpos, double ypos);
-	void updateCameraVectors();
 };
 
 #endif

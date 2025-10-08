@@ -90,7 +90,7 @@ static void initializeImGui(GLFWwindow* window) {
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
-    ImGui::StyleColorsDark();
+    ImGui::StyleColorsClassic();
 
     ImGuiStyle& style = ImGui::GetStyle();
     if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
@@ -102,6 +102,7 @@ static void initializeImGui(GLFWwindow* window) {
     ImGui_ImplOpenGL3_Init("#version 330");
 }
 
+//creating dockspace for ui windows
 static void uiCreateDockspace() {
     static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
     ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
@@ -132,7 +133,8 @@ static void uiCreateDockspace() {
     ImGui::End();
 }
 
-static void uiCreateMenuBar() {
+//creating main menu bar
+static void uiCreateMainMenuBar() {
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
             if (ImGui::MenuItem("New")) {}
@@ -153,6 +155,7 @@ static void uiCreateMenuBar() {
     }
 }
 
+//drawing the UI data
 static void drawImGuiData(GLFWwindow* window) {
     int displayW, displayH;
     glfwGetFramebufferSize(window, &displayW, &displayH);
@@ -178,15 +181,16 @@ static void imGuiTerminate() {
 
 void DrawEntityNode(Stage& stage, EntityID entityId, EntityID& selectedEntity) {
     Entity* entity = stage.GetEntity(entityId);
+
     if (!entity) return;
 
-    auto transform = entity->GetModule<TransformModule>();
+    auto transformModule = entity->GetModule<TransformModule>();
 
     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
 
     if (selectedEntity == entityId) { flags |= ImGuiTreeNodeFlags_Selected; }
 
-    bool isLeaf = transform->children.empty();
+    bool isLeaf = transformModule->children.empty();
 
     if (isLeaf) { flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen; }
 
@@ -195,7 +199,7 @@ void DrawEntityNode(Stage& stage, EntityID entityId, EntityID& selectedEntity) {
     if (ImGui::IsItemClicked()) { selectedEntity = entityId; }
 
     if (!isLeaf && isOpen) {
-        for (EntityID childId : transform->children) {
+        for (EntityID childId : transformModule->children) {
             DrawEntityNode(stage, childId, selectedEntity);
         }
         ImGui::TreePop();
@@ -249,7 +253,7 @@ int main() {
         //creating dockspace
         uiCreateDockspace();
         //creating main menu bar
-        uiCreateMenuBar();
+        uiCreateMainMenuBar();
 
         //hierarchy panel
         ImGui::Begin("Hierarchy");
@@ -271,29 +275,29 @@ int main() {
                 ImGui::Separator();
 
                 //transform module
-                if (auto transform = entity->GetModule<TransformModule>()) {
-                    if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        ImGui::DragFloat3("Position", &transform->Position.x, 0.1f);
+                if (auto transformModule = entity->GetModule<TransformModule>()) {
+                    if (ImGui::CollapsingHeader("Transform Module", ImGuiTreeNodeFlags_DefaultOpen)) {
+                        ImGui::DragFloat3("Position", &transformModule->Position.x, 0.1f);
 
                         // Convert quaternion to Euler angles in degrees for the UI
-                        glm::vec3 eulerAngles = glm::degrees(glm::eulerAngles(transform->Rotation));
+                        glm::vec3 eulerAngles = glm::degrees(glm::eulerAngles(transformModule->Rotation));
 
                         // Create a drag float UI for the Euler angles. It returns true if the value changes.
                         if (ImGui::DragFloat3("Rotation", &eulerAngles.x, 1.0f)) {
                             // If the user changes the values, convert degrees back to a quaternion
-                            transform->Rotation = glm::quat(glm::radians(eulerAngles));
+                            transformModule->Rotation = glm::quat(glm::radians(eulerAngles));
                         }
 
-                        ImGui::DragFloat3("Scale", &transform->Scale.x, 0.1f);
+                        ImGui::DragFloat3("Scale", &transformModule->Scale.x, 0.1f);
                     }
                 }
 
                 //render module
-                if (auto* render = entity->GetModule<RenderModule>()) {
+                if (auto* renderModule = entity->GetModule<RenderModule>()) {
                     if (ImGui::CollapsingHeader("Render Module", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        ImGui::Checkbox("Visible", &render->visible);
+                        ImGui::Checkbox("Visible", &renderModule->visible);
 
-                        const char* modelName = render->model ? "Model Loaded" : "None";
+                        const char* modelName = renderModule->model ? "Model Loaded" : "None";
                         ImGui::Text("Model: %s", modelName);
 
                         if (ImGui::Button("Load Model...")) {
@@ -306,12 +310,12 @@ int main() {
                                     }
                                 }
 
-                                render->model = modelCache[path];
+                                renderModule->model = modelCache[path];
                             }
                         }
 
-                        if (render->material) {
-                            ImGui::ColorEdit4("Color Tint", &render->material->colorTint[0]);
+                        if (renderModule->material) {
+                            ImGui::ColorEdit4("Color Tint", &renderModule->material->colorTint[0]);
                         }
                     }
                 }

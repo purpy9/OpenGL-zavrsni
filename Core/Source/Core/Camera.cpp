@@ -38,12 +38,7 @@ glm::mat4 Camera::GetViewMatrix() {
 }
 
 glm::vec3 Camera::GetPosition() const {
-	if (mCurrentMode == CameraMode::Orbit) {
-		return Target - Front * Distance;
-	}
-	else {
-		return Position;
-	}
+	return mCurrentMode == CameraMode::Orbit ? Target - Front * Distance : Position;
 }
 
 void Camera::Update(GLFWwindow* window, float deltaTime) {
@@ -164,16 +159,36 @@ void Camera::processMouseMovement(double xpos, double ypos) {
 	xOffset *= sens;
 	yOffset *= sens;
 
-	glm::quat yawRotation = glm::angleAxis(glm::radians((float)-xOffset), WorldUp);
+	if (mCurrentMode == CameraMode::Fly) {
+		glm::quat yawRotation = glm::angleAxis(glm::radians((float)-xOffset), WorldUp);
+		glm::quat pitchRotation = glm::angleAxis(glm::radians((float)yOffset), Right);
 
-	glm::quat pitchRotation = glm::angleAxis(glm::radians((float)yOffset), Right);
+		glm::quat orientationChange = yawRotation * pitchRotation;
 
-	glm::quat orientationChange = pitchRotation * yawRotation;
+		Front = glm::rotate(orientationChange, Front);
+		Right = glm::normalize(glm::cross(Front, WorldUp));
+		Up = glm::normalize(glm::cross(Right, Front));
+	}
+	else { // Orbit Mode
+		glm::vec3 offset = Position - Target;
+		float distance = glm::length(offset);
 
-	Front = glm::rotate(orientationChange, Front);
-	Up = glm::rotate(orientationChange, Up);
-	Right = glm::rotate(orientationChange, Right);
+		float currentPitch = glm::degrees(asin(offset.z / distance));
+		float currentYaw = glm::degrees(atan2(offset.y, offset.x));
 
-	Right = glm::normalize(glm::cross(Front, Up));
-	Up = glm::normalize(glm::cross(Right, Front));
+		currentYaw += xOffset;
+		currentPitch += yOffset;
+
+		currentPitch = glm::clamp(currentPitch, -89.0f, 89.0f);
+
+		offset.x = distance * cos(glm::radians(currentPitch)) * cos(glm::radians(currentYaw));
+		offset.y = distance * cos(glm::radians(currentPitch)) * sin(glm::radians(currentYaw));
+		offset.z = distance * sin(glm::radians(currentPitch));
+
+		Position = Target + offset;
+		Front = glm::normalize(Target - Position);
+
+		Right = glm::normalize(glm::cross(Front, WorldUp));
+		Up = glm::normalize(glm::cross(Right, Front));
+	}
 }
