@@ -34,7 +34,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
-// --- Global Variables ---
+//global variables
 int screenWidth = 1280;
 int screenHeight = 720;
 Camera camera(glm::vec3(0.0f, 0.0f, 15.0f));
@@ -44,15 +44,15 @@ enum class Tool { Select, Move, Rotate, Scale };
 Tool currentTool = Tool::Select;
 std::vector<EntityID> selectedEntities;
 EntityID entityToDelete = INVALID_ENTITY_ID;
-EntityID lastSelectedEntity = INVALID_ENTITY_ID;  // For properties sync
-char entityNameBuffer[128] = "";  // Shared buffer for entity naming
+EntityID lastSelectedEntity = INVALID_ENTITY_ID;
+char entityNameBuffer[128] = "";
 
 bool showGrid = true;
 float gridThickness = 1.0f;
 bool isDraggingSelection = false;
 ImVec2 selectionStartPos;
 
-struct {
+struct RenameBuffer {
 	EntityID entityId = INVALID_ENTITY_ID;
 	char buffer[128] = "";
 	bool isActive = false;
@@ -320,7 +320,7 @@ static void denderImGuiFrame(GLFWwindow* window) {
 	}
 }
 
-static bool ToolbarButton(const char* label, Tool buttonTool, Tool& currentTool) {
+static bool toolbarButton(const char* label, Tool buttonTool, Tool& currentTool) {
 	bool isSelected = currentTool == buttonTool;
 
 	if (isSelected) {
@@ -338,7 +338,7 @@ static bool ToolbarButton(const char* label, Tool buttonTool, Tool& currentTool)
 	return true;
 }
 
-static void DrawToolbar(const ImVec2& viewportTopLeft) {
+static void drawToolbar(const ImVec2& viewportTopLeft) {
 	ImGui::SetCursorScreenPos(ImVec2(viewportTopLeft.x + 10, viewportTopLeft.y + 10));
 
 	ImDrawList* draw_list = ImGui::GetWindowDrawList();
@@ -348,13 +348,13 @@ static void DrawToolbar(const ImVec2& viewportTopLeft) {
 
 	ImGui::SetCursorScreenPos(ImVec2(viewportTopLeft.x + 15, viewportTopLeft.y + 15));
 
-	ToolbarButton("Select (Q)", Tool::Select, currentTool);
+	toolbarButton("Select (Q)", Tool::Select, currentTool);
 	ImGui::SameLine();
-	ToolbarButton("Move (W)", Tool::Move, currentTool);
+	toolbarButton("Move (W)", Tool::Move, currentTool);
 	ImGui::SameLine();
-	ToolbarButton("Rotate (E)", Tool::Rotate, currentTool);
+	toolbarButton("Rotate (E)", Tool::Rotate, currentTool);
 	ImGui::SameLine();
-	ToolbarButton("Scale (R)", Tool::Scale, currentTool);
+	toolbarButton("Scale (R)", Tool::Scale, currentTool);
 	ImGui::SameLine();
 
 	ImGui::Separator();
@@ -384,8 +384,7 @@ static void processToolShortcuts() {
 	}
 }
 
-// --- Entity Name Synchronization ---
-static void SyncEntityName(Entity* entity) {
+static void syncEntityName(Entity* entity) {
 	if (!entity) return;
 
 	// Check if this is a different entity or name has changed
@@ -408,8 +407,7 @@ static void SyncEntityName(Entity* entity) {
 	}
 }
 
-// --- Hierarchy Node Drawing ---
-static void DrawEntityNode(Stage& stage, EntityID entityId) {
+static void drawEntityNode(Stage& stage, EntityID entityId) {
 	Entity* entity = stage.GetEntity(entityId);
 	if (!entity) return;
 
@@ -445,7 +443,7 @@ static void DrawEntityNode(Stage& stage, EntityID entityId) {
 			entity->SetName(std::string(renameState.buffer));
 			// Sync with properties panel
 			if (isSelected) {
-				SyncEntityName(entity);
+				syncEntityName(entity);
 			}
 			renameState.isActive = false;
 		}
@@ -524,14 +522,13 @@ static void DrawEntityNode(Stage& stage, EntityID entityId) {
 		if (isOpen && !isLeaf) {
 			auto childrenCopy = transformModule->children;
 			for (EntityID childId : childrenCopy) {
-				DrawEntityNode(stage, childId);
+				drawEntityNode(stage, childId);
 			}
 			ImGui::TreePop();
 		}
 	}
 }
 
-// --- Panel Drawing Functions ---
 static void drawHierarchyPanel(Stage& stage) {
 	ImGui::Begin("Hierarchy");
 	{
@@ -542,7 +539,7 @@ static void drawHierarchyPanel(Stage& stage) {
 
 		auto rootEntitiesCopy = stage.GetRootEntities();
 		for (EntityID id : rootEntitiesCopy) {
-			DrawEntityNode(stage, id);
+			drawEntityNode(stage, id);
 		}
 
 		// Empty space for dropping entities to make them root
@@ -592,7 +589,7 @@ static void drawPropertiesPanel(Stage& stage,
 				}
 
 				// Sync name buffer
-				SyncEntityName(entity);
+				syncEntityName(entity);
 
 				// Editable name field
 				ImGui::Text("Name:");
@@ -668,7 +665,7 @@ static void drawPropertiesPanel(Stage& stage,
 	ImGui::End();
 }
 
-static void ProcessViewportSelection(Stage& stage,
+static void processViewportSelection(Stage& stage,
 	const ImVec2& viewportContentStart, const ImVec2& viewportPanelSize,
 	const glm::mat4& projM, const glm::mat4& viewM, bool isOverGizmo) {
 
@@ -734,7 +731,7 @@ static void ProcessViewportSelection(Stage& stage,
 	}
 }
 
-static void ProcessGizmo(Stage& stage,
+static void processGizmo(Stage& stage,
 	const ImVec2& viewportContentStart, const ImVec2& viewportPanelSize,
 	const glm::mat4& viewM, const glm::mat4& projM) {
 
@@ -848,13 +845,13 @@ static void drawViewportPanel(Stage& stage,
 				viewportPanelSize, ImVec2(0, 1), ImVec2(1, 0));
 
 			// Process selection box
-			ProcessViewportSelection(stage, viewportContentStart, viewportPanelSize, projM, viewM, isOverGizmo);
+			processViewportSelection(stage, viewportContentStart, viewportPanelSize, projM, viewM, isOverGizmo);
 
 			// Process gizmo
-			ProcessGizmo(stage, viewportContentStart, viewportPanelSize, viewM, projM);
+			processGizmo(stage, viewportContentStart, viewportPanelSize, viewM, projM);
 
 			// Draw toolbar
-			DrawToolbar(viewportMin);
+			drawToolbar(viewportMin);
 		}
 	}
 	ImGui::End();
