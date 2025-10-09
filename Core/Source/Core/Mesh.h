@@ -15,9 +15,9 @@ struct Vertex {
 class Mesh {
 public:
 	std::vector<Vertex> vertices;
-	std::vector<unsigned int> indices;
+	std::vector<GLuint> indices;
 
-	Mesh(std::vector<Vertex>&& verts, std::vector<unsigned int>&& inds);
+	Mesh(std::vector<Vertex>&& verts, std::vector<GLuint>&& inds);
 	~Mesh();
 	Mesh(const Mesh&) = delete;
 	Mesh& operator=(const Mesh&) = delete;
@@ -28,7 +28,7 @@ public:
 
 
 private:
-	unsigned int VAO = 0, VBO = 0, EBO = 0;
+	GLuint VAO = 0, VBO = 0, EBO = 0;
 	void setupMesh();
 };
 

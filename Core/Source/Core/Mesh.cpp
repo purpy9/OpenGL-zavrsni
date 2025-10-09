@@ -1,6 +1,6 @@
 #include "Mesh.h"
 
-Mesh::Mesh(std::vector<Vertex>&& verts, std::vector<unsigned int>&& inds)
+Mesh::Mesh(std::vector<Vertex>&& verts, std::vector<GLuint>&& inds)
 	: vertices(std::move(verts)), indices(std::move(inds)) {
 	setupMesh();
 }

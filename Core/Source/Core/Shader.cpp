@@ -5,8 +5,8 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath) {
 	std::string vertexCode = loadShaderSource(vertexPath);
     std::string fragmentCode = loadShaderSource(fragmentPath);
 
-    unsigned int vertex = compileShader(vertexCode.c_str(), GL_VERTEX_SHADER);
-    unsigned int fragment = compileShader(fragmentCode.c_str(), GL_FRAGMENT_SHADER);
+    GLuint vertex = compileShader(vertexCode.c_str(), GL_VERTEX_SHADER);
+    GLuint fragment = compileShader(fragmentCode.c_str(), GL_FRAGMENT_SHADER);
 
     ID = glCreateProgram();
     glAttachShader(ID, vertex);
@@ -67,8 +67,8 @@ std::string Shader::loadShaderSource(const std::string& filePath)
     return ss.str();
 }
 
-unsigned int Shader::compileShader(const char* source, GLenum shaderType) const {
-    unsigned int shader = glCreateShader(shaderType);
+GLuint Shader::compileShader(const char* source, GLenum shaderType) const {
+    GLuint shader = glCreateShader(shaderType);
     glShaderSource(shader, 1, &source, nullptr);
     glCompileShader(shader);
 

@@ -22,13 +22,32 @@ Entity* Stage::GetEntity(EntityID id) {
 	return nullptr;
 }
 
-std::vector<EntityID> Stage::GetRootEntities() const {
-	std::vector<EntityID> roots;
-	for (const auto& pair : mEntities) {
-		if (pair.second.GetModule<TransformModule>()->Parent == INVALID_ENTITY_ID)
-			roots.push_back(pair.first);
+void Stage::DeleteEntity(EntityID id) {
+	Entity* entity = GetEntity(id);
+	if (!entity) return;
+
+	auto transform = entity->GetModule<TransformModule>();
+
+	std::vector<EntityID> childrenCopy = transform->children;
+
+	//recursively deleting all children
+	for (EntityID childId : childrenCopy) {
+		DeleteEntity(childId);
 	}
-	return roots;
+
+	//detach from parent
+	if (transform->Parent != INVALID_ENTITY_ID) {
+		Entity* parent = GetEntity(transform->Parent);
+		if (parent) {
+			auto parentTransform = parent->GetModule<TransformModule>();
+			auto& parentChildren = parentTransform->children;
+
+			parentChildren.erase(std::remove(parentChildren.begin(), parentChildren.end(), id), parentChildren.end());
+		}
+	}
+
+	//erase itself
+	mEntities.erase(id);
 }
 
 void Stage::SetParent(EntityID childId, EntityID parentId) {
@@ -56,4 +75,13 @@ void Stage::SetParent(EntityID childId, EntityID parentId) {
 	}
 
 	childTransform->Parent = parentId;
+}
+
+std::vector<EntityID> Stage::GetRootEntities() const {
+	std::vector<EntityID> roots;
+	for (const auto& pair : mEntities) {
+		if (pair.second.GetModule<TransformModule>()->Parent == INVALID_ENTITY_ID)
+			roots.push_back(pair.first);
+	}
+	return roots;
 }

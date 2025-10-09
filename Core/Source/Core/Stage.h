@@ -11,6 +11,8 @@ public:
 	Entity* CreateEntity(const std::string& name = "Entity");
 	Entity* GetEntity(EntityID id);
 
+	void DeleteEntity(EntityID id);
+
 	void SetParent(EntityID childId, EntityID parentId);
 
 	std::vector<EntityID> GetRootEntities() const;

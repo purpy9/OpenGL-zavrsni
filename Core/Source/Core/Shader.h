@@ -27,7 +27,7 @@ public:
 
 private:
 	std::string loadShaderSource(const std::string& filePath);
-	unsigned int compileShader(const char* source, GLenum shaderType) const;
+	GLuint compileShader(const char* source, GLenum shaderType) const;
 };
 
 #endif
