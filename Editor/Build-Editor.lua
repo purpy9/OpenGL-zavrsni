@@ -19,6 +19,8 @@ project "Editor"
     "../external/imgui/imgui_tables.cpp",
     "../external/imgui/imgui_widgets.cpp",
     "../external/imgui/imgui_demo.cpp",   -- optional (for demo window)
+	
+	"../external/imguizmo/ImGuizmo.cpp",
 
     -- ImGui backends
     "../external/imgui/imgui_impl_glfw.cpp",
@@ -34,6 +36,7 @@ project "Editor"
       "../external/glfw/include",
       "../external/glm",
 	  "../external/imgui",
+	  "../external/imguizmo",
 	  "../external/stb_image",
 	  "../external/tinyfiledialogs"
    }

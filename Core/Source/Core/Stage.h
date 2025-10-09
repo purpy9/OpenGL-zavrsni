@@ -3,6 +3,7 @@
 
 #include "Entity.h"
 #include <unordered_map>
+#include <memory>
 #include <vector>
 #include <string>
 
@@ -16,11 +17,12 @@ public:
 	void SetParent(EntityID childId, EntityID parentId);
 
 	std::vector<EntityID> GetRootEntities() const;
-	std::unordered_map<EntityID, Entity>& GetEntities() { return mEntities; }
 
+	const std::unordered_map<EntityID, std::unique_ptr<Entity>>& GetEntities() const;
+	std::unordered_map<EntityID, std::unique_ptr<Entity>>& GetEntities();
 
 private:
-	std::unordered_map<EntityID, Entity> mEntities;
+	std::unordered_map<EntityID, std::unique_ptr<Entity>> mEntities;
 	EntityID mNextEntityId = 1;
 };
 

@@ -12,18 +12,12 @@ enum class CameraMode {
 class Camera
 {
 public:
-	glm::vec3 Position, Target, Front, Up, Right, WorldUp;
-	
-	float Yaw, Pitch;
-	float MovementSpeed, FlyMouseSensitivity, OrbitMouseSensitivity, ZoomSensitivity;
-	float Distance;
-
 	Camera(glm::vec3 position = glm::vec3(0.0f, 0.0f, 0.0f));
 
-	glm::mat4 GetViewMatrix();
+	glm::mat4 GetViewMatrix() const;
 	glm::vec3 GetPosition() const;
 
-	void Update(GLFWwindow* window, float deltaTime);
+	void UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInput);
 	void Focus(const glm::vec3& newTarget);
 
 	bool IsInFlyMode() const;
@@ -33,10 +27,17 @@ public:
 
 
 private:
+	glm::vec3 mPosition, mTarget, mFront, mUp, mRight, mWorldUp;
+
+	float mYaw, mPitch;
+	float mMovementSpeed, mFlyMouseSensitivity, mOrbitMouseSensitivity, mZoomSensitivity;
+	float mDistance;
+
 	CameraMode mCurrentMode;
 
 	bool mIsRmbPressed = false;
-	double mLastX, mLastY = 0.0;
+	double mLastX = 0.0;
+	double mLastY = 0.0;
 	bool mFirstMouse = true;
 	bool mIsDragging = false;
 

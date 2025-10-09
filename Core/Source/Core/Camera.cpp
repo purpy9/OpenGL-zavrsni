@@ -8,52 +8,65 @@
 #include <iostream>
 
 Camera::Camera(glm::vec3 position)
-	: Position(position), Target(0.0f, 0.0f, 0.0f), WorldUp(0.0f, 0.0f, 1.0f),
-	MovementSpeed(5.0f), FlyMouseSensitivity(0.1f), OrbitMouseSensitivity(0.2f),
-	ZoomSensitivity(1.0f), mCurrentMode(CameraMode::Orbit) {
+	: mPosition(position), mTarget(0.0f, 0.0f, 0.0f), mWorldUp(0.0f, 0.0f, 1.0f),
+	mYaw(45.0f), mPitch(-30.0f), mMovementSpeed(5.0f), mFlyMouseSensitivity(0.1f),
+	mOrbitMouseSensitivity(0.2f), mZoomSensitivity(1.0f), mCurrentMode(CameraMode::Orbit),
+	mIsDragging(false), mIsRmbPressed(false), mFirstMouse(true) {
 
-	Distance = glm::length(Position - Target);
-
-	float initialYaw = 45.0f;
-	float initialPitch = -30.0f;
+	mDistance = glm::length(mPosition - mTarget);
 
 	glm::vec3 front;
-	front.x = cos(glm::radians(initialPitch)) * cos(glm::radians(initialYaw));
-	front.y = cos(glm::radians(initialPitch)) * sin(glm::radians(initialYaw));
-	front.z = sin(glm::radians(initialPitch));
-	Front = glm::normalize(front);
+	front.x = cos(glm::radians(mPitch)) * cos(glm::radians(mYaw));
+	front.y = cos(glm::radians(mPitch)) * sin(glm::radians(mYaw));
+	front.z = sin(glm::radians(mPitch));
+	mFront = glm::normalize(front);
 
-	Right = glm::normalize(glm::cross(Front, WorldUp));
-	Up = glm::normalize(glm::cross(Right, Front));
+	mRight = glm::normalize(glm::cross(mFront, mWorldUp));
+	mUp = glm::normalize(glm::cross(mRight, mFront));
 }
 
-glm::mat4 Camera::GetViewMatrix() {
+glm::mat4 Camera::GetViewMatrix() const {
 	if (mCurrentMode == CameraMode::Orbit) {
-		Position = Target - Front * Distance;
-		return glm::lookAt(Position, Target, Up);
+		glm::vec3 orbitPosition = mTarget - mFront * mDistance;
+		return glm::lookAt(orbitPosition, mTarget, mUp);
 	}
-	else {
-		return glm::lookAt(Position, Position + Front, Up);
+	else { // Fly Mode
+		return glm::lookAt(mPosition, mPosition + mFront, mUp);
 	}
 }
 
 glm::vec3 Camera::GetPosition() const {
-	return mCurrentMode == CameraMode::Orbit ? Target - Front * Distance : Position;
+	return mCurrentMode == CameraMode::Orbit ? mTarget - mFront * mDistance : mPosition;
 }
 
-void Camera::Update(GLFWwindow* window, float deltaTime) {
-	bool rmbPressed = ImGui::IsKeyDown(ImGuiKey_MouseRight);
+void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInput) {
+	if (!canCaptureInput) {
+		// Reset states when input is blocked
+		if (mIsDragging || mCurrentMode == CameraMode::Fly) {
+			mCurrentMode = CameraMode::Orbit;
+			mIsDragging = false;
+			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+			mTarget = mPosition + mFront * mDistance;
+		}
+		mIsRmbPressed = false;
+		return;
+	}
 
+	bool rmbPressed = (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS);
+
+	// Handle fly mode activation/deactivation
 	if (rmbPressed && !mIsRmbPressed) {
+		mPosition = GetPosition();
+		mPitch = glm::degrees(asin(mFront.z));
+		mYaw = glm::degrees(atan2(mFront.y, mFront.x));
 		mCurrentMode = CameraMode::Fly;
 		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 		mFirstMouse = true;
 	}
-	else if (!rmbPressed && mIsRmbPressed) {
+	else if (!rmbPressed && mIsRmbPressed && mCurrentMode == CameraMode::Fly) {
 		mCurrentMode = CameraMode::Orbit;
 		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-
-		Target = Position + Front * Distance;
+		mTarget = mPosition + mFront * mDistance;
 	}
 	mIsRmbPressed = rmbPressed;
 
@@ -61,66 +74,69 @@ void Camera::Update(GLFWwindow* window, float deltaTime) {
 	glfwGetCursorPos(window, &xPos, &yPos);
 
 	if (mCurrentMode == CameraMode::Fly) {
+		// Handle mouse look
 		processMouseMovement(xPos, yPos);
 
-		float vel = MovementSpeed * deltaTime;
-
+		// Handle keyboard movement
+		float vel = mMovementSpeed * deltaTime;
 		if (ImGui::IsKeyDown(ImGuiKey_LeftShift)) vel *= 3.0f;
 		if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) vel *= 0.2f;
 
-		if (ImGui::IsKeyDown(ImGuiKey_W)) Position += Front * vel;
-		if (ImGui::IsKeyDown(ImGuiKey_S)) Position -= Front * vel;
-		if (ImGui::IsKeyDown(ImGuiKey_D)) Position += Right * vel;
-		if (ImGui::IsKeyDown(ImGuiKey_A)) Position -= Right * vel;
-		if (ImGui::IsKeyDown(ImGuiKey_E)) Position += WorldUp * vel;
-		if (ImGui::IsKeyDown(ImGuiKey_Q)) Position -= WorldUp * vel;
+		if (ImGui::IsKeyDown(ImGuiKey_W)) mPosition += mFront * vel;
+		if (ImGui::IsKeyDown(ImGuiKey_S)) mPosition -= mFront * vel;
+		if (ImGui::IsKeyDown(ImGuiKey_D)) mPosition += mRight * vel;
+		if (ImGui::IsKeyDown(ImGuiKey_A)) mPosition -= mRight * vel;
+		if (ImGui::IsKeyDown(ImGuiKey_E)) mPosition += mWorldUp * vel;
+		if (ImGui::IsKeyDown(ImGuiKey_Q)) mPosition -= mWorldUp * vel;
 	}
 	else { // Orbit Mode
-		bool altPressed = ImGui::IsKeyDown(ImGuiKey_LeftAlt);
-		bool lmbPressed = ImGui::IsKeyDown(ImGuiKey_MouseLeft);
-		bool mmbPressed = ImGui::IsKeyDown(ImGuiKey_MouseMiddle);
+		bool altPressed = (glfwGetKey(window, GLFW_KEY_LEFT_ALT) == GLFW_PRESS);
+		bool lmbPressed = (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+		bool mmbPressed = (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS);
 
+		// Start dragging
 		if (altPressed && !mIsDragging && (lmbPressed || mmbPressed)) {
 			mIsDragging = true;
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			mFirstMouse = true;
 		}
 
+		// Handle dragging
 		if (mIsDragging) {
-			if (lmbPressed) { // Orbit
+			if (lmbPressed) {
+				// Orbit rotation
 				processMouseMovement(xPos, yPos);
 			}
-			else if (mmbPressed) { // Pan
+			else if (mmbPressed) {
+				// Pan
 				if (!mFirstMouse) {
-					float xOffset = (float)(xPos - mLastX) * 0.02f;
-					float yOffset = (float)(yPos - mLastY) * 0.02f;
-					Target -= Right * xOffset;
-					Target += Up * yOffset;
+					float xOffset = (float)(xPos - mLastX) * 0.01f * mDistance;
+					float yOffset = (float)(yPos - mLastY) * 0.01f * mDistance;
+					mTarget -= mRight * xOffset;
+					mTarget += mUp * yOffset;
 				}
 				mLastX = xPos;
 				mLastY = yPos;
-				mFirstMouse = false;
+				if (mFirstMouse) mFirstMouse = false;
 			}
 		}
 
+		// Stop dragging
 		if (mIsDragging && (!altPressed || (!lmbPressed && !mmbPressed))) {
 			mIsDragging = false;
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 		}
-
-		if (!mIsDragging) mFirstMouse = true;
 	}
 }
 
 void Camera::Focus(const glm::vec3& newTarget) {
-	Target = newTarget;
+	mTarget = newTarget;
 	mCurrentMode = CameraMode::Orbit;
+	mDistance = glm::length(mPosition - mTarget);
 
-	Position = Target - Front * Distance;
-
-	Front = glm::normalize(Target - Position);
-	Right = glm::normalize(glm::cross(Front, WorldUp));
-	Up = glm::normalize(glm::cross(Right, Front));
+	mFront = glm::normalize(mTarget - mPosition);
+	mRight = glm::normalize(glm::cross(mFront, mWorldUp));
+	mUp = glm::normalize(glm::cross(mRight, mFront));
 }
 
 bool Camera::IsInFlyMode() const {
@@ -133,12 +149,12 @@ bool Camera::IsDragging() const {
 
 void Camera::ProcessMouseScroll(double yoffset) {
 	if (mCurrentMode == CameraMode::Fly) {
-		MovementSpeed += (float)yoffset * ZoomSensitivity;
-		MovementSpeed = glm::max(MovementSpeed, 0.1f);
+		mMovementSpeed += (float)yoffset * mZoomSensitivity;
+		mMovementSpeed = glm::max(mMovementSpeed, 0.1f);
 	}
 	else {
-		Distance -= (float)yoffset * ZoomSensitivity;
-		Distance = glm::clamp(Distance, 1.0f, 100.0f);
+		mDistance -= (float)yoffset * mZoomSensitivity;
+		mDistance = glm::clamp(mDistance, 1.0f, 100.0f);
 	}
 }
 
@@ -147,31 +163,48 @@ void Camera::processMouseMovement(double xpos, double ypos) {
 		mLastX = xpos;
 		mLastY = ypos;
 		mFirstMouse = false;
+		return;
 	}
 
 	double xOffset = xpos - mLastX;
-	double yOffset = mLastY - ypos;
+	double yOffset = mLastY - ypos; // Y-coordinates inverted
 
 	mLastX = xpos;
 	mLastY = ypos;
 
-	float sens = (mCurrentMode == CameraMode::Fly) ? FlyMouseSensitivity : OrbitMouseSensitivity;
-	xOffset *= sens;
-	yOffset *= sens;
+	if (mCurrentMode == CameraMode::Orbit) {
+		xOffset *= mOrbitMouseSensitivity;
+		yOffset *= mOrbitMouseSensitivity;
 
+		// Orbit rotation with quaternions
+		glm::quat yawRotation = glm::angleAxis(glm::radians((float)-xOffset), mWorldUp);
+		glm::quat pitchRotation = glm::angleAxis(glm::radians((float)yOffset), mRight);
 
-    // Orbiting: Lock the camera up vector to the Z-axis and apply yaw/pitch rotations
-    glm::quat yawRotation = glm::angleAxis(glm::radians((float)-xOffset), WorldUp);
-    glm::quat pitchRotation = glm::angleAxis(glm::radians((float)yOffset), Right);
+		glm::quat orientationChange = pitchRotation * yawRotation;
 
-    // Combine the rotations
-    glm::quat orientationChange = yawRotation * pitchRotation;
+		mFront = glm::normalize(glm::rotate(orientationChange, mFront));
+		mRight = glm::normalize(glm::cross(mFront, mWorldUp));
+		mUp = glm::normalize(glm::cross(mRight, mFront));
+	}
+	else { // Fly Mode
+		xOffset *= mFlyMouseSensitivity;
+		yOffset *= mFlyMouseSensitivity;
 
-    Front = glm::rotate(orientationChange, Front);
-    Up = glm::normalize(glm::cross(Right, Front)); // Ensures up stays aligned with the world up
-    Right = glm::normalize(glm::cross(Front, Up));
+		mYaw -= (float)xOffset;
+		mPitch += (float)yOffset;
 
-    // Lock the "Up" direction to avoid sideways rotation (can fix to +Y or +Z axis)
-    Up = glm::vec3(0.0f, 0.0f, 1.0f);  // Lock the up vector along Z-axis
-    Right = glm::normalize(glm::cross(Front, Up)); // Recalculate right vector
+		// Clamp pitch
+		if (mPitch > 89.0f) mPitch = 89.0f;
+		if (mPitch < -89.0f) mPitch = -89.0f;
+
+		// Recalculate vectors
+		glm::vec3 front;
+		front.x = cos(glm::radians(mYaw)) * cos(glm::radians(mPitch));
+		front.y = sin(glm::radians(mYaw)) * cos(glm::radians(mPitch));
+		front.z = sin(glm::radians(mPitch));
+		mFront = glm::normalize(front);
+
+		mRight = glm::normalize(glm::cross(mFront, mWorldUp));
+		mUp = glm::normalize(glm::cross(mRight, mFront));
+	}
 }

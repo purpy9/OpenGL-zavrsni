@@ -37,6 +37,7 @@ public:
 
 	EntityID GetId() const { return mID; }
 	const std::string& GetName() const { return mName; }
+	void SetName(std::string name);
 
 
 private:

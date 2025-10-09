@@ -12,8 +12,8 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
 	mProjectionMatrix = projectionMatrix;
 
 	for (auto& [id, entity] : stage.GetEntities()) {
-		auto* transform = entity.GetModule<TransformModule>();
-		auto* render = entity.GetModule<RenderModule>();
+		auto* transform = entity->GetModule<TransformModule>();
+		auto* render = entity->GetModule<RenderModule>();
 
 		if (!transform || !render || !render->visible || !render->model || !render->material) {
 			continue;
