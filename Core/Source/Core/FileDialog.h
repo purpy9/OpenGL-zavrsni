@@ -1,4 +1,4 @@
-#ifndef FILEDIALOG_H
+#ifndef FILE_DIALOG_H
 #define FILEDIALOG_H
 
 #include "tinyfiledialogs.h"

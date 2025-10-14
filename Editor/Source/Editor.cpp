@@ -12,29 +12,37 @@
 #include <memory>
 #include <string>
 #include <algorithm>
+#include <unordered_map>
 
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
 #include "ImGuizmo.h"
+#include "stb_image.h"
 
-#include "core/Shader.h"
-#include "core/Model.h"
-#include "core/FileDialog.h"
-#include "core/Framebuffer.h"
-#include "core/Camera.h"
-#include "core/GridRenderer.h"
-#include "core/Stage.h"
-#include "core/RenderModule.h"
-#include "core/Material.h"
-#include "core/TransformProcess.h"
-#include "core/RenderProcess.h"
+#include "Core/Shader.h"
+#include "Core/Model.h"
+#include "Core/FileDialog.h"
+#include "Core/Framebuffer.h"
+#include "Core/Camera.h"
+#include "Core/GridRenderer.h"
+#include "Core/Stage.h"
+#include "Core/RenderModule.h"
+#include "Core/Material.h"
+#include "Core/TransformProcess.h"
+#include "Core/RenderProcess.h"
 
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
+#include "Core/EventBus.h"
+#include "Core/AssetManager.h"
+#include "Core/ModelLoader.h"
+#include "Core/ImageLoader.h"
 
 //global variables
+static GLFWwindow* window = nullptr;
+static EventBus eventBus;
+static AssetManager assetManager(eventBus);
+
 int screenWidth = 1280;
 int screenHeight = 720;
 Camera camera(glm::vec3(0.0f, 0.0f, 15.0f));
@@ -52,6 +60,14 @@ float gridThickness = 1.0f;
 bool isDraggingSelection = false;
 ImVec2 selectionStartPos;
 
+std::unordered_map<std::string, std::shared_ptr<Model>> modelCache;
+Stage stage;
+EntityID entityPendingModelLoad = INVALID_ENTITY_ID;
+
+static void setMangoDarkTheme();
+
+
+
 struct RenameBuffer {
 	EntityID entityId = INVALID_ENTITY_ID;
 	char buffer[128] = "";
@@ -59,24 +75,56 @@ struct RenameBuffer {
 	bool focusRequested = false;
 } renameState;
 
-// --- Window Callbacks ---
+static void onModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
+	std::cout << "EVENT: Model data received for: " << event.asset->path << std::endl;
+
+	// Check if a model for this path is already cached
+	if (modelCache.find(event.asset->path) == modelCache.end()) {
+		// Create the GPU-backed Model from the loaded asset data
+		auto renderableModel = std::make_shared<Model>(event.asset);
+		modelCache[event.asset->path] = renderableModel;
+	}
+
+	// Assign the new model to the entity that requested it
+	if (entityPendingModelLoad != INVALID_ENTITY_ID) {
+		Entity* entity = stage.GetEntity(entityPendingModelLoad);
+		if (entity && entity->HasModule<RenderModule>()) {
+			entity->GetModule<RenderModule>()->model = modelCache[event.asset->path];
+		}
+		entityPendingModelLoad = INVALID_ENTITY_ID; // Reset pending state
+	}
+}
+
+static void initializeAssetSystem() {
+	std::cout << "--- Registering Asset Loaders ---" << std::endl;
+	assetManager.registerLoader(std::make_unique<GltfLoader>());
+	assetManager.registerLoader(std::make_unique<ObjLoader>());
+	//assetManager.registerLoader(std::make_unique<FbxLoader>());
+	assetManager.registerLoader(std::make_unique<ImageLoader>());
+	std::cout << "--- Registration Complete ---" << std::endl;
+
+	eventBus.Subscribe<AssetLoadedEvent<ModelAsset>>(nullptr, onModelLoaded);
+}
+
 static void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
 	glViewport(0, 0, width, height);
 }
 
-static void setWindowIcon(GLFWwindow* window, const char* filename) {
+static void setWindowIcon(const std::string& filename) {
 	GLFWimage images[1];
 	int channels;
-	images[0].pixels = stbi_load(filename, &images[0].width, &images[0].height, &channels, 4);
+
+	images[0].pixels = stbi_load(filename.c_str(), &images[0].width, &images[0].height, &channels, 4);
+
 	if (!images[0].pixels) {
-		std::cerr << "Failed to load icon: " << filename << std::endl;
-		return;
+		std::cerr << "Failed to load window icon: " << filename << std::endl;
 	}
+
 	glfwSetWindowIcon(window, 1, images);
+
 	stbi_image_free(images[0].pixels);
 }
 
-// --- GLFW Initialization ---
 static GLFWwindow* initializeGLFWWindow() {
 	if (!glfwInit()) {
 		std::cout << "Failed to initialize GLFW" << std::endl;
@@ -89,7 +137,7 @@ static GLFWwindow* initializeGLFWWindow() {
 	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-	GLFWwindow* window = glfwCreateWindow(screenWidth, screenHeight, "Mango Engine - ver1.0", NULL, NULL);
+	window = glfwCreateWindow(screenWidth, screenHeight, "Mango Engine - ver1.0", NULL, NULL);
 	if (!window) {
 		std::cout << "Failed to create GLFW window" << std::endl;
 		glfwTerminate();
@@ -98,7 +146,7 @@ static GLFWwindow* initializeGLFWWindow() {
 
 	glfwMakeContextCurrent(window);
 	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-	setWindowIcon(window, "resources/icons/my_icon.png");
+	setWindowIcon("resources/icons/my_icon.png");
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
 		std::cout << "Failed to initialize GLAD" << std::endl;
@@ -114,7 +162,56 @@ static GLFWwindow* initializeGLFWWindow() {
 	return window;
 }
 
-// --- ImGui Theme ---
+static void initializeImGui() {
+	IMGUI_CHECKVERSION();
+	ImGui::CreateContext();
+	ImGuiIO& io = ImGui::GetIO(); (void)io;
+
+	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+
+	ImGuiStyle& style = ImGui::GetStyle();
+	if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+		style.WindowRounding = 0.0f;
+		style.Colors[ImGuiCol_WindowBg].w = 1.0f;
+	}
+
+	ImGui_ImplGlfw_InitForOpenGL(window, true);
+	ImGui_ImplOpenGL3_Init("#version 330");
+	setMangoDarkTheme();
+}
+
+static void createDockspace() {
+	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
+	ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
+
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(viewport->WorkPos);
+	ImGui::SetNextWindowSize(viewport->WorkSize);
+	ImGui::SetNextWindowViewport(viewport->ID);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+	window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
+		ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+
+	if (dockspace_flags & ImGuiDockNodeFlags_PassthruCentralNode)
+		window_flags |= ImGuiWindowFlags_NoBackground;
+
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+	ImGui::Begin("Dockspace Demo", nullptr, window_flags);
+	ImGui::PopStyleVar();
+	ImGui::PopStyleVar(2);
+
+	ImGuiIO& io = ImGui::GetIO();
+	if (io.ConfigFlags & ImGuiConfigFlags_DockingEnable) {
+		ImGuiID dockspace_id = ImGui::GetID("MyDockSpace");
+		ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
+	}
+
+	ImGui::End();
+}
+
 static void setMangoDarkTheme() {
 	ImGuiIO& io = ImGui::GetIO();
 
@@ -210,58 +307,6 @@ static void setMangoDarkTheme() {
 	colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.20f, 0.20f, 0.20f, 0.35f);
 }
 
-// --- ImGui Initialization ---
-static void initializeImGui(GLFWwindow* window) {
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-	ImGuiIO& io = ImGui::GetIO(); (void)io;
-
-	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
-
-	ImGuiStyle& style = ImGui::GetStyle();
-	if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-		style.WindowRounding = 0.0f;
-		style.Colors[ImGuiCol_WindowBg].w = 1.0f;
-	}
-
-	ImGui_ImplGlfw_InitForOpenGL(window, true);
-	ImGui_ImplOpenGL3_Init("#version 330");
-	setMangoDarkTheme();
-}
-
-// --- UI Helper Functions ---
-static void createDockspace() {
-	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
-	ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
-
-	const ImGuiViewport* viewport = ImGui::GetMainViewport();
-	ImGui::SetNextWindowPos(viewport->WorkPos);
-	ImGui::SetNextWindowSize(viewport->WorkSize);
-	ImGui::SetNextWindowViewport(viewport->ID);
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-	window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
-		ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
-
-	if (dockspace_flags & ImGuiDockNodeFlags_PassthruCentralNode)
-		window_flags |= ImGuiWindowFlags_NoBackground;
-
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-	ImGui::Begin("Dockspace Demo", nullptr, window_flags);
-	ImGui::PopStyleVar();
-	ImGui::PopStyleVar(2);
-
-	ImGuiIO& io = ImGui::GetIO();
-	if (io.ConfigFlags & ImGuiConfigFlags_DockingEnable) {
-		ImGuiID dockspace_id = ImGui::GetID("MyDockSpace");
-		ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
-	}
-
-	ImGui::End();
-}
-
 static void createMainMenuBar(Stage& stage) {
 	if (ImGui::BeginMainMenuBar()) {
 		if (ImGui::BeginMenu("File")) {
@@ -304,7 +349,7 @@ static void createMainMenuBar(Stage& stage) {
 	}
 }
 
-static void denderImGuiFrame(GLFWwindow* window) {
+static void denderImGuiFrame() {
 	int displayW, displayH;
 	glfwGetFramebufferSize(window, &displayW, &displayH);
 	glViewport(0, 0, displayW, displayH);
@@ -575,9 +620,7 @@ static void drawHierarchyPanel(Stage& stage) {
 	}
 }
 
-static void drawPropertiesPanel(Stage& stage,
-	std::unordered_map<std::string, std::shared_ptr<Model>>& modelCache,
-	std::shared_ptr<Shader> mainShader) {
+static void drawPropertiesPanel(std::shared_ptr<Shader> mainShader) {
 
 	ImGui::Begin("Properties");
 	{
@@ -629,13 +672,10 @@ static void drawPropertiesPanel(Stage& stage,
 						if (ImGui::Button("Load Model...")) {
 							std::string path;
 							if (FileDialog::getPath(path)) {
-								if (modelCache.find(path) == modelCache.end()) {
-									auto newModel = std::make_shared<Model>();
-									if (newModel->LoadFromFile(path)) {
-										modelCache[path] = newModel;
-									}
-								}
-								renderModule->model = modelCache[path];
+								// Set which entity is waiting for this model load
+								entityPendingModelLoad = entity->GetId();
+								// Asynchronously ask the AssetManager to load the file
+								assetManager.loadAsset(path);
 							}
 						}
 
@@ -878,24 +918,22 @@ static float deltaTimeCalculation(float& lastFrame) {
 	return deltaTime;
 }
 
-//main function
 int main() {
-	GLFWwindow* window = initializeGLFWWindow();
+	initializeAssetSystem();
+
+	window = initializeGLFWWindow();
 	if (!window) return -1;
 
 	//initializing imgui and glfw
-	initializeImGui(window);
+	initializeImGui();
 	glfwSetWindowUserPointer(window, &camera);
 
 	//core stuff
 	TransformProcess transformProcess;
 	RenderProcess renderProcess;
 	auto mainShader = std::make_shared<Shader>("resources/shaders/vertex.glsl", "resources/shaders/fragment.glsl");
-	std::unordered_map<std::string, std::shared_ptr<Model>> modelCache;
 	GridRenderer gridRenderer;
 	Framebuffer viewportFBO(screenWidth, screenHeight);
-
-	Stage stage;
 
 	float lastFrame = 0.0f;
 
@@ -915,23 +953,24 @@ int main() {
 		//processing shortcuts
 		processToolShortcuts();
 
-		//ui layous
+		//ui layouts
 		createDockspace();
 		createMainMenuBar(stage);
 
 		//drawing panels
 		drawHierarchyPanel(stage);
-		drawPropertiesPanel(stage, modelCache, mainShader);
+		drawPropertiesPanel(mainShader);
+
 		drawViewportPanel(stage, viewportFBO, renderProcess, gridRenderer, deltaTime);
 
 		//render ui
 		ImGui::Render();
-		denderImGuiFrame(window);
+		denderImGuiFrame();
 
 		glfwSwapBuffers(window);
 	}
 
-	// Cleanup
+	//cleanup
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 	imGuiTerminate();
 	glfwTerminate();

@@ -6,12 +6,13 @@ project "Core"
    staticruntime "off"
 
    files {
-    "Source/**.h",
-    "Source/**.cpp",
-    "Source/**.hpp",
-    "Source/**.c",
+    "source/**.h",
+    "source/**.cpp",
+    "source/**.hpp",
+    "source/**.c",
     "../external/glad/src/glad.c",
 	"../external/tinyfiledialogs/tinyfiledialogs.c",
+	"../external/ufbx/ufbx.c",
 
     -- ImGui core
     "../external/imgui/imgui.cpp",
@@ -38,7 +39,9 @@ project "Core"
 	  "../external/imgui",
 	  "../external/imguizmo",
 	  "../external/stb_image",
-	  "../external/tinyfiledialogs"
+	  "../external/tinyfiledialogs",
+	  "../external/tinyobjloader",
+	  "../external/ufbx"
    }
 
    libdirs

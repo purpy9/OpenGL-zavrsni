@@ -1,18 +1,48 @@
 #ifndef MODEL_H
 #define MODEL_H
 
+#include <glm.hpp>
 #include <vector>
-#include <string>
-#include "Mesh.h"
-#include "cgltf.h"
+#include <glad/glad.h>
+#include "Shader.h"
+#include "Asset.h"
+#include <memory>
+
+class Model;
+
+struct Vertex {
+	glm::vec3 Position;
+	glm::vec3 Normal;
+	glm::vec2 TexCoords;
+};
+
+class Mesh {
+public:
+	Mesh(const ModelAsset::Mesh& assetMesh);
+	~Mesh();
+
+	Mesh(const Mesh&) = delete;
+	Mesh& operator=(const Mesh&) = delete;
+	Mesh(Mesh&& other) noexcept;
+	Mesh& operator=(Mesh&& other) noexcept;
+
+	void Draw(const Shader& shader) const;
+
+private:
+	std::vector<Vertex> vertices;
+	std::vector<GLuint> indices;
+	GLuint VAO = 0, VBO = 0, EBO = 0;
+	void setupMesh();
+};
 
 class Model {
 public:
-	std::vector<Mesh> meshes;
-
-	bool LoadFromFile(const std::string& path);
+	Model(std::shared_ptr<ModelAsset> asset);
 	void Draw(const Shader& shader) const;
-	void Cleanup();
+
+private:
+	std::vector<Mesh> meshes;
+	std::string m_path;
 };
 
 #endif

@@ -1,23 +1,29 @@
 #include "FileDialog.h"
 
 bool FileDialog::getPath(std::string& path) {
-    const char* filters[] = { "*.glb", "*.gltf" };
+	const char* filters[] = {
+		"*.gltf", "*.glb",
+		"*.obj",
+		"*.fbx",
+		"*.png", "*.jpg", "*.jpeg",
+		"*.wav", "*.mp3"
+	};
 
-    const char* selectedPath = tinyfd_openFileDialog(
-        "Select a GLTF/GLB file",
-        "",
-        2,
-        filters,
-        "GLTF/GLB files",
-        0
-    );
+	const char* selectedPath = tinyfd_openFileDialog(
+		"Select an Asset file",
+		"",
+		8,
+		filters,
+		"All supported assets",
+		0
+	);
 
-    if (selectedPath) {
-        path = selectedPath;
-        return true;
-    }
-    else {
-        path.clear();
-        return false;
-    }
+	if (selectedPath) {
+		path = selectedPath;
+		return true;
+	}
+	else {
+		path.clear();
+		return false;
+	}
 }

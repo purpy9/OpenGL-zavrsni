@@ -1,124 +1,83 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include "Model.h"
-#include <iostream>
-#include <glm.hpp>
+#include <utility>
 #include <cstring>
+#include <type_traits>
 
-#define CGLTF_IMPLEMENTATION
-#include "cgltf.h"
+Mesh::Mesh(const ModelAsset::Mesh& assetMesh) {
+	static_assert(sizeof(Vertex) == sizeof(ModelAsset::Vertex), "Vertex structs in Model.h and Asset.h must match in size");
+	static_assert(std::is_same<decltype(Vertex::Position), decltype(ModelAsset::Vertex::Position)>::value, "Vertex Position types must match");
+	static_assert(std::is_same<decltype(Vertex::Normal), decltype(ModelAsset::Vertex::Normal)>::value, "Vertex Normal types must match");
+	static_assert(std::is_same<decltype(Vertex::TexCoords), decltype(ModelAsset::Vertex::TexCoords)>::value, "Vertex TexCoords types must match");
 
-bool Model::LoadFromFile(const std::string& path) {
-	Cleanup();
 
-	//Setting up cgltf
-	cgltf_options options = {};
-	cgltf_data* data = nullptr;
-	cgltf_result res = cgltf_parse_file(&options, path.c_str(), &data);
-	
-	if (res != cgltf_result_success) {
-		std::cerr << "Failed to parse glTF: " << path.c_str() << std::endl;
-		return false;
+	this->vertices.resize(assetMesh.vertices.size());
+	memcpy(this->vertices.data(), assetMesh.vertices.data(), assetMesh.vertices.size() * sizeof(Vertex));
+
+	this->indices.assign(assetMesh.indices.begin(), assetMesh.indices.end());
+
+	setupMesh();
+}
+
+Mesh::~Mesh() {
+	glDeleteVertexArrays(1, &VAO);
+	glDeleteBuffers(1, &VBO);
+	glDeleteBuffers(1, &EBO);
+}
+
+Mesh::Mesh(Mesh&& other) noexcept
+	: vertices(std::move(other.vertices)), indices(std::move(other.indices)),
+	VAO(other.VAO), VBO(other.VBO), EBO(other.EBO) {
+	other.VAO = 0; other.VBO = 0; other.EBO = 0;
+}
+
+Mesh& Mesh::operator=(Mesh&& other) noexcept {
+	if (this != &other) {
+		glDeleteVertexArrays(1, &VAO);
+		glDeleteBuffers(1, &VBO);
+		glDeleteBuffers(1, &EBO);
+		vertices = std::move(other.vertices);
+		indices = std::move(other.indices);
+		VAO = other.VAO; VBO = other.VBO; EBO = other.EBO;
+		other.VAO = 0; other.VBO = 0; other.EBO = 0;
 	}
+	return *this;
+}
 
-	res = cgltf_load_buffers(&options, data, path.c_str());
-	if (res != cgltf_result_success) {
-		std::cerr << "Failed to load buffers!\n";
-		cgltf_free(data);
-		return false;
+void Mesh::setupMesh() {
+	glGenVertexArrays(1, &VAO);
+	glGenBuffers(1, &VBO);
+	glGenBuffers(1, &EBO);
+	glBindVertexArray(VAO);
+	glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STATIC_DRAW);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW);
+
+	// Vertex Attributes
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Position));
+	glEnableVertexAttribArray(1);
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Normal));
+	glEnableVertexAttribArray(2);
+	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, TexCoords));
+
+	glBindVertexArray(0);
+}
+
+void Mesh::Draw(const Shader& shader) const {
+	glBindVertexArray(VAO);
+	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, 0);
+	glBindVertexArray(0);
+}
+
+Model::Model(std::shared_ptr<ModelAsset> asset) : m_path(asset->path) {
+	for (const auto& assetMesh : asset->meshes) {
+		meshes.emplace_back(assetMesh);
 	}
-
-	//Iterating through the mesh
-	//mi = mesh index
-	//pi = primitive index
-	//ai = attribute index
-	for (cgltf_size mi = 0; mi < data->meshes_count; ++mi) {
-		cgltf_mesh* mesh = &data->meshes[mi];
-
-		for (cgltf_size pi = 0; pi < mesh->primitives_count; ++pi) {
-			cgltf_primitive* prim = &mesh->primitives[pi];
-
-			cgltf_accessor* posAcc = nullptr;
-			cgltf_accessor* normAcc = nullptr;
-			cgltf_accessor* uvAcc = nullptr;
-
-			for (cgltf_size ai = 0; ai < prim->attributes_count; ++ai) {
-				cgltf_attribute* attr = &prim->attributes[ai];
-
-				switch (attr->type) {
-				case cgltf_attribute_type_position:
-					posAcc = attr->data;
-					break;
-				case cgltf_attribute_type_normal:
-					normAcc = attr->data;
-					break;
-				case cgltf_attribute_type_texcoord:
-					uvAcc = attr->data;
-					break;
-				default:
-					break;
-				}
-			}
-
-			if (!posAcc) continue; //primitive must have positions
-
-			std::vector<Vertex> verts;
-			verts.resize(posAcc->count);
-
-			//vi = vertex index
-			for (cgltf_size vi = 0; vi < posAcc->count; ++vi) {
-				float p[3] = {0.0f, 0.0f, 0.0f};
-				cgltf_accessor_read_float(posAcc, vi, p, 3);
-				verts[vi].Position = glm::vec3(p[0], p[1], p[2]);
-
-				if (normAcc) {
-					float n[3] = {0.0f, 0.0f, 0.0f};
-					cgltf_accessor_read_float(normAcc, vi, n, 3);
-					verts[vi].Normal = glm::vec3(n[0], n[1], n[2]);
-				}
-				else {
-					verts[vi].Normal = glm::vec3(0.0f, 1.0f, 0.0f);
-				}
-
-				if (uvAcc) {
-					float uv[2] = {0.0f, 0.0f};
-					cgltf_accessor_read_float(uvAcc, vi, uv, 2);
-					verts[vi].TexCoords = glm::vec2(uv[0], uv[1]);
-				}
-				else {
-					verts[vi].TexCoords = glm::vec2(0.0f, 0.0f);
-				}
-			}
-
-			//indices index (index index :p)
-			std::vector<unsigned int> indices;
-
-			if (prim->indices) {
-				for (cgltf_size ii = 0; ii < prim->indices->count; ++ii) {
-					cgltf_size idx = cgltf_accessor_read_index(prim->indices, ii);
-					indices.push_back((unsigned int)idx);
-				}
-			}
-			else {
-				for (cgltf_size i = 0; i < posAcc->count; ++i) {
-					indices.push_back((unsigned int)i);
-				}
-			}
-
-			meshes.emplace_back(std::move(verts), std::move(indices));
-		}
-	}
-
-	cgltf_free(data);
-	return true;
 }
 
 void Model::Draw(const Shader& shader) const {
-	for (auto& m : meshes) {
+	for (const auto& m : meshes) {
 		m.Draw(shader);
 	}
-}
-
-void Model::Cleanup() {
-	// Clear the vector of meshes as they are no longer valid
-	meshes.clear();
 }

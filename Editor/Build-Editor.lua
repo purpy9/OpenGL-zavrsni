@@ -6,12 +6,13 @@ project "Editor"
    staticruntime "off"
 
    files {
-    "Source/**.h",
-    "Source/**.cpp",
-    "Source/**.hpp",
-    "Source/**.c",
+    "source/**.h",
+    "source/**.cpp",
+    "source/**.hpp",
+    "source/**.c",
     "../external/glad/src/glad.c",
 	"../external/tinyfiledialogs/tinyfiledialogs.c",
+	"../external/ufbx/ufbx.c",
 
     -- ImGui core
     "../external/imgui/imgui.cpp",
@@ -38,7 +39,9 @@ project "Editor"
 	  "../external/imgui",
 	  "../external/imguizmo",
 	  "../external/stb_image",
-	  "../external/tinyfiledialogs"
+	  "../external/tinyfiledialogs",
+	  "../external/tinyobjloader",
+	  "../external/ufbx"
    }
 
    libdirs
@@ -82,5 +85,5 @@ project "Editor"
 	   
    postbuildcommands {
     -- Copy Resources to the build output (Debug/Release/Dist)
-    '{COPYDIR} "%OpenGL-zavrsni/resources" "%binaries/windows-x86_64/debug/editor/resources"'
+    '{COPYDIR} \\"%{wks.location}/resources\\" \\"%{cfg.targetdir}/resources\\"'
 }
