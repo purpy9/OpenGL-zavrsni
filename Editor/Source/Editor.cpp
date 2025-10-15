@@ -13,6 +13,9 @@
 #include <string>
 #include <algorithm>
 #include <unordered_map>
+#include <filesystem>
+#include <fstream>
+namespace fs = std::filesystem;
 
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -32,7 +35,7 @@
 #include "Core/Material.h"
 #include "Core/TransformProcess.h"
 #include "Core/RenderProcess.h"
-
+#include "Core/AssetBrowserPanel.h"
 #include "Core/EventBus.h"
 #include "Core/AssetManager.h"
 #include "Core/ModelLoader.h"
@@ -42,6 +45,8 @@
 static GLFWwindow* window = nullptr;
 static EventBus eventBus;
 static AssetManager assetManager(eventBus);
+
+static bool assetsPreloaded = false;
 
 int screenWidth = 1280;
 int screenHeight = 720;
@@ -65,7 +70,7 @@ Stage stage;
 EntityID entityPendingModelLoad = INVALID_ENTITY_ID;
 
 static void setMangoDarkTheme();
-
+static void updateEntityNameBuffer(Entity* entity);
 
 
 struct RenameBuffer {
@@ -74,6 +79,470 @@ struct RenameBuffer {
 	bool isActive = false;
 	bool focusRequested = false;
 } renameState;
+
+struct AssetBrowserState {
+	std::string currentDirectory = "assets";
+	std::string selectedAssetPath;
+	enum class ViewMode { Grid, List } viewMode = ViewMode::Grid;
+	float thumbnailSize = 80.0f;
+	std::string searchFilter;
+
+	// Icon texture IDs (commented out for now)
+	// GLuint folderIcon = 0;
+	// GLuint modelIcon = 0;
+	// GLuint textureIcon = 0;
+	// GLuint soundIcon = 0;
+	// GLuint fileIcon = 0;
+} assetBrowserState;
+
+static bool copyFileToAssets(const std::string& sourcePath, const std::string& targetDir) {
+	try {
+		fs::path source(sourcePath);
+		fs::path target = fs::path(targetDir) / source.filename();
+
+		// Check if file already exists
+		if (fs::exists(target)) {
+			std::cout << "Warning: File already exists: " << target << std::endl;
+			// You could add a dialog here asking if user wants to overwrite
+			return false;
+		}
+
+		// Ensure target directory exists
+		fs::create_directories(targetDir);
+
+		// Copy the file
+		fs::copy_file(source, target, fs::copy_options::overwrite_existing);
+
+		std::cout << "Imported asset: " << target << std::endl;
+		return true;
+
+	}
+	catch (const fs::filesystem_error& e) {
+		std::cerr << "Failed to copy file: " << e.what() << std::endl;
+		return false;
+	}
+}
+
+static std::string getFileExtension(const std::string& path) {
+	size_t dotPos = path.find_last_of('.');
+	if (dotPos != std::string::npos) {
+		std::string ext = path.substr(dotPos + 1);
+		std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+		return ext;
+	}
+	return "";
+}
+
+static std::string getAssetTypeFromExtension(const std::string& ext) {
+	static const std::vector<std::string> modelExts = { "gltf", "glb", "obj", "fbx" };
+	static const std::vector<std::string> textureExts = { "png", "jpg", "jpeg", "bmp", "tga" };
+	static const std::vector<std::string> soundExts = { "wav", "mp3", "ogg" };
+
+	if (std::find(modelExts.begin(), modelExts.end(), ext) != modelExts.end()) {
+		return "Model";
+	}
+	if (std::find(textureExts.begin(), textureExts.end(), ext) != textureExts.end()) {
+		return "Texture";
+	}
+	if (std::find(soundExts.begin(), soundExts.end(), ext) != soundExts.end()) {
+		return "Sound";
+	}
+	return "Unknown";
+}
+
+static ImVec4 getAssetTypeColor(const std::string& type) {
+	if (type == "Model") return ImVec4(0.4f, 0.7f, 1.0f, 1.0f);      // Blue
+	if (type == "Texture") return ImVec4(1.0f, 0.6f, 0.22f, 1.0f);  // Orange
+	if (type == "Sound") return ImVec4(0.5f, 1.0f, 0.5f, 1.0f);     // Green
+	return ImVec4(0.7f, 0.7f, 0.7f, 1.0f);                          // Gray
+}
+
+static GLuint getIconForFile(const fs::path& path) {
+	// When you have icons, uncomment this:
+	/*
+	if (fs::is_directory(path)) {
+		return assetBrowserState.folderIcon;
+	}
+
+	std::string ext = getFileExtension(path.string());
+	std::string type = getAssetTypeFromExtension(ext);
+
+	if (type == "Model") return assetBrowserState.modelIcon;
+	if (type == "Texture") return assetBrowserState.textureIcon;
+	if (type == "Sound") return assetBrowserState.soundIcon;
+
+	return assetBrowserState.fileIcon;
+	*/
+	return 0; // No icon for now
+}
+
+static void loadAssetBrowserIcons() {
+	// When you have icons, implement loading here:
+	/*
+	auto loadIcon = [](const std::string& path) -> GLuint {
+		GLuint textureID;
+		glGenTextures(1, &textureID);
+
+		int width, height, channels;
+		unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, 4);
+
+		if (data) {
+			glBindTexture(GL_TEXTURE_2D, textureID);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			stbi_image_free(data);
+			return textureID;
+		}
+
+		std::cerr << "Failed to load icon: " << path << std::endl;
+		return 0;
+	};
+
+	assetBrowserState.folderIcon = loadIcon("resources/icons/folder.png");
+	assetBrowserState.modelIcon = loadIcon("resources/icons/model.png");
+	assetBrowserState.textureIcon = loadIcon("resources/icons/texture.png");
+	assetBrowserState.soundIcon = loadIcon("resources/icons/sound.png");
+	assetBrowserState.fileIcon = loadIcon("resources/icons/file.png");
+	*/
+}
+
+static void renderAssetItemGrid(const fs::path& path, float thumbnailSize) {
+	std::string filename = path.filename().string();
+	bool isDirectory = fs::is_directory(path);
+
+	ImGui::BeginGroup();
+	{
+		ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+		ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+		// Background
+		ImVec4 bgColor = ImVec4(0.2f, 0.2f, 0.2f, 1.0f);
+		if (assetBrowserState.selectedAssetPath == path.string()) {
+			bgColor = ImVec4(1.0f, 0.6f, 0.22f, 0.3f);
+		}
+
+		drawList->AddRectFilled(
+			cursorPos,
+			ImVec2(cursorPos.x + thumbnailSize, cursorPos.y + thumbnailSize),
+			ImGui::ColorConvertFloat4ToU32(bgColor),
+			4.0f
+		);
+
+		// Icon or placeholder
+		GLuint iconTexture = getIconForFile(path);
+		if (iconTexture != 0) {
+			ImGui::SetCursorScreenPos(ImVec2(cursorPos.x + 10, cursorPos.y + 10));
+			ImGui::Image((void*)(intptr_t)iconTexture,
+				ImVec2(thumbnailSize - 20, thumbnailSize - 20));
+		}
+		else {
+			// Placeholder colored square
+			ImVec2 iconPos = ImVec2(cursorPos.x + 15, cursorPos.y + 15);
+			ImVec2 iconSize = ImVec2(thumbnailSize - 30, thumbnailSize - 30);
+
+			ImVec4 iconColor;
+			const char* iconText;
+
+			if (isDirectory) {
+				iconColor = ImVec4(1.0f, 0.8f, 0.3f, 1.0f);
+				iconText = "DIR";
+			}
+			else {
+				std::string ext = getFileExtension(path.string());
+				std::string type = getAssetTypeFromExtension(ext);
+				iconColor = getAssetTypeColor(type);
+
+				if (type == "Model") iconText = "3D";
+				else if (type == "Texture") iconText = "IMG";
+				else if (type == "Sound") iconText = "SND";
+				else iconText = "?";
+			}
+
+			drawList->AddRectFilled(iconPos,
+				ImVec2(iconPos.x + iconSize.x, iconPos.y + iconSize.y),
+				ImGui::ColorConvertFloat4ToU32(iconColor),
+				4.0f);
+
+			ImVec2 textSize = ImGui::CalcTextSize(iconText);
+			ImVec2 textPos = ImVec2(
+				iconPos.x + (iconSize.x - textSize.x) * 0.5f,
+				iconPos.y + (iconSize.y - textSize.y) * 0.5f
+			);
+			drawList->AddText(textPos, IM_COL32(255, 255, 255, 255), iconText);
+		}
+
+		// FIX: Move cursor BEFORE creating the invisible button
+		ImGui::SetCursorScreenPos(ImVec2(cursorPos.x, cursorPos.y + thumbnailSize));
+
+		// Invisible button for interaction
+		ImGui::InvisibleButton(filename.c_str(), ImVec2(thumbnailSize, thumbnailSize));
+
+		if (ImGui::IsItemHovered()) {
+			ImGui::SetTooltip("%s", path.string().c_str());
+		}
+
+		// Handle clicks
+		if (ImGui::IsItemClicked()) {
+			if (isDirectory) {
+				assetBrowserState.currentDirectory = path.string();
+			}
+			else {
+				assetBrowserState.selectedAssetPath = path.string();
+			}
+		}
+
+		// Double-click to load
+		if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0) && !isDirectory) {
+			assetManager.loadAsset(path.string());
+		}
+
+		// FIX: Drag-drop source - attach to the invisible button
+		if (ImGui::BeginDragDropSource() && !isDirectory) {
+			std::string pathStr = path.string();
+			ImGui::SetDragDropPayload("ASSET_BROWSER_ITEM", pathStr.c_str(), pathStr.size() + 1);
+			ImGui::Text("%s", filename.c_str());
+			ImGui::EndDragDropSource();
+		}
+
+		// Label - now positioned correctly after the button
+		ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + thumbnailSize);
+		ImGui::TextWrapped("%s", filename.c_str());
+		ImGui::PopTextWrapPos();
+	}
+	ImGui::EndGroup();
+}
+
+static void renderAssetItemList(const fs::path& path) {
+	std::string filename = path.filename().string();
+	bool isDirectory = fs::is_directory(path);
+
+	ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf |
+		ImGuiTreeNodeFlags_NoTreePushOnOpen |
+		ImGuiTreeNodeFlags_SpanFullWidth;
+
+	if (assetBrowserState.selectedAssetPath == path.string()) {
+		flags |= ImGuiTreeNodeFlags_Selected;
+	}
+
+	// Icon placeholder (just colored circle for now)
+	ImVec4 iconColor;
+	if (isDirectory) {
+		iconColor = ImVec4(1.0f, 0.8f, 0.3f, 1.0f);
+	}
+	else {
+		std::string ext = getFileExtension(path.string());
+		std::string type = getAssetTypeFromExtension(ext);
+		iconColor = getAssetTypeColor(type);
+	}
+
+	ImGui::PushStyleColor(ImGuiCol_Text, iconColor);
+	ImGui::Text(isDirectory ? "[D]" : "[F]");
+	ImGui::PopStyleColor();
+	ImGui::SameLine();
+
+	bool clicked = ImGui::TreeNodeEx(filename.c_str(), flags);
+
+	if (ImGui::IsItemClicked()) {
+		if (isDirectory) {
+			assetBrowserState.currentDirectory = path.string();
+		}
+		else {
+			assetBrowserState.selectedAssetPath = path.string();
+		}
+	}
+
+	// Double-click to load
+	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0) && !isDirectory) {
+		assetManager.loadAsset(path.string());
+	}
+
+	// Show file info on same line
+	if (!isDirectory) {
+		ImGui::SameLine(300);
+		std::string ext = getFileExtension(path.string());
+		std::string type = getAssetTypeFromExtension(ext);
+		ImGui::TextDisabled("%s", type.c_str());
+	}
+}
+
+static void drawAssetBrowserPanel() {
+	ImGui::Begin("Asset Browser");
+	{
+		// Toolbar
+		ImGui::BeginGroup();
+		{
+			// Back button
+			if (assetBrowserState.currentDirectory != "assets") {
+				if (ImGui::Button("< Back")) {
+					fs::path current(assetBrowserState.currentDirectory);
+					assetBrowserState.currentDirectory = current.parent_path().string();
+				}
+				ImGui::SameLine();
+			}
+
+			// Import Asset button
+			if (ImGui::Button("Import Asset")) {
+				std::string selectedPath;
+				if (FileDialog::getPath(selectedPath)) {
+					if (copyFileToAssets(selectedPath, assetBrowserState.currentDirectory)) {
+						// Automatically load the imported asset
+						fs::path source(selectedPath);
+						fs::path target = fs::path(assetBrowserState.currentDirectory) / source.filename();
+						assetManager.loadAsset(target.string());
+					}
+				}
+			}
+			ImGui::SameLine();
+
+			// Current directory path
+			ImGui::Text("Path: %s", assetBrowserState.currentDirectory.c_str());
+
+			// View mode toggle
+			ImGui::SameLine(ImGui::GetContentRegionAvail().x - 100);
+			if (ImGui::Button(assetBrowserState.viewMode == AssetBrowserState::ViewMode::Grid ? "Grid" : "List")) {
+				assetBrowserState.viewMode = assetBrowserState.viewMode == AssetBrowserState::ViewMode::Grid
+					? AssetBrowserState::ViewMode::List
+					: AssetBrowserState::ViewMode::Grid;
+			}
+		}
+		ImGui::EndGroup();
+
+		ImGui::Separator();
+
+		// Search filter
+		ImGui::SetNextItemWidth(-1);
+		char searchBuffer[256];
+		strncpy(searchBuffer, assetBrowserState.searchFilter.c_str(), sizeof(searchBuffer));
+		if (ImGui::InputTextWithHint("##Search", "Search assets...", searchBuffer, sizeof(searchBuffer))) {
+			assetBrowserState.searchFilter = searchBuffer;
+		}
+
+		ImGui::Separator();
+
+		// Asset display area
+		ImGui::BeginChild("AssetList", ImVec2(0, 0), true);
+		{
+			// Check if directory exists
+			if (!fs::exists(assetBrowserState.currentDirectory)) {
+				ImGui::TextWrapped("Directory '%s' does not exist.", assetBrowserState.currentDirectory.c_str());
+				if (ImGui::Button("Create Directory")) {
+					fs::create_directories(assetBrowserState.currentDirectory);
+				}
+			}
+			else {
+				// Collect and sort entries
+				std::vector<fs::path> entries;
+				for (const auto& entry : fs::directory_iterator(assetBrowserState.currentDirectory)) {
+					std::string filename = entry.path().filename().string();
+
+					// Apply search filter
+					if (!assetBrowserState.searchFilter.empty()) {
+						std::string lowerFilename = filename;
+						std::string lowerFilter = assetBrowserState.searchFilter;
+						std::transform(lowerFilename.begin(), lowerFilename.end(), lowerFilename.begin(), ::tolower);
+						std::transform(lowerFilter.begin(), lowerFilter.end(), lowerFilter.begin(), ::tolower);
+
+						if (lowerFilename.find(lowerFilter) == std::string::npos) {
+							continue;
+						}
+					}
+
+					entries.push_back(entry.path());
+				}
+
+				// Sort: directories first, then alphabetically
+				std::sort(entries.begin(), entries.end(), [](const fs::path& a, const fs::path& b) {
+					bool aIsDir = fs::is_directory(a);
+					bool bIsDir = fs::is_directory(b);
+					if (aIsDir != bIsDir) return aIsDir;
+					return a.filename().string() < b.filename().string();
+					});
+
+				// Render assets
+				if (assetBrowserState.viewMode == AssetBrowserState::ViewMode::Grid) {
+					// Grid view
+					float thumbnailSize = assetBrowserState.thumbnailSize;
+					float panelWidth = ImGui::GetContentRegionAvail().x;
+					int columnCount = std::max(1, (int)(panelWidth / (thumbnailSize + 10)));
+
+					for (size_t i = 0; i < entries.size(); ++i) {
+						renderAssetItemGrid(entries[i], thumbnailSize);
+
+						if ((i + 1) % columnCount != 0 && i < entries.size() - 1) {
+							ImGui::SameLine();
+						}
+					}
+				}
+				else {
+					// List view
+					for (const auto& entry : entries) {
+						renderAssetItemList(entry);
+					}
+				}
+
+				if (entries.empty()) {
+					ImGui::TextDisabled("No assets found");
+				}
+			}
+		}
+		ImGui::EndChild();
+
+		// Footer with selected asset info
+		if (!assetBrowserState.selectedAssetPath.empty()) {
+			ImGui::Separator();
+
+			fs::path selectedPath(assetBrowserState.selectedAssetPath);
+			std::string filename = selectedPath.filename().string();
+			std::string ext = getFileExtension(assetBrowserState.selectedAssetPath);
+			std::string type = getAssetTypeFromExtension(ext);
+
+			ImGui::Text("Selected: %s", filename.c_str());
+			ImGui::SameLine();
+			ImGui::TextColored(getAssetTypeColor(type), "[%s]", type.c_str());
+
+			ImGui::SameLine();
+			if (ImGui::Button("Load")) {
+				assetManager.loadAsset(assetBrowserState.selectedAssetPath);
+			}
+
+			ImGui::SameLine();
+			if (ImGui::Button("Show in Folder")) {
+				// Open file explorer to the asset location
+#ifdef _WIN32
+				std::string command = "explorer /select,\"" + assetBrowserState.selectedAssetPath + "\"";
+				system(command.c_str());
+#elif __APPLE__
+				std::string command = "open -R \"" + assetBrowserState.selectedAssetPath + "\"";
+				system(command.c_str());
+#else
+				std::string command = "xdg-open \"" + selectedPath.parent_path().string() + "\"";
+				system(command.c_str());
+#endif
+			}
+
+			ImGui::SameLine();
+			if (ImGui::Button("Delete")) {
+				// Add confirmation dialog in production
+				try {
+					fs::remove(assetBrowserState.selectedAssetPath);
+					std::cout << "Deleted: " << assetBrowserState.selectedAssetPath << std::endl;
+					assetBrowserState.selectedAssetPath.clear();
+				}
+				catch (const fs::filesystem_error& e) {
+					std::cerr << "Failed to delete file: " << e.what() << std::endl;
+				}
+			}
+		}
+	}
+	ImGui::End();
+}
+
+static void updateEntityNameBuffer(Entity* entity) {
+	if (!entity) return;
+	strncpy(entityNameBuffer, entity->GetName().c_str(), sizeof(entityNameBuffer) - 1);
+	entityNameBuffer[sizeof(entityNameBuffer) - 1] = '\0';
+}
 
 static void onModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
 	std::cout << "EVENT: Model data received for: " << event.asset->path << std::endl;
@@ -90,8 +559,57 @@ static void onModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
 		Entity* entity = stage.GetEntity(entityPendingModelLoad);
 		if (entity && entity->HasModule<RenderModule>()) {
 			entity->GetModule<RenderModule>()->model = modelCache[event.asset->path];
+
+			// Extract filename without extension and set as entity name
+			std::string path = event.asset->path;
+			size_t lastSlash = path.find_last_of("/\\");
+			size_t lastDot = path.find_last_of('.');
+
+			std::string filename;
+			if (lastSlash != std::string::npos) {
+				filename = path.substr(lastSlash + 1);
+			}
+			else {
+				filename = path;
+			}
+
+			if (lastDot != std::string::npos && lastDot > lastSlash) {
+				filename = filename.substr(0, lastDot - (lastSlash + 1));
+			}
+
+			entity->SetName(filename);
+
+			// Update the name buffer if this entity is selected
+			if (!selectedEntities.empty() && selectedEntities.back() == entityPendingModelLoad) {
+				updateEntityNameBuffer(entity);
+			}
 		}
 		entityPendingModelLoad = INVALID_ENTITY_ID; // Reset pending state
+	}
+}
+
+static void preloadAssetsRecursive(const std::string& directory) {
+	try {
+		for (const auto& entry : fs::recursive_directory_iterator(directory)) {
+			if (fs::is_regular_file(entry)) {
+				std::string path = entry.path().string();
+				std::string ext = path.substr(path.find_last_of('.') + 1);
+				std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+
+				// Check if it's a supported asset type
+				bool isModel = (ext == "gltf" || ext == "glb" || ext == "obj" || ext == "fbx");
+				bool isTexture = (ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "bmp" || ext == "tga");
+				bool isSound = (ext == "wav" || ext == "mp3" || ext == "ogg");
+
+				if (isModel || isTexture || isSound) {
+					std::cout << "Preloading asset: " << path << std::endl;
+					assetManager.loadAsset(path);
+				}
+			}
+		}
+	}
+	catch (const fs::filesystem_error& e) {
+		std::cerr << "Error scanning assets directory: " << e.what() << std::endl;
 	}
 }
 
@@ -99,7 +617,7 @@ static void initializeAssetSystem() {
 	std::cout << "--- Registering Asset Loaders ---" << std::endl;
 	assetManager.registerLoader(std::make_unique<GltfLoader>());
 	assetManager.registerLoader(std::make_unique<ObjLoader>());
-	//assetManager.registerLoader(std::make_unique<FbxLoader>());
+	assetManager.registerLoader(std::make_unique<FbxLoader>());
 	assetManager.registerLoader(std::make_unique<ImageLoader>());
 	std::cout << "--- Registration Complete ---" << std::endl;
 
@@ -342,6 +860,7 @@ static void createMainMenuBar(Stage& stage) {
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu("Window")) {
+			if (ImGui::MenuItem("Asset Browser")) {}
 			if (ImGui::MenuItem("Layouts")) {}
 			ImGui::EndMenu();
 		}
@@ -429,29 +948,6 @@ static void processToolShortcuts() {
 	}
 }
 
-static void syncEntityName(Entity* entity) {
-	if (!entity) return;
-
-	// Check if this is a different entity or name has changed
-	bool needsUpdate = false;
-
-	if (selectedEntities.empty()) {
-		EntityID currentEntity = selectedEntities.back();
-		if (currentEntity != lastSelectedEntity) {
-			needsUpdate = true;
-			lastSelectedEntity = currentEntity;
-		}
-		else if (strcmp(entityNameBuffer, entity->GetName().c_str()) != 0) {
-			needsUpdate = true;
-		}
-	}
-
-	if (needsUpdate) {
-		strncpy(entityNameBuffer, entity->GetName().c_str(), sizeof(entityNameBuffer) - 1);
-		entityNameBuffer[sizeof(entityNameBuffer) - 1] = '\0';
-	}
-}
-
 static void drawEntityNode(Stage& stage, EntityID entityId) {
 	Entity* entity = stage.GetEntity(entityId);
 	if (!entity) return;
@@ -484,12 +980,14 @@ static void drawEntityNode(Stage& stage, EntityID entityId) {
 		ImGui::PushItemWidth(-1);
 		if (ImGui::InputText("##rename", renameState.buffer, sizeof(renameState.buffer),
 			ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll)) {
-			// Apply the new name
+			// Apply the new name to the actual entity
 			entity->SetName(std::string(renameState.buffer));
-			// Sync with properties panel
+
+			// FIXED: Update properties panel name buffer if this entity is selected
 			if (isSelected) {
-				syncEntityName(entity);
+				updateEntityNameBuffer(entity);
 			}
+
 			renameState.isActive = false;
 		}
 		ImGui::PopItemWidth();
@@ -520,6 +1018,8 @@ static void drawEntityNode(Stage& stage, EntityID entityId) {
 			}
 			else {
 				selectedEntities.push_back(entityId);
+				// FIXED: Update name buffer when selecting entity
+				updateEntityNameBuffer(entity);
 			}
 		}
 
@@ -631,18 +1131,29 @@ static void drawPropertiesPanel(std::shared_ptr<Shader> mainShader) {
 					ImGui::Text("%zu entities selected", selectedEntities.size());
 				}
 
-				// Sync name buffer
-				syncEntityName(entity);
+				// FIXED: Only sync name buffer when switching to a different entity
+				if (lastSelectedEntity != selectedEntities.back()) {
+					updateEntityNameBuffer(entity);
+					lastSelectedEntity = selectedEntities.back();
+				}
 
 				// Editable name field
+				ImGui::AlignTextToFramePadding(); // Align text vertically with the input field
 				ImGui::Text("Name:");
 				ImGui::SameLine();
 
 				ImGui::PushItemWidth(-1);
 				if (ImGui::InputText("##EntityName", entityNameBuffer, sizeof(entityNameBuffer),
 					ImGuiInputTextFlags_EnterReturnsTrue)) {
+					// Apply name change to entity
 					entity->SetName(std::string(entityNameBuffer));
 				}
+
+				// FIXED: Also update on focus lost (when clicking elsewhere)
+				if (ImGui::IsItemDeactivatedAfterEdit()) {
+					entity->SetName(std::string(entityNameBuffer));
+				}
+
 				ImGui::PopItemWidth();
 
 				ImGui::Separator();
@@ -685,7 +1196,6 @@ static void drawPropertiesPanel(std::shared_ptr<Shader> mainShader) {
 					}
 				}
 
-
 				ImGui::Separator();
 
 				// Add module button
@@ -700,6 +1210,7 @@ static void drawPropertiesPanel(std::shared_ptr<Shader> mainShader) {
 		}
 		else {
 			ImGui::Text("No entity selected.");
+			lastSelectedEntity = INVALID_ENTITY_ID; // Reset when nothing is selected
 		}
 	}
 	ImGui::End();
@@ -828,7 +1339,7 @@ static void processGizmo(Stage& stage,
 
 static void drawViewportPanel(Stage& stage,
 	Framebuffer& viewportFBO, RenderProcess& renderProcess,
-	GridRenderer& gridRenderer, float deltaTime) {
+	GridRenderer& gridRenderer, float deltaTime, std::shared_ptr<Shader> mainShader) {
 
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
 	ImGui::Begin("3D Viewport", nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -884,6 +1395,46 @@ static void drawViewportPanel(Stage& stage,
 			ImGui::Image((void*)(intptr_t)viewportFBO.getColorAttachmentID(),
 				viewportPanelSize, ImVec2(0, 1), ImVec2(1, 0));
 
+			// Drag and drop target - MUST be immediately after the Image() call
+			if (ImGui::BeginDragDropTarget()) {
+				if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
+					std::string assetPath = (const char*)payload->Data;
+
+					size_t dotPos = assetPath.find_last_of('.');
+					std::string ext;
+					if (dotPos != std::string::npos) {
+						ext = assetPath.substr(dotPos + 1);
+						std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+					}
+
+					if (ext == "gltf" || ext == "glb" || ext == "obj" || ext == "fbx") {
+						// Create entity and get its ID
+						EntityID newEntity = stage.CreateEntity()->GetId();
+						Entity* entity = stage.GetEntity(newEntity);
+
+						if (entity) {
+							fs::path assetFsPath(assetPath);
+							std::string assetName = assetFsPath.stem().string();
+							entity->SetName(assetName);
+
+							auto& renderModule = entity->AddModule<RenderModule>();
+							renderModule.material = std::make_shared<Material>();
+							renderModule.material->shader = mainShader;
+
+							entityPendingModelLoad = newEntity;
+							assetManager.loadAsset(assetPath);
+
+							selectedEntities.clear();
+							selectedEntities.push_back(newEntity);
+							updateEntityNameBuffer(entity);
+
+							std::cout << "Created entity '" << assetName << "' with model from drag-drop" << std::endl;
+						}
+					}
+				}
+				ImGui::EndDragDropTarget();
+			}
+
 			// Process selection box
 			processViewportSelection(stage, viewportContentStart, viewportPanelSize, projM, viewM, isOverGizmo);
 
@@ -928,12 +1479,21 @@ int main() {
 	initializeImGui();
 	glfwSetWindowUserPointer(window, &camera);
 
+	if (!assetsPreloaded) {
+		std::cout << "--- Preloading Assets ---" << std::endl;
+		preloadAssetsRecursive("assets");
+		std::cout << "--- Asset Preload Complete ---" << std::endl;
+		assetsPreloaded = true;
+	}
+
 	//core stuff
 	TransformProcess transformProcess;
 	RenderProcess renderProcess;
 	auto mainShader = std::make_shared<Shader>("resources/shaders/vertex.glsl", "resources/shaders/fragment.glsl");
 	GridRenderer gridRenderer;
 	Framebuffer viewportFBO(screenWidth, screenHeight);
+
+	auto assetBrowser = std::make_unique<AssetBrowserPanel>(assetManager, eventBus);
 
 	float lastFrame = 0.0f;
 
@@ -960,8 +1520,9 @@ int main() {
 		//drawing panels
 		drawHierarchyPanel(stage);
 		drawPropertiesPanel(mainShader);
+		drawViewportPanel(stage, viewportFBO, renderProcess, gridRenderer, deltaTime, mainShader);
 
-		drawViewportPanel(stage, viewportFBO, renderProcess, gridRenderer, deltaTime);
+		assetBrowser->Draw();
 
 		//render ui
 		ImGui::Render();
