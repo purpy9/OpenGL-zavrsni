@@ -1,6 +1,7 @@
 #ifndef ASSETBROWSERPANEL_H
 #define ASSETBROWSERPANEL_H
 
+#include "Panel.h"  // Make sure this is included
 #include <string>
 #include <filesystem>
 #include <vector>
@@ -11,21 +12,19 @@ namespace fs = std::filesystem;
 class AssetManager;
 class EventBus;
 
-class AssetBrowserPanel {
+class AssetBrowserPanel : public Panel {  // <-- ADD : public Panel
 public:
 	AssetBrowserPanel(AssetManager& assetManager, EventBus& eventBus);
 	~AssetBrowserPanel() = default;
 
-	void Draw();
-	const char* GetPanelName() const { return "Asset Browser"; }
+	void Draw() override;  // <-- ADD override keyword
+	const char* GetPanelName() const override { return "Asset Browser"; }  // <-- ADD override
 
 private:
 	struct BrowserState {
 		std::string currentDirectory = "assets";
 		std::string selectedAssetPath;
-
 		enum class ViewMode { Grid, List } viewMode = ViewMode::Grid;
-
 		float thumbnailSize = 80.0f;
 		std::string searchFilter;
 	} mState;
