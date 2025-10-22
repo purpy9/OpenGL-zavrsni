@@ -69,9 +69,8 @@ struct AssetLoadingState {
 static AssetLoadingState loadingState;
 
 
-
-int screenWidth = 1280;
-int screenHeight = 720;
+static int screenWidth = 1280;
+static int screenHeight = 720;
 Camera camera(glm::vec3(0.0f, 0.0f, 15.0f));
 
 Tool currentTool = Tool::Select;

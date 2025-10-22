@@ -18,12 +18,12 @@ public:
 	glm::vec3 GetPosition() const;
 
 	void UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInput);
-	void Focus(const glm::vec3& newTarget);
+	//void Focus(const glm::vec3& newTarget);
 
 	bool IsInFlyMode() const;
 	bool IsDragging() const;
 
-	void ProcessMouseScroll(double yOffset);
+	void ProcessMouseScroll(double yoffset);
 
 
 private:

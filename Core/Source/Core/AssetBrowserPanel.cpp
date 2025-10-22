@@ -186,7 +186,7 @@ void AssetBrowserPanel::renderAssetItemGrid(const fs::path& path, float thumbnai
 		drawList->AddText(textPos, IM_COL32(255, 255, 255, 255), iconText);
 
 		// FIXED: Cursor positioning before button
-		ImGui::SetCursorScreenPos(ImVec2(cursorPos.x, cursorPos.y + thumbnailSize));
+		ImGui::SetCursorScreenPos(ImVec2(cursorPos.x, cursorPos.y));
 
 		ImGui::InvisibleButton(filename.c_str(), ImVec2(thumbnailSize, thumbnailSize));
 

@@ -129,15 +129,15 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 	}
 }
 
-void Camera::Focus(const glm::vec3& newTarget) {
-	mTarget = newTarget;
-	mCurrentMode = CameraMode::Orbit;
-	mDistance = glm::length(mPosition - mTarget);
-
-	mFront = glm::normalize(mTarget - mPosition);
-	mRight = glm::normalize(glm::cross(mFront, mWorldUp));
-	mUp = glm::normalize(glm::cross(mRight, mFront));
-}
+//void Camera::Focus(const glm::vec3& newTarget) {
+//	mTarget = newTarget;
+//	mCurrentMode = CameraMode::Orbit;
+//	mDistance = glm::length(mPosition - mTarget);
+//
+//	mFront = glm::normalize(mTarget - mPosition);
+//	mRight = glm::normalize(glm::cross(mFront, mWorldUp));
+//	mUp = glm::normalize(glm::cross(mRight, mFront));
+//}
 
 bool Camera::IsInFlyMode() const {
 	return mCurrentMode == CameraMode::Fly;
@@ -185,6 +185,8 @@ void Camera::processMouseMovement(double xpos, double ypos) {
 		mFront = glm::normalize(glm::rotate(orientationChange, mFront));
 		mRight = glm::normalize(glm::cross(mFront, mWorldUp));
 		mUp = glm::normalize(glm::cross(mRight, mFront));
+
+
 	}
 	else { // Fly Mode
 		xOffset *= mFlyMouseSensitivity;
@@ -208,3 +210,8 @@ void Camera::processMouseMovement(double xpos, double ypos) {
 		mUp = glm::normalize(glm::cross(mRight, mFront));
 	}
 }
+
+/*
+
+
+*/
