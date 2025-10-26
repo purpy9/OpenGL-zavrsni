@@ -73,7 +73,7 @@ static int screenWidth = 1280;
 static int screenHeight = 720;
 Camera camera(glm::vec3(0.0f, 0.0f, 15.0f));
 
-Tool currentTool = Tool::Select;
+Tool currentTool = Tool::Move;
 std::vector<EntityID> selectedEntities;
 EntityID entityPendingModelLoad = INVALID_ENTITY_ID;
 
@@ -473,16 +473,13 @@ static void createMainMenuBar(Stage& stage) {
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Tools")) {
-            if (ImGui::MenuItem("Select", "Q", currentTool == Tool::Select)) {
-                currentTool = Tool::Select;
-            }
-            if (ImGui::MenuItem("Move", "W", currentTool == Tool::Move)) {
+            if (ImGui::MenuItem("Move", "A", currentTool == Tool::Move)) {
                 currentTool = Tool::Move;
             }
-            if (ImGui::MenuItem("Rotate", "E", currentTool == Tool::Rotate)) {
+            if (ImGui::MenuItem("Rotate", "S", currentTool == Tool::Rotate)) {
                 currentTool = Tool::Rotate;
             }
-            if (ImGui::MenuItem("Scale", "R", currentTool == Tool::Scale)) {
+            if (ImGui::MenuItem("Scale", "D", currentTool == Tool::Scale)) {
                 currentTool = Tool::Scale;
             }
             ImGui::EndMenu();
@@ -513,17 +510,15 @@ static void renderImGuiFrame() {
 }
 
 static void processToolShortcuts() {
-    if (!ImGui::GetIO().WantTextInput) {
-        if (ImGui::IsKeyPressed(ImGuiKey_Q)) {
-            currentTool = Tool::Select;
-        }
-        else if (ImGui::IsKeyPressed(ImGuiKey_W)) {
+    // Don't process tool shortcuts if typing or if camera is being used (RMB held)
+    if (!ImGui::GetIO().WantTextInput && !camera.IsDragging() && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+        if (ImGui::IsKeyPressed(ImGuiKey_A)) {
             currentTool = Tool::Move;
         }
-        else if (ImGui::IsKeyPressed(ImGuiKey_E)) {
+        else if (ImGui::IsKeyPressed(ImGuiKey_S)) {
             currentTool = Tool::Rotate;
         }
-        else if (ImGui::IsKeyPressed(ImGuiKey_R)) {
+        else if (ImGui::IsKeyPressed(ImGuiKey_D)) {
             currentTool = Tool::Scale;
         }
     }
@@ -571,7 +566,12 @@ int main() {
     // Core systems
     TransformProcess transformProcess;
     RenderProcess renderProcess;
-    auto mainShader = std::make_shared<Shader>("resources/shaders/vertex.glsl", "resources/shaders/fragment.glsl");
+    auto mainShader = std::make_shared<Shader>("resources/shaders/default_vert.glsl",
+                                               "resources/shaders/default_frag.glsl");
+    auto outlineShader = std::make_shared<Shader>("resources/shaders/outline_vert.glsl",
+                                                  "resources/shaders/outline_frag.glsl");
+    auto pickingShader = std::make_shared<Shader>("resources/shaders/picking_vert.glsl",
+                                                  "resources/shaders/picking_frag.glsl");
     GridRenderer gridRenderer;
     Framebuffer viewportFBO(screenWidth, screenHeight);
 
@@ -608,7 +608,7 @@ int main() {
                     std::make_unique<PropertiesPanel>(stage, selectedEntities, mainShader, assetManager, entityPendingModelLoad));
                 panelManager.RegisterPanel("viewport",
                     std::make_unique<ViewportPanel>(stage, viewportFBO, renderProcess, gridRenderer, camera,
-                        mainShader, assetManager, selectedEntities, entityPendingModelLoad,
+                        mainShader, outlineShader, pickingShader, assetManager, selectedEntities, entityPendingModelLoad,
                         currentTool, showGrid, gridThickness));
                 panelManager.RegisterPanel("assetBrowser",
                     std::make_unique<AssetBrowserPanel>(assetManager, eventBus));

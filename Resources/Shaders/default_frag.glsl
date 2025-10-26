@@ -5,7 +5,7 @@ in vec3 vNormal;
 in vec3 vFragPos;
 
 uniform float uTime;
-uniform vec4 uColor;   // ✅ Now includes alpha
+uniform vec4 uColor;   //Now includes alpha
 
 void main()
 {
@@ -19,5 +19,5 @@ void main()
 
     vec3 litColor = (ambient + diffuse) * uColor.rgb;
 
-    FragColor = vec4(litColor, uColor.a); // ✅ preserve alpha
+    FragColor = vec4(litColor, uColor.a); //preserve alpha
 }

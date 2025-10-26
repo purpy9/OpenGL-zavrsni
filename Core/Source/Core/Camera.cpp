@@ -210,8 +210,3 @@ void Camera::processMouseMovement(double xpos, double ypos) {
 		mUp = glm::normalize(glm::cross(mRight, mFront));
 	}
 }
-
-/*
-
-
-*/

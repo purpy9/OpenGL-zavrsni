@@ -4,11 +4,15 @@
 #include "Panel.h"
 #include "Types.h"
 #include "imgui.h"
+#include "Framebuffer.h"
 #include <glm.hpp>
+#include <gtc/quaternion.hpp>
 #include <vector>
 #include <memory>
+#include <unordered_set>
 
 class Stage;
+class Entity;
 class Framebuffer;
 class RenderProcess;
 class GridRenderer;
@@ -16,7 +20,7 @@ class Camera;
 class Shader;
 class AssetManager;
 
-enum class Tool { Select, Move, Rotate, Scale };
+enum class Tool { Move, Rotate, Scale };
 
 class ViewportPanel : public Panel {
 public:
@@ -26,12 +30,15 @@ public:
         GridRenderer& gridRenderer,
         Camera& camera,
         std::shared_ptr<Shader> mainShader,
+        std::shared_ptr<Shader> outlineShader,
+        std::shared_ptr<Shader> pickingShader,
         AssetManager& assetManager,
         std::vector<EntityID>& selectedEntities,
         EntityID& entityPendingModelLoad,
         Tool& currentTool,
         bool& showGrid,
         float& gridThickness);
+
     ~ViewportPanel() = default;
 
     void Draw() override;
@@ -45,6 +52,8 @@ private:
     GridRenderer& m_gridRenderer;
     Camera& m_camera;
     std::shared_ptr<Shader> m_mainShader;
+    std::shared_ptr<Shader> m_outlineShader;
+    std::shared_ptr<Shader> m_pickingShader;
     AssetManager& m_assetManager;
     std::vector<EntityID>& m_selectedEntities;
     EntityID& m_entityPendingModelLoad;
@@ -54,19 +63,41 @@ private:
 
     bool m_isDraggingSelection = false;
     ImVec2 m_selectionStartPos;
+    Framebuffer m_pickingFBO{ 1, 1 };
+
+    // Gizmo state for cursor management
+    bool m_wasUsingGizmo = false;
 
     // Helper methods
     void drawToolbar(const ImVec2& viewportTopLeft);
+
     void processViewportSelection(const ImVec2& viewportContentStart,
         const ImVec2& viewportPanelSize,
         const glm::mat4& projM,
         const glm::mat4& viewM,
         bool isOverGizmo);
+
     void processGizmo(const ImVec2& viewportContentStart,
         const ImVec2& viewportPanelSize,
         const glm::mat4& viewM,
         const glm::mat4& projM);
+
     bool toolbarButton(const char* label, Tool buttonTool);
+
+    // GPU picking methods
+    EntityID pickEntityGPU(const ImVec2& mousePos,
+        const ImVec2& viewportContentStart,
+        const ImVec2& viewportPanelSize,
+        const glm::mat4& projM,
+        const glm::mat4& viewM);
+
+    std::unordered_set<EntityID> pickEntitiesInBoxGPU(
+        const ImVec2& startPos,
+        const ImVec2& endPos,
+        const ImVec2& viewportContentStart,
+        const ImVec2& viewportPanelSize,
+        const glm::mat4& projM,
+        const glm::mat4& viewM);
 };
 
-#endif // VIEWPORTPANEL_H
+#endif
