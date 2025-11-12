@@ -256,6 +256,15 @@ static void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
+static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
+    Camera* camera = static_cast<Camera*>(glfwGetWindowUserPointer(window));
+    if (camera) {
+        bool altPressed = (glfwGetKey(window, GLFW_KEY_LEFT_ALT) == GLFW_PRESS ||
+            glfwGetKey(window, GLFW_KEY_RIGHT_ALT) == GLFW_PRESS);
+        camera->ProcessMouseScroll(yoffset, altPressed);
+    }
+}
+
 static void setWindowIcon(const std::string& filename) {
     GLFWimage images[1];
     int channels;
@@ -292,6 +301,7 @@ static GLFWwindow* initializeGLFWWindow() {
 
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetScrollCallback(window, scroll_callback);
     setWindowIcon("resources/icons/my_icon.png");
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
