@@ -127,8 +127,45 @@ void PropertiesPanel::Draw() {
                             if (ImGui::Button("Load Model...")) {
                                 std::string path;
                                 if (FileDialog::getPath(path)) {
+                                    // Check if file is already in assets folder
+                                    fs::path selectedPath(path);
+                                    fs::path assetsPath("assets");
+
+                                    std::string finalPath = path;
+
+                                    // Check if the file is inside the assets folder
+                                    try {
+                                        fs::path canonicalSelected = fs::canonical(selectedPath);
+                                        fs::path canonicalAssets = fs::canonical(assetsPath);
+
+                                        // Check if selected path starts with assets path
+                                        auto selectedStr = canonicalSelected.string();
+                                        auto assetsStr = canonicalAssets.string();
+
+                                        bool isInAssets = selectedStr.find(assetsStr) == 0;
+
+                                        // If file is outside assets folder, copy it in
+                                        if (!isInAssets) {
+                                            fs::path targetPath = assetsPath / selectedPath.filename();
+
+                                            // Only copy if it doesn't already exist
+                                            if (!fs::exists(targetPath)) {
+                                                fs::create_directories(assetsPath);
+                                                fs::copy_file(selectedPath, targetPath, fs::copy_options::overwrite_existing);
+                                                std::cout << "Imported asset to: " << targetPath << std::endl;
+                                            }
+                                            else {
+                                                std::cout << "Asset already exists in project: " << targetPath << std::endl;
+                                            }
+                                            finalPath = targetPath.string();
+                                        }
+                                    }
+                                    catch (const fs::filesystem_error& e) {
+                                        std::cerr << "Failed to process asset path: " << e.what() << std::endl;
+                                    }
+
                                     m_entityPendingModelLoad = entity->GetId();
-                                    m_assetManager.loadAsset(path);
+                                    m_assetManager.loadAsset(finalPath);
                                 }
                             }
 

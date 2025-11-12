@@ -7,6 +7,9 @@
 #include <memory>
 #include <functional>
 #include <string>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 class Stage;
 class Shader;
