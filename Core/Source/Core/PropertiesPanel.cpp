@@ -22,6 +22,40 @@ PropertiesPanel::PropertiesPanel(Stage& stage,
     , m_mainShader(mainShader)
     , m_assetManager(assetManager)
     , m_entityPendingModelLoad(entityPendingModelLoad) {
+    initializeModuleOptions();
+}
+
+void PropertiesPanel::initializeModuleOptions() {
+    // Register TransformModule (cannot be removed)
+    m_availableModules.push_back({
+        "Transform Module",
+        [](Entity* entity) { /* Transform is added by default */ },
+        [](Entity* entity) { return entity->HasModule<TransformModule>(); },
+        [](Entity* entity) { /* Cannot remove Transform */ },
+        false // Cannot be removed
+        });
+
+    // Register RenderModule
+    m_availableModules.push_back({
+        "Render Module",
+        [this](Entity* entity) {
+            auto& render = entity->AddModule<RenderModule>();
+            render.material = std::make_shared<Material>();
+            render.material->shader = m_mainShader;
+        },
+        [](Entity* entity) { return entity->HasModule<RenderModule>(); },
+        [](Entity* entity) { entity->RemoveModule<RenderModule>(); },
+        true // Can be removed
+        });
+
+    // Add more modules here as you create them:
+    // m_availableModules.push_back({
+    //     "Physics Module",
+    //     [](Entity* entity) { entity->AddModule<PhysicsModule>(); },
+    //     [](Entity* entity) { return entity->HasModule<PhysicsModule>(); },
+    //     [](Entity* entity) { entity->RemoveModule<PhysicsModule>(); },
+    //     true
+    // });
 }
 
 void PropertiesPanel::Draw() {
@@ -34,8 +68,9 @@ void PropertiesPanel::Draw() {
                     ImGui::Text("%zu entities selected", m_selectedEntities.size());
                 }
 
-                // Only sync name buffer when switching to a different entity
-                if (m_lastSelectedEntity != m_selectedEntities.back()) {
+                // Sync name buffer when switching to a different entity OR when the name has changed
+                if (m_lastSelectedEntity != m_selectedEntities.back() ||
+                    entity->GetName() != std::string(m_entityNameBuffer)) {
                     updateEntityNameBuffer(entity);
                     m_lastSelectedEntity = m_selectedEntities.back();
                 }
@@ -62,7 +97,8 @@ void PropertiesPanel::Draw() {
 
                 // Transform Module
                 if (auto transformModule = entity->GetModule<TransformModule>()) {
-                    if (ImGui::CollapsingHeader("Transform Module", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    drawModuleHeader(entity, "Transform Module", false, nullptr);
+                    if (ImGui::CollapsingHeader("##TransformModule", ImGuiTreeNodeFlags_DefaultOpen)) {
                         ImGui::DragFloat3("Position", &transformModule->Position.x, 0.1f);
 
                         glm::vec3 eulerAngles = glm::degrees(glm::eulerAngles(transformModule->Rotation));
@@ -76,36 +112,42 @@ void PropertiesPanel::Draw() {
 
                 // Render Module
                 if (auto* renderModule = entity->GetModule<RenderModule>()) {
-                    if (ImGui::CollapsingHeader("Render Module", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        ImGui::Checkbox("Visible", &renderModule->visible);
+                    bool shouldRemove = false;
+                    drawModuleHeader(entity, "Render Module", true, [&shouldRemove]() {
+                        shouldRemove = true;
+                        });
 
-                        const char* modelName = renderModule->model ? "Model Loaded" : "None";
-                        ImGui::Text("Model: %s", modelName);
+                    if (!shouldRemove) {
+                        if (ImGui::CollapsingHeader("##RenderModule", ImGuiTreeNodeFlags_DefaultOpen)) {
+                            ImGui::Checkbox("Visible", &renderModule->visible);
 
-                        if (ImGui::Button("Load Model...")) {
-                            std::string path;
-                            if (FileDialog::getPath(path)) {
-                                m_entityPendingModelLoad = entity->GetId();
-                                m_assetManager.loadAsset(path);
+                            const char* modelName = renderModule->model ? "Model Loaded" : "None";
+                            ImGui::Text("Model: %s", modelName);
+
+                            if (ImGui::Button("Load Model...")) {
+                                std::string path;
+                                if (FileDialog::getPath(path)) {
+                                    m_entityPendingModelLoad = entity->GetId();
+                                    m_assetManager.loadAsset(path);
+                                }
+                            }
+
+                            if (renderModule->material) {
+                                ImGui::ColorEdit4("Color Tint", &renderModule->material->colorTint[0]);
                             }
                         }
+                    }
 
-                        if (renderModule->material) {
-                            ImGui::ColorEdit4("Color Tint", &renderModule->material->colorTint[0]);
-                        }
+                    // Remove after drawing to avoid accessing deleted memory
+                    if (shouldRemove) {
+                        entity->RemoveModule<RenderModule>();
                     }
                 }
 
                 ImGui::Separator();
 
-                // Add module button
-                if (!entity->HasModule<RenderModule>()) {
-                    if (ImGui::Button("Add Render Module")) {
-                        auto& render = entity->AddModule<RenderModule>();
-                        render.material = std::make_shared<Material>();
-                        render.material->shader = m_mainShader;
-                    }
-                }
+                // Add Module dropdown menu
+                drawAddModuleMenu(entity);
             }
         }
         else {
@@ -116,8 +158,73 @@ void PropertiesPanel::Draw() {
     ImGui::End();
 }
 
+void PropertiesPanel::drawAddModuleMenu(Entity* entity) {
+    // Check if there are any modules that can be added
+    bool hasAddableModules = false;
+    for (const auto& moduleOption : m_availableModules) {
+        if (!moduleOption.hasFunction(entity)) {
+            hasAddableModules = true;
+            break;
+        }
+    }
+
+    if (!hasAddableModules) {
+        ImGui::TextDisabled("All modules added");
+        return;
+    }
+
+    if (ImGui::Button("Add Module", ImVec2(-1, 0))) {
+        ImGui::OpenPopup("AddModulePopup");
+    }
+
+    if (ImGui::BeginPopup("AddModulePopup")) {
+        ImGui::SeparatorText("Available Modules");
+
+        for (const auto& moduleOption : m_availableModules) {
+            // Only show modules that aren't already added
+            if (!moduleOption.hasFunction(entity)) {
+                if (ImGui::MenuItem(moduleOption.name.c_str())) {
+                    moduleOption.addFunction(entity);
+                }
+            }
+        }
+
+        ImGui::EndPopup();
+    }
+}
+
 void PropertiesPanel::updateEntityNameBuffer(Entity* entity) {
     if (!entity) return;
     strncpy(m_entityNameBuffer, entity->GetName().c_str(), sizeof(m_entityNameBuffer) - 1);
     m_entityNameBuffer[sizeof(m_entityNameBuffer) - 1] = '\0';
+}
+
+void PropertiesPanel::drawModuleHeader(Entity* entity, const std::string& moduleName, bool canRemove, std::function<void()> removeFunction) {
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4, 4));
+
+    // Calculate button width
+    const float buttonWidth = 60.0f;
+    const float spacing = 8.0f;
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("%s", moduleName.c_str());
+
+    if (canRemove) {
+        ImGui::SameLine(ImGui::GetContentRegionAvail().x - buttonWidth + spacing);
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.8f, 0.2f, 0.2f, 0.6f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.9f, 0.3f, 0.3f, 0.8f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.7f, 0.1f, 0.1f, 1.0f));
+
+        std::string buttonLabel = "Remove##" + moduleName;
+        if (ImGui::Button(buttonLabel.c_str(), ImVec2(buttonWidth, 0))) {
+            if (removeFunction) {
+                removeFunction();
+            }
+        }
+
+        ImGui::PopStyleColor(3);
+    }
+
+    ImGui::PopStyleVar();
+    ImGui::Spacing();
 }

@@ -5,6 +5,8 @@
 #include "Types.h"
 #include <vector>
 #include <memory>
+#include <functional>
+#include <string>
 
 class Stage;
 class Shader;
@@ -33,8 +35,21 @@ private:
     char m_entityNameBuffer[128] = "";
     EntityID m_lastSelectedEntity = INVALID_ENTITY_ID;
 
+    // Module registration system
+    struct ModuleOption {
+        std::string name;
+        std::function<void(Entity*)> addFunction;
+        std::function<bool(Entity*)> hasFunction;
+        std::function<void(Entity*)> removeFunction;
+        bool canRemove;
+    };
+    std::vector<ModuleOption> m_availableModules;
+
     // Helper methods
     void updateEntityNameBuffer(Entity* entity);
+    void initializeModuleOptions();
+    void drawAddModuleMenu(Entity* entity);
+    void drawModuleHeader(Entity* entity, const std::string& moduleName, bool canRemove, std::function<void()> removeFunction);
 };
 
 #endif // PROPERTIESPANEL_H

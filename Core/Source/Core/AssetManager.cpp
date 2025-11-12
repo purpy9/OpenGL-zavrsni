@@ -2,6 +2,8 @@
 #include <filesystem>
 #include "AssetManager.h"
 
+namespace fs = std::filesystem;
+
 AssetManager::AssetManager(EventBus& eventBus) : mEventBus(eventBus) {}
 
 void AssetManager::registerLoader(std::unique_ptr<IAssetLoader> loader) {
@@ -16,9 +18,21 @@ void AssetManager::registerLoader(std::unique_ptr<IAssetLoader> loader) {
 }
 
 void AssetManager::loadAsset(const std::string& path) {
-	if (mAssetCache.count(path)) {
-		std::cout << "Asset '" << path << "' found in cache. Publishing existing data." << std::endl;
-		auto asset = mAssetCache[path];
+	// Normalize path to canonical form for better caching
+	std::string canonicalPath = path;
+	try {
+		if (fs::exists(path)) {
+			canonicalPath = fs::canonical(path).string();
+		}
+	}
+	catch (const fs::filesystem_error& e) {
+		std::cerr << "Warning: Could not canonicalize path '" << path << "': " << e.what() << std::endl;
+	}
+
+	// Check cache using canonical path
+	if (mAssetCache.count(canonicalPath)) {
+		std::cout << "Asset '" << canonicalPath << "' found in cache. Publishing existing data." << std::endl;
+		auto asset = mAssetCache[canonicalPath];
 
 		if (auto model = std::dynamic_pointer_cast<ModelAsset>(asset)) {
 			mEventBus.Publish(AssetLoadedEvent<ModelAsset>{model});
@@ -36,7 +50,8 @@ void AssetManager::loadAsset(const std::string& path) {
 	if (mLoaders.count(extension)) {
 		std::shared_ptr<Asset> asset = mLoaders[extension]->load(path);
 		if (asset) {
-			mAssetCache[path] = asset;
+			// Cache with canonical path
+			mAssetCache[canonicalPath] = asset;
 
 			if (auto model = std::dynamic_pointer_cast<ModelAsset>(asset)) {
 				mEventBus.Publish(AssetLoadedEvent<ModelAsset>{model});

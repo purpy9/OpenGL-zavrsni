@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <typeindex>
 #include <stdexcept>
+#include <algorithm>
 
 class Entity {
 public:
@@ -34,6 +35,9 @@ public:
 
 	template<typename T>
 	bool HasModule() const;
+
+	template<typename T>
+	void RemoveModule();
 
 	EntityID GetId() const { return mID; }
 	const std::string& GetName() const { return mName; }
@@ -80,5 +84,27 @@ const T* Entity::GetModule() const {
 
 template<typename T>
 bool Entity::HasModule() const { return mModuleMap.count(std::type_index(typeid(T))); }
+
+template<typename T>
+void Entity::RemoveModule() {
+	auto mapIt = mModuleMap.find(std::type_index(typeid(T)));
+	if (mapIt == mModuleMap.end()) {
+		return; // Module doesn't exist, nothing to remove
+	}
+
+	Module* modulePtr = mapIt->second;
+
+	// Remove from map
+	mModuleMap.erase(mapIt);
+
+	// Remove from vector
+	mModules.erase(
+		std::remove_if(mModules.begin(), mModules.end(),
+			[modulePtr](const std::unique_ptr<Module>& mod) {
+				return mod.get() == modulePtr;
+			}),
+		mModules.end()
+	);
+}
 
 #endif
