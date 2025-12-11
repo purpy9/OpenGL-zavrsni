@@ -47,6 +47,7 @@ namespace fs = std::filesystem;
 #include "Core/PropertiesPanel.h"
 #include "Core/ViewportPanel.h"
 #include "Core/AssetBrowserPanel.h"
+#include "Core/MaterialLoader.h"
 
 //global variables
 static GLFWwindow* window = nullptr;
@@ -247,6 +248,7 @@ static void initializeAssetSystem() {
     assetManager.registerLoader(std::make_unique<ObjLoader>());
     assetManager.registerLoader(std::make_unique<FbxLoader>());
     assetManager.registerLoader(std::make_unique<ImageLoader>());
+    assetManager.registerLoader(std::make_unique<MaterialLoader>());
     std::cout << "--- Registration Complete ---" << std::endl;
 
     eventBus.Subscribe<AssetLoadedEvent<ModelAsset>>(nullptr, onModelLoaded);
@@ -301,7 +303,7 @@ static GLFWwindow* initializeGLFWWindow() {
 
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    glfwSetScrollCallback(window, scroll_callback);
+    glfwSetScrollCallback(window, scroll_callback); 
     setWindowIcon("resources/icons/my_icon.png");
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {

@@ -130,7 +130,7 @@ void ViewportPanel::Draw() {
                             auto& renderModule = entity->AddModule<RenderModule>();
                             renderModule.material = std::make_shared<Material>();
                             renderModule.material->shader = m_mainShader;
-                            renderModule.material->colorTint = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
+                            renderModule.material->data.albedoColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
 
                             m_entityPendingModelLoad = newEntity;
                             m_assetManager.loadAsset(assetPath);

@@ -58,7 +58,6 @@ private:
 	double mLastX;
 	double mLastY;
 
-	// Private methods
 	void updateCameraVectors();
 	void processOrbitRotation(double xOffset, double yOffset);
 	void processPan(double xOffset, double yOffset);

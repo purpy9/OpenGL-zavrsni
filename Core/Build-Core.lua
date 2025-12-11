@@ -1,7 +1,7 @@
 project "Core"
    kind "StaticLib"
    language "C++"
-   cppdialect "C++20"
+   cppdialect "C++latest"
    targetdir "binaries/%{cfg.buildcfg}"
    staticruntime "off"
 
@@ -41,7 +41,8 @@ project "Core"
 	  "../external/stb_image",
 	  "../external/tinyfiledialogs",
 	  "../external/tinyobjloader",
-	  "../external/ufbx"
+	  "../external/ufbx",
+	  "../external/glaze"
    }
 
    libdirs

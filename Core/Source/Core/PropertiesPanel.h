@@ -3,6 +3,7 @@
 
 #include "Panel.h"
 #include "Types.h"
+#include "Texture.h"
 #include <vector>
 #include <memory>
 #include <functional>
@@ -15,6 +16,8 @@ class Stage;
 class Shader;
 class AssetManager;
 class Entity;
+class RenderModule;
+class Texture;
 
 class PropertiesPanel : public Panel {
 public:
@@ -53,6 +56,12 @@ private:
     void initializeModuleOptions();
     void drawAddModuleMenu(Entity* entity);
     void drawModuleHeader(Entity* entity, const std::string& moduleName, bool canRemove, std::function<void()> removeFunction);
+
+    // Material editor
+    void drawMaterialEditor(RenderModule* renderModule);
+    void drawTextureSlot(const char* label, std::string& texturePath,
+        std::shared_ptr<Texture>& texture,
+        bool& useTexture, TextureType type);
 };
 
 #endif // PROPERTIESPANEL_H

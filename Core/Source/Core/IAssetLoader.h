@@ -2,8 +2,8 @@
 #define IASSETLOADER_H
 
 #include <string>
-#include <memory>
 #include <vector>
+#include <memory>
 #include "Asset.h"
 
 class IAssetLoader {

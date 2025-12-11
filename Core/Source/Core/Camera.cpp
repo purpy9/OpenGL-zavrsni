@@ -12,7 +12,7 @@ Camera::Camera(glm::vec3 position)
 	, mWorldUp(0.0f, 0.0f, 1.0f)
 	, mPivot(0.0f, 0.0f, 0.0f)
 	, mYaw(45.0f)
-	, mPitch(30.0f)  // FIXED: Positive pitch to look down from above
+	, mPitch(30.0f)
 	, mOrbitSensitivity(0.3f)
 	, mPanSensitivity(0.001f)
 	, mZoomSensitivity(0.5f)
@@ -26,23 +26,17 @@ Camera::Camera(glm::vec3 position)
 	, mLastX(0.0)
 	, mLastY(0.0) {
 
-	// FIXED: Set initial camera orientation: 45° yaw, 30° pitch (looking down from above)
 	float yawRad = glm::radians(45.0f);
 	float pitchRad = glm::radians(30.0f);
 
-	// Calculate distance from position to pivot
 	mDistance = glm::length(mPosition - mPivot);
 
-	// FIXED: Position camera above the grid looking down
-	// Using spherical coordinates with Z-up world
 	mPosition.x = mPivot.x + mDistance * cos(pitchRad) * cos(yawRad);
 	mPosition.y = mPivot.y + mDistance * cos(pitchRad) * sin(yawRad);
 	mPosition.z = mPivot.z + mDistance * sin(pitchRad);
 
-	// Calculate front vector pointing from camera to pivot
 	mFront = glm::normalize(mPivot - mPosition);
 
-	// Calculate right and up vectors
 	mRight = glm::normalize(glm::cross(mFront, mWorldUp));
 	mUp = glm::normalize(glm::cross(mRight, mFront));
 }
@@ -66,7 +60,6 @@ void Camera::calculatePositionFromPivot() {
 
 void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInput) {
 	if (!canCaptureInput) {
-		// FIXED: Reset cursor state and restore normal cursor
 		if (mIsDragging || mCurrentMode == CameraMode::Fly) {
 			mCurrentMode = CameraMode::Orbit;
 			mIsDragging = false;
@@ -77,7 +70,6 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 		return;
 	}
 
-	// Get current input states
 	bool altPressed = (glfwGetKey(window, GLFW_KEY_LEFT_ALT) == GLFW_PRESS ||
 		glfwGetKey(window, GLFW_KEY_RIGHT_ALT) == GLFW_PRESS);
 	bool rmbPressed = (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS);
@@ -92,7 +84,6 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 		if (!mIsDragging) {
 			mIsDragging = true;
 			mCurrentMode = CameraMode::Orbit;
-			// FIXED: Disable cursor to prevent UI interaction
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			mFirstMouse = true;
 		}
@@ -101,7 +92,7 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 			// Orbit/Tumble
 			if (!mFirstMouse) {
 				double xOffset = xPos - mLastX;
-				double yOffset = mLastY - yPos; // Inverted Y
+				double yOffset = mLastY - yPos;
 				processOrbitRotation(xOffset, yOffset);
 			}
 		}
@@ -123,13 +114,10 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 	// FLY MODE: RMB (only if Alt is NOT pressed)
 	else if (rmbPressed && !altPressed) {
 		if (!mIsRmbPressed) {
-			// Entering fly mode - yaw and pitch are already synced from orbit mode
 			mCurrentMode = CameraMode::Fly;
-			// Disable cursor to prevent UI interaction
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			mFirstMouse = true;
 
-			// Store the initial mouse position
 			glfwGetCursorPos(window, &mLastX, &mLastY);
 		}
 
@@ -141,7 +129,6 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 	// Exit dragging/flying
 	else {
 		if (mIsDragging || mIsRmbPressed) {
-			// FIXED: When exiting fly mode, update pivot and sync orbit state
 			if (mCurrentMode == CameraMode::Fly) {
 				mPivot = mPosition + mFront * mDistance;
 			}
@@ -150,7 +137,6 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 			mIsRmbPressed = false;
 			mCurrentMode = CameraMode::Orbit;
 
-			// FIXED: Restore normal cursor
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 		}
 		mIsAltPressed = altPressed;
@@ -220,7 +206,7 @@ void Camera::processFlyRotation(double xPos, double yPos) {
 	}
 
 	double xOffset = xPos - mLastX;
-	double yOffset = mLastY - yPos; // Inverted Y
+	double yOffset = mLastY - yPos;
 
 	mLastX = xPos;
 	mLastY = yPos;
@@ -267,17 +253,14 @@ void Camera::processFlyMovement(GLFWwindow* window, float deltaTime) {
 
 void Camera::ProcessMouseScroll(double yoffset, bool altPressed) {
 	if (mCurrentMode == CameraMode::Fly) {
-		// Adjust fly speed
 		mFlyMovementSpeed += static_cast<float>(yoffset) * 0.5f;
 		mFlyMovementSpeed = glm::max(mFlyMovementSpeed, 0.1f);
 	}
 	else if (altPressed || mIsAltPressed) {
-		// Zoom in orbit mode
 		float zoomAmount = static_cast<float>(yoffset) * mZoomSensitivity;
 		mDistance -= zoomAmount;
 		mDistance = glm::clamp(mDistance, 0.5f, 500.0f);
 
-		// Recalculate position based on new distance
 		calculatePositionFromPivot();
 	}
 }

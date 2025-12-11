@@ -4,6 +4,7 @@
 #include "Core/RenderModule.h"
 #include "Core/TransformProcess.h"
 #include "Core/Material.h"
+#include "Core/MaterialLoader.h"
 #include "Core/FileDialog.h"
 #include "Core/AssetManager.h"
 #include "imgui.h"
@@ -11,6 +12,9 @@
 #include <gtc/quaternion.hpp>
 #include <gtc/type_ptr.hpp>
 #include <cstring>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 PropertiesPanel::PropertiesPanel(Stage& stage,
     std::vector<EntityID>& selectedEntities,
@@ -32,7 +36,7 @@ void PropertiesPanel::initializeModuleOptions() {
         [](Entity* entity) { /* Transform is added by default */ },
         [](Entity* entity) { return entity->HasModule<TransformModule>(); },
         [](Entity* entity) { /* Cannot remove Transform */ },
-        false // Cannot be removed
+        false
         });
 
     // Register RenderModule
@@ -45,17 +49,8 @@ void PropertiesPanel::initializeModuleOptions() {
         },
         [](Entity* entity) { return entity->HasModule<RenderModule>(); },
         [](Entity* entity) { entity->RemoveModule<RenderModule>(); },
-        true // Can be removed
+        true
         });
-
-    // Add more modules here as you create them:
-    // m_availableModules.push_back({
-    //     "Physics Module",
-    //     [](Entity* entity) { entity->AddModule<PhysicsModule>(); },
-    //     [](Entity* entity) { return entity->HasModule<PhysicsModule>(); },
-    //     [](Entity* entity) { entity->RemoveModule<PhysicsModule>(); },
-    //     true
-    // });
 }
 
 void PropertiesPanel::Draw() {
@@ -68,14 +63,12 @@ void PropertiesPanel::Draw() {
                     ImGui::Text("%zu entities selected", m_selectedEntities.size());
                 }
 
-                // Sync name buffer when switching to a different entity OR when the name has changed
                 if (m_lastSelectedEntity != m_selectedEntities.back() ||
                     entity->GetName() != std::string(m_entityNameBuffer)) {
                     updateEntityNameBuffer(entity);
                     m_lastSelectedEntity = m_selectedEntities.back();
                 }
 
-                // Editable name field
                 ImGui::AlignTextToFramePadding();
                 ImGui::Text("Name:");
                 ImGui::SameLine();
@@ -85,12 +78,9 @@ void PropertiesPanel::Draw() {
                     ImGuiInputTextFlags_EnterReturnsTrue)) {
                     entity->SetName(std::string(m_entityNameBuffer));
                 }
-
-                // Also update on focus lost
                 if (ImGui::IsItemDeactivatedAfterEdit()) {
                     entity->SetName(std::string(m_entityNameBuffer));
                 }
-
                 ImGui::PopItemWidth();
 
                 ImGui::Separator();
@@ -121,41 +111,33 @@ void PropertiesPanel::Draw() {
                         if (ImGui::CollapsingHeader("##RenderModule", ImGuiTreeNodeFlags_DefaultOpen)) {
                             ImGui::Checkbox("Visible", &renderModule->visible);
 
+                            // Model section
+                            ImGui::Separator();
+                            ImGui::Text("Model");
                             const char* modelName = renderModule->model ? "Model Loaded" : "None";
-                            ImGui::Text("Model: %s", modelName);
+                            ImGui::Text("  %s", modelName);
 
-                            if (ImGui::Button("Load Model...")) {
+                            if (ImGui::Button("Load Model...##Model")) {
                                 std::string path;
                                 if (FileDialog::getPath(path)) {
-                                    // Check if file is already in assets folder
                                     fs::path selectedPath(path);
                                     fs::path assetsPath("assets");
-
                                     std::string finalPath = path;
 
-                                    // Check if the file is inside the assets folder
                                     try {
                                         fs::path canonicalSelected = fs::canonical(selectedPath);
                                         fs::path canonicalAssets = fs::canonical(assetsPath);
 
-                                        // Check if selected path starts with assets path
                                         auto selectedStr = canonicalSelected.string();
                                         auto assetsStr = canonicalAssets.string();
-
                                         bool isInAssets = selectedStr.find(assetsStr) == 0;
 
-                                        // If file is outside assets folder, copy it in
                                         if (!isInAssets) {
                                             fs::path targetPath = assetsPath / selectedPath.filename();
-
-                                            // Only copy if it doesn't already exist
                                             if (!fs::exists(targetPath)) {
                                                 fs::create_directories(assetsPath);
                                                 fs::copy_file(selectedPath, targetPath, fs::copy_options::overwrite_existing);
                                                 std::cout << "Imported asset to: " << targetPath << std::endl;
-                                            }
-                                            else {
-                                                std::cout << "Asset already exists in project: " << targetPath << std::endl;
                                             }
                                             finalPath = targetPath.string();
                                         }
@@ -169,21 +151,18 @@ void PropertiesPanel::Draw() {
                                 }
                             }
 
-                            if (renderModule->material) {
-                                ImGui::ColorEdit4("Color Tint", &renderModule->material->colorTint[0]);
-                            }
+                            // Material section
+                            ImGui::Separator();
+                            drawMaterialEditor(renderModule);
                         }
                     }
 
-                    // Remove after drawing to avoid accessing deleted memory
                     if (shouldRemove) {
                         entity->RemoveModule<RenderModule>();
                     }
                 }
 
                 ImGui::Separator();
-
-                // Add Module dropdown menu
                 drawAddModuleMenu(entity);
             }
         }
@@ -195,8 +174,159 @@ void PropertiesPanel::Draw() {
     ImGui::End();
 }
 
+void PropertiesPanel::drawMaterialEditor(RenderModule* renderModule) {
+    if (!renderModule->material) {
+        renderModule->material = std::make_shared<Material>();
+        renderModule->material->shader = m_mainShader;
+    }
+
+    Material* mat = renderModule->material.get();
+    MaterialData& data = mat->data;
+
+    ImGui::Text("Material");
+
+    // Material name
+    char nameBuffer[128];
+    strncpy(nameBuffer, data.name.c_str(), sizeof(nameBuffer) - 1);
+    if (ImGui::InputText("Name##Material", nameBuffer, sizeof(nameBuffer))) {
+        data.name = nameBuffer;
+    }
+
+    // Save/Load buttons
+    if (ImGui::Button("Save Material##SaveMat")) {
+        std::string savePath = "assets/materials/" + data.name + ".mat";
+        mat->UpdateData();
+        if (MaterialLoader::saveMaterial(savePath, data)) {
+            std::cout << "Saved material: " << savePath << std::endl;
+        }
+    }
+    ImGui::SameLine();
+
+    if (ImGui::Button("Load Material##LoadMat")) {
+        std::string path;
+        if (FileDialog::getPath(path)) {
+            auto matData = MaterialLoader::loadMaterialData(path);
+            if (matData.has_value()) {
+                mat->data = matData.value();
+                mat->LoadTextures();
+                std::cout << "Loaded material: " << path << std::endl;
+            }
+        }
+    }
+
+    // Drag-drop target for materials
+    if (ImGui::BeginDragDropTarget()) {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MATERIAL_ASSET")) {
+            std::string path = static_cast<const char*>(payload->Data);
+            auto matData = MaterialLoader::loadMaterialData(path);
+            if (matData.has_value()) {
+                mat->data = matData.value();
+                mat->LoadTextures();
+                std::cout << "Applied material from drag-drop: " << path << std::endl;
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
+
+    ImGui::Separator();
+
+    // Albedo
+    if (ImGui::CollapsingHeader("Albedo", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::ColorEdit4("Color##Albedo", &data.albedoColor[0]);
+        drawTextureSlot("Albedo Texture", data.albedoTexture, mat->albedoTexture,
+            data.useAlbedoTexture, TextureType::Albedo);
+    }
+
+    // Normal
+    if (ImGui::CollapsingHeader("Normal")) {
+        ImGui::SliderFloat("Strength##Normal", &data.normalStrength, 0.0f, 2.0f);
+        drawTextureSlot("Normal Map", data.normalTexture, mat->normalTexture,
+            data.useNormalTexture, TextureType::Normal);
+    }
+
+    // Metallic/Roughness
+    if (ImGui::CollapsingHeader("Metallic & Roughness", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::SliderFloat("Metallic", &data.metallic, 0.0f, 1.0f);
+        drawTextureSlot("Metallic Map", data.metallicTexture, mat->metallicTexture,
+            data.useMetallicTexture, TextureType::Metallic);
+
+        ImGui::SliderFloat("Roughness", &data.roughness, 0.0f, 1.0f);
+        drawTextureSlot("Roughness Map", data.roughnessTexture, mat->roughnessTexture,
+            data.useRoughnessTexture, TextureType::Roughness);
+    }
+
+    // Ambient Occlusion
+    if (ImGui::CollapsingHeader("Ambient Occlusion")) {
+        ImGui::SliderFloat("AO##Value", &data.ao, 0.0f, 1.0f);
+        drawTextureSlot("AO Map", data.aoTexture, mat->aoTexture,
+            data.useAOTexture, TextureType::AO);
+    }
+
+    // Emissive
+    if (ImGui::CollapsingHeader("Emissive")) {
+        ImGui::ColorEdit3("Color##Emissive", &data.emissiveColor[0]);
+        ImGui::SliderFloat("Strength##Emissive", &data.emissiveStrength, 0.0f, 10.0f);
+        drawTextureSlot("Emissive Map", data.emissiveTexture, mat->emissiveTexture,
+            data.useEmissiveTexture, TextureType::Emissive);
+    }
+
+    // Additional settings
+    if (ImGui::CollapsingHeader("Additional Settings")) {
+        ImGui::SliderFloat("Alpha Cutoff", &data.alphaCutoff, 0.0f, 1.0f);
+        ImGui::Checkbox("Double Sided", &data.doubleSided);
+    }
+}
+
+void PropertiesPanel::drawTextureSlot(const char* label, std::string& texturePath,
+    std::shared_ptr<Texture>& texture,
+    bool& useTexture, TextureType type) {
+    ImGui::PushID(label);
+
+    const char* displayText = texture ? texture->GetPath().c_str() : "None";
+    ImGui::Text("  %s: %s", label, displayText);
+
+    if (ImGui::Button("Load...##Texture")) {
+        std::string path;
+        if (FileDialog::getPath(path)) {
+            try {
+                texture = std::make_shared<Texture>(path, type);
+                texturePath = path;
+                useTexture = true;
+            }
+            catch (const std::exception& e) {
+                std::cerr << "Failed to load texture: " << e.what() << std::endl;
+            }
+        }
+    }
+
+    ImGui::SameLine();
+    if (ImGui::Button("Clear##Texture")) {
+        texture.reset();
+        texturePath.clear();
+        useTexture = false;
+    }
+
+    // Drag-drop target
+    if (ImGui::BeginDragDropTarget()) {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("TEXTURE_ASSET")) {
+            std::string path = static_cast<const char*>(payload->Data);
+            try {
+                texture = std::make_shared<Texture>(path, type);
+                texturePath = path;
+                useTexture = true;
+                std::cout << "Applied texture from drag-drop: " << path << std::endl;
+            }
+            catch (const std::exception& e) {
+                std::cerr << "Failed to load texture: " << e.what() << std::endl;
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
+
+    ImGui::PopID();
+}
+
 void PropertiesPanel::drawAddModuleMenu(Entity* entity) {
-    // Check if there are any modules that can be added
     bool hasAddableModules = false;
     for (const auto& moduleOption : m_availableModules) {
         if (!moduleOption.hasFunction(entity)) {
@@ -218,7 +348,6 @@ void PropertiesPanel::drawAddModuleMenu(Entity* entity) {
         ImGui::SeparatorText("Available Modules");
 
         for (const auto& moduleOption : m_availableModules) {
-            // Only show modules that aren't already added
             if (!moduleOption.hasFunction(entity)) {
                 if (ImGui::MenuItem(moduleOption.name.c_str())) {
                     moduleOption.addFunction(entity);
@@ -239,7 +368,6 @@ void PropertiesPanel::updateEntityNameBuffer(Entity* entity) {
 void PropertiesPanel::drawModuleHeader(Entity* entity, const std::string& moduleName, bool canRemove, std::function<void()> removeFunction) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4, 4));
 
-    // Calculate button width
     const float buttonWidth = 60.0f;
     const float spacing = 8.0f;
 

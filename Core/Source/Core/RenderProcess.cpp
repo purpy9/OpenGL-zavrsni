@@ -35,9 +35,8 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
 		shader->SetMat4("uMVP", mvp);
 		shader->SetMat4("uModelMatrix", modelMatrix);
 
-		//3. set material specific uniforms (colors, etc)
-		shader->SetVec4("uColor", material->colorTint);
-		//binding textures here in the future
+		//3. bind material (sets all uniforms and textures)
+		material->Bind();
 
 		model->Draw(*shader);
 	}

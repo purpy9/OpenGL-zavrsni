@@ -1,4 +1,5 @@
 #include "AssetBrowserPanel.h"
+#include "MaterialLoader.h"
 #include "AssetManager.h"
 #include "EventBus.h"
 #include "Core/FileDialog.h"
@@ -170,6 +171,7 @@ void AssetBrowserPanel::renderAssetItemGrid(const fs::path& path, float thumbnai
 			if (type == "Model") iconText = "3D";
 			else if (type == "Texture") iconText = "IMG";
 			else if (type == "Sound") iconText = "SND";
+			else if (type == "Material") iconText = "MAT";
 			else iconText = "?";
 		}
 
@@ -185,9 +187,7 @@ void AssetBrowserPanel::renderAssetItemGrid(const fs::path& path, float thumbnai
 		);
 		drawList->AddText(textPos, IM_COL32(255, 255, 255, 255), iconText);
 
-		// FIXED: Cursor positioning before button
 		ImGui::SetCursorScreenPos(ImVec2(cursorPos.x, cursorPos.y));
-
 		ImGui::InvisibleButton(filename.c_str(), ImVec2(thumbnailSize, thumbnailSize));
 
 		if (ImGui::IsItemHovered()) {
@@ -210,7 +210,22 @@ void AssetBrowserPanel::renderAssetItemGrid(const fs::path& path, float thumbnai
 		// DRAG-DROP SOURCE
 		if (ImGui::BeginDragDropSource() && !isDirectory) {
 			std::string pathStr = path.string();
-			ImGui::SetDragDropPayload("ASSET_BROWSER_ITEM", pathStr.c_str(), pathStr.size() + 1);
+			std::string ext = getFileExtension(pathStr);
+			std::string type = getAssetTypeFromExtension(ext);
+
+			// Set payload type based on asset type
+			const char* payloadType = "ASSET_BROWSER_ITEM";
+			if (type == "Material") {
+				payloadType = "MATERIAL_ASSET";
+			}
+			else if (type == "Texture") {
+				payloadType = "TEXTURE_ASSET";
+			}
+			else if (type == "Model") {
+				payloadType = "MODEL_ASSET";
+			}
+
+			ImGui::SetDragDropPayload(payloadType, pathStr.c_str(), pathStr.size() + 1);
 			ImGui::Text("%s", filename.c_str());
 			ImGui::EndDragDropSource();
 		}
@@ -267,7 +282,21 @@ void AssetBrowserPanel::renderAssetItemList(const fs::path& path) {
 	// DRAG-DROP SOURCE for list view
 	if (ImGui::BeginDragDropSource() && !isDirectory) {
 		std::string pathStr = path.string();
-		ImGui::SetDragDropPayload("ASSET_BROWSER_ITEM", pathStr.c_str(), pathStr.size() + 1);
+		std::string ext = getFileExtension(pathStr);
+		std::string type = getAssetTypeFromExtension(ext);
+
+		const char* payloadType = "ASSET_BROWSER_ITEM";
+		if (type == "Material") {
+			payloadType = "MATERIAL_ASSET";
+		}
+		else if (type == "Texture") {
+			payloadType = "TEXTURE_ASSET";
+		}
+		else if (type == "Model") {
+			payloadType = "MODEL_ASSET";
+		}
+
+		ImGui::SetDragDropPayload(payloadType, pathStr.c_str(), pathStr.size() + 1);
 		ImGui::Text("%s", filename.c_str());
 		ImGui::EndDragDropSource();
 	}
@@ -324,6 +353,7 @@ std::string AssetBrowserPanel::getAssetTypeFromExtension(const std::string& ext)
 	static const std::vector<std::string> modelExts = { "gltf", "glb", "obj", "fbx" };
 	static const std::vector<std::string> textureExts = { "png", "jpg", "jpeg", "bmp", "tga" };
 	static const std::vector<std::string> soundExts = { "wav", "mp3", "ogg" };
+	static const std::vector<std::string> materialExts = { "mat", "material", "json" };
 
 	if (std::find(modelExts.begin(), modelExts.end(), ext) != modelExts.end()) {
 		return "Model";
@@ -334,6 +364,9 @@ std::string AssetBrowserPanel::getAssetTypeFromExtension(const std::string& ext)
 	if (std::find(soundExts.begin(), soundExts.end(), ext) != soundExts.end()) {
 		return "Sound";
 	}
+	if (std::find(materialExts.begin(), materialExts.end(), ext) != materialExts.end()) {
+		return "Material";
+	}
 	return "Unknown";
 }
 
@@ -341,5 +374,6 @@ ImVec4 AssetBrowserPanel::getAssetTypeColor(const std::string& type) const {
 	if (type == "Model") return ImVec4(0.4f, 0.7f, 1.0f, 1.0f);
 	if (type == "Texture") return ImVec4(1.0f, 0.6f, 0.22f, 1.0f);
 	if (type == "Sound") return ImVec4(0.5f, 1.0f, 0.5f, 1.0f);
+	if (type == "Material") return ImVec4(0.9f, 0.3f, 0.9f, 1.0f);
 	return ImVec4(0.7f, 0.7f, 0.7f, 1.0f);
 }
