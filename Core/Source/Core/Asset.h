@@ -71,6 +71,10 @@ struct ModelAsset : public Asset {
     };
 
     std::vector<Mesh> meshes;
+
+    // ADDED: Materials extracted from the model file
+    std::vector<MaterialInfo> materials;
+
     std::vector<std::string> materialPaths; // Paths to saved material files
 };
 

@@ -1,0 +1,989 @@
+Folder PATH listing
+Volume serial number is 4642-C28E
+C:.
+³   .gitignore
+³   Build.lua
+³   folderTree.txt
+³   imgui.ini
+³   OpenGL-zavrsni.sln
+³   
+ÃÄÄÄassets
+³       robotLiquidArm.fbx
+³       
+ÃÄÄÄbinaries
+³   ÃÄÄÄintermediates
+³   ³   ÀÄÄÄwindows-x86_64
+³   ³       ÀÄÄÄDebug
+³   ³           ÃÄÄÄCore
+³   ³           ³   ³   AssetBrowserPanel.obj
+³   ³           ³   ³   AssetManager.obj
+³   ³           ³   ³   Camera.obj
+³   ³           ³   ³   Core.Build.CppClean.log
+³   ³           ³   ³   Core.lib.recipe
+³   ³           ³   ³   Core.log
+³   ³           ³   ³   Core.obj
+³   ³           ³   ³   Core.vcxproj.FileListAbsolute.txt
+³   ³           ³   ³   Entity.obj
+³   ³           ³   ³   FileDialog.obj
+³   ³           ³   ³   Framebuffer.obj
+³   ³           ³   ³   glad.obj
+³   ³           ³   ³   GridRenderer.obj
+³   ³           ³   ³   HierarchyPanel.obj
+³   ³           ³   ³   ImageLoader.obj
+³   ³           ³   ³   imgui.obj
+³   ³           ³   ³   ImGuizmo.obj
+³   ³           ³   ³   imgui_demo.obj
+³   ³           ³   ³   imgui_draw.obj
+³   ³           ³   ³   imgui_impl_glfw.obj
+³   ³           ³   ³   imgui_impl_opengl3.obj
+³   ³           ³   ³   imgui_tables.obj
+³   ³           ³   ³   imgui_widgets.obj
+³   ³           ³   ³   Material.obj
+³   ³           ³   ³   MaterialExtractor.obj
+³   ³           ³   ³   MaterialLoader.obj
+³   ³           ³   ³   Model.obj
+³   ³           ³   ³   ModelLoader.obj
+³   ³           ³   ³   Panel.obj
+³   ³           ³   ³   PanelManager.obj
+³   ³           ³   ³   PropertiesPanel.obj
+³   ³           ³   ³   RenderModule.obj
+³   ³           ³   ³   RenderProcess.obj
+³   ³           ³   ³   Shader.obj
+³   ³           ³   ³   SoundLoader.obj
+³   ³           ³   ³   Stage.obj
+³   ³           ³   ³   stb_implementation.obj
+³   ³           ³   ³   Texture.obj
+³   ³           ³   ³   tinyfiledialogs.obj
+³   ³           ³   ³   TransformProcess.obj
+³   ³           ³   ³   ufbx.obj
+³   ³           ³   ³   ViewportPanel.obj
+³   ³           ³   ³   
+³   ³           ³   ÃÄÄÄCore.tlog
+³   ³           ³   ³       CL.command.1.tlog
+³   ³           ³   ³       Cl.items.tlog
+³   ³           ³   ³       CL.read.1.tlog
+³   ³           ³   ³       CL.write.1.tlog
+³   ³           ³   ³       Core.lastbuildstate
+³   ³           ³   ³       Lib-link.read.1.tlog
+³   ³           ³   ³       Lib-link.write.1.tlog
+³   ³           ³   ³       Lib.command.1.tlog
+³   ³           ³   ³       
+³   ³           ³   ÃÄÄÄCore_MD.tlog
+³   ³           ³   ÀÄÄÄmicrosoft
+³   ³           ³       ÀÄÄÄSTL
+³   ³           ÀÄÄÄEditor
+³   ³               ³   Editor.Build.CppClean.log
+³   ³               ³   Editor.exe.recipe
+³   ³               ³   Editor.log
+³   ³               ³   Editor.vcxproj.FileListAbsolute.txt
+³   ³               ³   glad.obj
+³   ³               ³   imgui.obj
+³   ³               ³   ImGuizmo.obj
+³   ³               ³   imgui_demo.obj
+³   ³               ³   imgui_draw.obj
+³   ³               ³   imgui_impl_glfw.obj
+³   ³               ³   imgui_impl_opengl3.obj
+³   ³               ³   imgui_tables.obj
+³   ³               ³   imgui_widgets.obj
+³   ³               ³   tinyfiledialogs.obj
+³   ³               ³   ufbx.obj
+³   ³               ³   vc143.idb
+³   ³               ³   vc143.pdb
+³   ³               ³   
+³   ³               ÃÄÄÄEditor.tlog
+³   ³               ³       CL.command.1.tlog
+³   ³               ³       CL.read.1.tlog
+³   ³               ³       CL.write.1.tlog
+³   ³               ³       Editor.lastbuildstate
+³   ³               ³       unsuccessfulbuild
+³   ³               ³       
+³   ³               ÃÄÄÄEditor_MD.tlog
+³   ³               ÀÄÄÄmicrosoft
+³   ³                   ÀÄÄÄSTL
+³   ÀÄÄÄwindows-x86_64
+³       ÀÄÄÄDebug
+³           ÃÄÄÄCore
+³           ³       Core.idb
+³           ³       Core.lib
+³           ³       Core.pdb
+³           ³       
+³           ÀÄÄÄEditor
+ÃÄÄÄcore
+³   ³   Build-Core.lua
+³   ³   Core.vcxproj
+³   ³   Core.vcxproj.filters
+³   ³   Core.vcxproj.user
+³   ³   
+³   ÀÄÄÄsource
+³       ÀÄÄÄcore
+³           ³   Asset.h
+³           ³   AssetBrowserPanel.cpp
+³           ³   AssetBrowserPanel.h
+³           ³   AssetManager.cpp
+³           ³   AssetManager.h
+³           ³   Camera.cpp
+³           ³   Camera.h
+³           ³   Core.cpp
+³           ³   Core.h
+³           ³   Entity.cpp
+³           ³   Entity.h
+³           ³   EventBus.h
+³           ³   FileDialog.cpp
+³           ³   FileDialog.h
+³           ³   Framebuffer.cpp
+³           ³   Framebuffer.h
+³           ³   GridRenderer.cpp
+³           ³   GridRenderer.h
+³           ³   HierarchyPanel.cpp
+³           ³   HierarchyPanel.h
+³           ³   IAssetLoader.h
+³           ³   ImageLoader.cpp
+³           ³   ImageLoader.h
+³           ³   LightModule.h
+³           ³   Material.cpp
+³           ³   Material.h
+³           ³   MaterialExtractor.cpp
+³           ³   MaterialExtractor.h
+³           ³   MaterialLoader.cpp
+³           ³   MaterialLoader.h
+³           ³   Model.cpp
+³           ³   Model.h
+³           ³   ModelLoader.cpp
+³           ³   ModelLoader.h
+³           ³   Module.h
+³           ³   Panel.cpp
+³           ³   Panel.h
+³           ³   PanelManager.cpp
+³           ³   PanelManager.h
+³           ³   PropertiesPanel.cpp
+³           ³   PropertiesPanel.h
+³           ³   RenderModule.cpp
+³           ³   RenderModule.h
+³           ³   RenderProcess.cpp
+³           ³   RenderProcess.h
+³           ³   Shader.cpp
+³           ³   Shader.h
+³           ³   SoundLoader.cpp
+³           ³   SoundLoader.h
+³           ³   Stage.cpp
+³           ³   Stage.h
+³           ³   stb_implementation.cpp
+³           ³   Texture.cpp
+³           ³   Texture.h
+³           ³   TransformModule.h
+³           ³   TransformProcess.cpp
+³           ³   TransformProcess.h
+³           ³   Types.h
+³           ³   ViewportPanel.cpp
+³           ³   ViewportPanel.h
+³           ³   
+³           ÀÄÄÄ.idea
+³                   .gitignore
+³                   core.iml
+³                   editor.xml
+³                   encodings.xml
+³                   modules.xml
+³                   vcs.xml
+³                   
+ÃÄÄÄeditor
+³   ³   Build-Editor.lua
+³   ³   Editor.vcxproj
+³   ³   Editor.vcxproj.filters
+³   ³   Editor.vcxproj.user
+³   ³   
+³   ÀÄÄÄsource
+³           Editor.cpp
+³           
+ÃÄÄÄexternal
+³   ÃÄÄÄcgltf
+³   ³       cgltf.h
+³   ³       cgltf_write.h
+³   ³       
+³   ÃÄÄÄglad
+³   ³   ÃÄÄÄinclude
+³   ³   ³   ÃÄÄÄglad
+³   ³   ³   ³       glad.h
+³   ³   ³   ³       
+³   ³   ³   ÀÄÄÄKHR
+³   ³   ³           khrplatform.h
+³   ³   ³           
+³   ³   ÀÄÄÄsrc
+³   ³           glad.c
+³   ³           
+³   ÃÄÄÄglaze
+³   ³   ÀÄÄÄglaze
+³   ³       ³   beve.hpp
+³   ³       ³   csv.hpp
+³   ³       ³   eetf.hpp
+³   ³       ³   glaze.hpp
+³   ³       ³   glaze_exceptions.hpp
+³   ³       ³   json.hpp
+³   ³       ³   toml.hpp
+³   ³       ³   version.hpp
+³   ³       ³   
+³   ³       ÃÄÄÄapi
+³   ³       ³   ³   api.hpp
+³   ³       ³   ³   hash.hpp
+³   ³       ³   ³   impl.hpp
+³   ³       ³   ³   lib.hpp
+³   ³       ³   ³   trait.hpp
+³   ³       ³   ³   tuplet.hpp
+³   ³       ³   ³   type_support.hpp
+³   ³       ³   ³   xxh64.hpp
+³   ³       ³   ³   
+³   ³       ³   ÀÄÄÄstd
+³   ³       ³           array.hpp
+³   ³       ³           deque.hpp
+³   ³       ³           functional.hpp
+³   ³       ³           list.hpp
+³   ³       ³           map.hpp
+³   ³       ³           optional.hpp
+³   ³       ³           set.hpp
+³   ³       ³           shared_ptr.hpp
+³   ³       ³           span.hpp
+³   ³       ³           string.hpp
+³   ³       ³           tuple.hpp
+³   ³       ³           unique_ptr.hpp
+³   ³       ³           unordered_map.hpp
+³   ³       ³           unordered_set.hpp
+³   ³       ³           variant.hpp
+³   ³       ³           vector.hpp
+³   ³       ³           
+³   ³       ÃÄÄÄbase64
+³   ³       ³       base64.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄbeve
+³   ³       ³       beve_to_json.hpp
+³   ³       ³       header.hpp
+³   ³       ³       key_traits.hpp
+³   ³       ³       ptr.hpp
+³   ³       ³       read.hpp
+³   ³       ³       skip.hpp
+³   ³       ³       wrappers.hpp
+³   ³       ³       write.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄcompare
+³   ³       ³       approx.hpp
+³   ³       ³       compare.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄconcepts
+³   ³       ³       container_concepts.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄcontainers
+³   ³       ³       flat_map.hpp
+³   ³       ³       inplace_vector.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄcore
+³   ³       ³       array_apply.hpp
+³   ³       ³       as_array_wrapper.hpp
+³   ³       ³       cast.hpp
+³   ³       ³       common.hpp
+³   ³       ³       constraint.hpp
+³   ³       ³       context.hpp
+³   ³       ³       convert_struct.hpp
+³   ³       ³       custom.hpp
+³   ³       ³       error_category.hpp
+³   ³       ³       feature_test.hpp
+³   ³       ³       manage.hpp
+³   ³       ³       meta.hpp
+³   ³       ³       opts.hpp
+³   ³       ³       ptr.hpp
+³   ³       ³       read.hpp
+³   ³       ³       reflect.hpp
+³   ³       ³       seek.hpp
+³   ³       ³       to.hpp
+³   ³       ³       wrappers.hpp
+³   ³       ³       wrapper_traits.hpp
+³   ³       ³       write.hpp
+³   ³       ³       write_chars.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄcsv
+³   ³       ³       read.hpp
+³   ³       ³       skip.hpp
+³   ³       ³       write.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄeetf
+³   ³       ³       cmp.hpp
+³   ³       ³       defs.hpp
+³   ³       ³       ei.hpp
+³   ³       ³       opts.hpp
+³   ³       ³       read.hpp
+³   ³       ³       types.hpp
+³   ³       ³       wrappers.hpp
+³   ³       ³       write.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄexceptions
+³   ³       ³       binary_exceptions.hpp
+³   ³       ³       core_exceptions.hpp
+³   ³       ³       csv_exceptions.hpp
+³   ³       ³       json_exceptions.hpp
+³   ³       ³       json_schema_exceptions.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄext
+³   ³       ³       cli_menu.hpp
+³   ³       ³       eigen.hpp
+³   ³       ³       glaze_asio.hpp
+³   ³       ³       jsonrpc.hpp
+³   ³       ³       README.md
+³   ³       ³       
+³   ³       ÃÄÄÄfile
+³   ³       ³       file_ops.hpp
+³   ³       ³       file_watch.hpp
+³   ³       ³       hostname_include.hpp
+³   ³       ³       raw_or_file.hpp
+³   ³       ³       read_directory.hpp
+³   ³       ³       write_directory.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄformat
+³   ³       ³       format_to.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄhardware
+³   ³       ³       volatile_array.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄjson
+³   ³       ³       escape_unicode.hpp
+³   ³       ³       generic.hpp
+³   ³       ³       invoke.hpp
+³   ³       ³       jmespath.hpp
+³   ³       ³       json_concepts.hpp
+³   ³       ³       json_format.hpp
+³   ³       ³       json_ptr.hpp
+³   ³       ³       max_write_precision.hpp
+³   ³       ³       minify.hpp
+³   ³       ³       ndjson.hpp
+³   ³       ³       prettify.hpp
+³   ³       ³       ptr.hpp
+³   ³       ³       raw_string.hpp
+³   ³       ³       read.hpp
+³   ³       ³       schema.hpp
+³   ³       ³       skip.hpp
+³   ³       ³       study.hpp
+³   ³       ³       wrappers.hpp
+³   ³       ³       write.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄnet
+³   ³       ³       cors.hpp
+³   ³       ³       http.hpp
+³   ³       ³       http_client.hpp
+³   ³       ³       http_router.hpp
+³   ³       ³       http_server.hpp
+³   ³       ³       openapi.hpp
+³   ³       ³       rest_registry_impl.hpp
+³   ³       ³       websocket_client.hpp
+³   ³       ³       websocket_connection.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄrecord
+³   ³       ³       recorder.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄreflection
+³   ³       ³       get_name.hpp
+³   ³       ³       requires_key.hpp
+³   ³       ³       to_tuple.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄrpc
+³   ³       ³   ³   jsonrpc_registry_impl.hpp
+³   ³       ³   ³   registry.hpp
+³   ³       ³   ³   
+³   ³       ³   ÀÄÄÄrepe
+³   ³       ³           buffer.hpp
+³   ³       ³           header.hpp
+³   ³       ³           plugin.h
+³   ³       ³           plugin_helper.hpp
+³   ³       ³           repe.hpp
+³   ³       ³           repe_registry_impl.hpp
+³   ³       ³           repe_to_jsonrpc.hpp
+³   ³       ³           
+³   ³       ÃÄÄÄstencil
+³   ³       ³       stencil.hpp
+³   ³       ³       stencilcount.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄthread
+³   ³       ³       async.hpp
+³   ³       ³       async_string.hpp
+³   ³       ³       async_vector.hpp
+³   ³       ³       atomic.hpp
+³   ³       ³       guard.hpp
+³   ³       ³       shared_async_map.hpp
+³   ³       ³       shared_async_vector.hpp
+³   ³       ³       threadpool.hpp
+³   ³       ³       value_proxy.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄtoml
+³   ³       ³       common.hpp
+³   ³       ³       opts.hpp
+³   ³       ³       read.hpp
+³   ³       ³       skip.hpp
+³   ³       ³       write.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄtrace
+³   ³       ³       trace.hpp
+³   ³       ³       
+³   ³       ÃÄÄÄtuplet
+³   ³       ³       tuple.hpp
+³   ³       ³       
+³   ³       ÀÄÄÄutil
+³   ³               atoi.hpp
+³   ³               bit_array.hpp
+³   ³               buffer_pool.hpp
+³   ³               compare.hpp
+³   ³               convert.hpp
+³   ³               dragonbox.hpp
+³   ³               dtoa.hpp
+³   ³               dump.hpp
+³   ³               expected.hpp
+³   ³               fast_float.hpp
+³   ³               for_each.hpp
+³   ³               glaze_fast_float.hpp
+³   ³               hash_map.hpp
+³   ³               help.hpp
+³   ³               inline.hpp
+³   ³               itoa.hpp
+³   ³               key_transformers.hpp
+³   ³               memory_pool.hpp
+³   ³               murmur.hpp
+³   ³               parse.hpp
+³   ³               primes_64.hpp
+³   ³               progress_bar.hpp
+³   ³               string_literal.hpp
+³   ³               tuple.hpp
+³   ³               type_traits.hpp
+³   ³               utility.hpp
+³   ³               validate.hpp
+³   ³               variant.hpp
+³   ³               
+³   ÃÄÄÄglfw
+³   ³   ÃÄÄÄinclude
+³   ³   ³       glfw3.h
+³   ³   ³       glfw3native.h
+³   ³   ³       
+³   ³   ÀÄÄÄlib-vc2022
+³   ³           glfw3.dll
+³   ³           glfw3.lib
+³   ³           glfw3dll.lib
+³   ³           glfw3_mt.lib
+³   ³           
+³   ÃÄÄÄglm
+³   ³   ³   CMakeLists.txt
+³   ³   ³   common.hpp
+³   ³   ³   exponential.hpp
+³   ³   ³   ext.hpp
+³   ³   ³   fwd.hpp
+³   ³   ³   geometric.hpp
+³   ³   ³   glm.cppm
+³   ³   ³   glm.hpp
+³   ³   ³   integer.hpp
+³   ³   ³   mat2x2.hpp
+³   ³   ³   mat2x3.hpp
+³   ³   ³   mat2x4.hpp
+³   ³   ³   mat3x2.hpp
+³   ³   ³   mat3x3.hpp
+³   ³   ³   mat3x4.hpp
+³   ³   ³   mat4x2.hpp
+³   ³   ³   mat4x3.hpp
+³   ³   ³   mat4x4.hpp
+³   ³   ³   matrix.hpp
+³   ³   ³   packing.hpp
+³   ³   ³   trigonometric.hpp
+³   ³   ³   vec2.hpp
+³   ³   ³   vec3.hpp
+³   ³   ³   vec4.hpp
+³   ³   ³   vector_relational.hpp
+³   ³   ³   
+³   ³   ÃÄÄÄdetail
+³   ³   ³       compute_common.hpp
+³   ³   ³       compute_vector_decl.hpp
+³   ³   ³       compute_vector_relational.hpp
+³   ³   ³       func_common.inl
+³   ³   ³       func_common_simd.inl
+³   ³   ³       func_exponential.inl
+³   ³   ³       func_exponential_simd.inl
+³   ³   ³       func_geometric.inl
+³   ³   ³       func_geometric_simd.inl
+³   ³   ³       func_integer.inl
+³   ³   ³       func_integer_simd.inl
+³   ³   ³       func_matrix.inl
+³   ³   ³       func_matrix_simd.inl
+³   ³   ³       func_packing.inl
+³   ³   ³       func_packing_simd.inl
+³   ³   ³       func_trigonometric.inl
+³   ³   ³       func_trigonometric_simd.inl
+³   ³   ³       func_vector_relational.inl
+³   ³   ³       func_vector_relational_simd.inl
+³   ³   ³       glm.cpp
+³   ³   ³       qualifier.hpp
+³   ³   ³       setup.hpp
+³   ³   ³       type_float.hpp
+³   ³   ³       type_half.hpp
+³   ³   ³       type_half.inl
+³   ³   ³       type_mat2x2.hpp
+³   ³   ³       type_mat2x2.inl
+³   ³   ³       type_mat2x3.hpp
+³   ³   ³       type_mat2x3.inl
+³   ³   ³       type_mat2x4.hpp
+³   ³   ³       type_mat2x4.inl
+³   ³   ³       type_mat3x2.hpp
+³   ³   ³       type_mat3x2.inl
+³   ³   ³       type_mat3x3.hpp
+³   ³   ³       type_mat3x3.inl
+³   ³   ³       type_mat3x4.hpp
+³   ³   ³       type_mat3x4.inl
+³   ³   ³       type_mat4x2.hpp
+³   ³   ³       type_mat4x2.inl
+³   ³   ³       type_mat4x3.hpp
+³   ³   ³       type_mat4x3.inl
+³   ³   ³       type_mat4x4.hpp
+³   ³   ³       type_mat4x4.inl
+³   ³   ³       type_mat4x4_simd.inl
+³   ³   ³       type_quat.hpp
+³   ³   ³       type_quat.inl
+³   ³   ³       type_quat_simd.inl
+³   ³   ³       type_vec1.hpp
+³   ³   ³       type_vec1.inl
+³   ³   ³       type_vec2.hpp
+³   ³   ³       type_vec2.inl
+³   ³   ³       type_vec3.hpp
+³   ³   ³       type_vec3.inl
+³   ³   ³       type_vec4.hpp
+³   ³   ³       type_vec4.inl
+³   ³   ³       type_vec_simd.inl
+³   ³   ³       _features.hpp
+³   ³   ³       _fixes.hpp
+³   ³   ³       _noise.hpp
+³   ³   ³       _swizzle.hpp
+³   ³   ³       _swizzle_func.hpp
+³   ³   ³       _vectorize.hpp
+³   ³   ³       
+³   ³   ÃÄÄÄext
+³   ³   ³       matrix_clip_space.hpp
+³   ³   ³       matrix_clip_space.inl
+³   ³   ³       matrix_common.hpp
+³   ³   ³       matrix_common.inl
+³   ³   ³       matrix_double2x2.hpp
+³   ³   ³       matrix_double2x2_precision.hpp
+³   ³   ³       matrix_double2x3.hpp
+³   ³   ³       matrix_double2x3_precision.hpp
+³   ³   ³       matrix_double2x4.hpp
+³   ³   ³       matrix_double2x4_precision.hpp
+³   ³   ³       matrix_double3x2.hpp
+³   ³   ³       matrix_double3x2_precision.hpp
+³   ³   ³       matrix_double3x3.hpp
+³   ³   ³       matrix_double3x3_precision.hpp
+³   ³   ³       matrix_double3x4.hpp
+³   ³   ³       matrix_double3x4_precision.hpp
+³   ³   ³       matrix_double4x2.hpp
+³   ³   ³       matrix_double4x2_precision.hpp
+³   ³   ³       matrix_double4x3.hpp
+³   ³   ³       matrix_double4x3_precision.hpp
+³   ³   ³       matrix_double4x4.hpp
+³   ³   ³       matrix_double4x4_precision.hpp
+³   ³   ³       matrix_float2x2.hpp
+³   ³   ³       matrix_float2x2_precision.hpp
+³   ³   ³       matrix_float2x3.hpp
+³   ³   ³       matrix_float2x3_precision.hpp
+³   ³   ³       matrix_float2x4.hpp
+³   ³   ³       matrix_float2x4_precision.hpp
+³   ³   ³       matrix_float3x2.hpp
+³   ³   ³       matrix_float3x2_precision.hpp
+³   ³   ³       matrix_float3x3.hpp
+³   ³   ³       matrix_float3x3_precision.hpp
+³   ³   ³       matrix_float3x4.hpp
+³   ³   ³       matrix_float3x4_precision.hpp
+³   ³   ³       matrix_float4x2.hpp
+³   ³   ³       matrix_float4x2_precision.hpp
+³   ³   ³       matrix_float4x3.hpp
+³   ³   ³       matrix_float4x3_precision.hpp
+³   ³   ³       matrix_float4x4.hpp
+³   ³   ³       matrix_float4x4_precision.hpp
+³   ³   ³       matrix_int2x2.hpp
+³   ³   ³       matrix_int2x2_sized.hpp
+³   ³   ³       matrix_int2x3.hpp
+³   ³   ³       matrix_int2x3_sized.hpp
+³   ³   ³       matrix_int2x4.hpp
+³   ³   ³       matrix_int2x4_sized.hpp
+³   ³   ³       matrix_int3x2.hpp
+³   ³   ³       matrix_int3x2_sized.hpp
+³   ³   ³       matrix_int3x3.hpp
+³   ³   ³       matrix_int3x3_sized.hpp
+³   ³   ³       matrix_int3x4.hpp
+³   ³   ³       matrix_int3x4_sized.hpp
+³   ³   ³       matrix_int4x2.hpp
+³   ³   ³       matrix_int4x2_sized.hpp
+³   ³   ³       matrix_int4x3.hpp
+³   ³   ³       matrix_int4x3_sized.hpp
+³   ³   ³       matrix_int4x4.hpp
+³   ³   ³       matrix_int4x4_sized.hpp
+³   ³   ³       matrix_integer.hpp
+³   ³   ³       matrix_integer.inl
+³   ³   ³       matrix_projection.hpp
+³   ³   ³       matrix_projection.inl
+³   ³   ³       matrix_relational.hpp
+³   ³   ³       matrix_relational.inl
+³   ³   ³       matrix_transform.hpp
+³   ³   ³       matrix_transform.inl
+³   ³   ³       matrix_uint2x2.hpp
+³   ³   ³       matrix_uint2x2_sized.hpp
+³   ³   ³       matrix_uint2x3.hpp
+³   ³   ³       matrix_uint2x3_sized.hpp
+³   ³   ³       matrix_uint2x4.hpp
+³   ³   ³       matrix_uint2x4_sized.hpp
+³   ³   ³       matrix_uint3x2.hpp
+³   ³   ³       matrix_uint3x2_sized.hpp
+³   ³   ³       matrix_uint3x3.hpp
+³   ³   ³       matrix_uint3x3_sized.hpp
+³   ³   ³       matrix_uint3x4.hpp
+³   ³   ³       matrix_uint3x4_sized.hpp
+³   ³   ³       matrix_uint4x2.hpp
+³   ³   ³       matrix_uint4x2_sized.hpp
+³   ³   ³       matrix_uint4x3.hpp
+³   ³   ³       matrix_uint4x3_sized.hpp
+³   ³   ³       matrix_uint4x4.hpp
+³   ³   ³       matrix_uint4x4_sized.hpp
+³   ³   ³       quaternion_common.hpp
+³   ³   ³       quaternion_common.inl
+³   ³   ³       quaternion_common_simd.inl
+³   ³   ³       quaternion_double.hpp
+³   ³   ³       quaternion_double_precision.hpp
+³   ³   ³       quaternion_exponential.hpp
+³   ³   ³       quaternion_exponential.inl
+³   ³   ³       quaternion_float.hpp
+³   ³   ³       quaternion_float_precision.hpp
+³   ³   ³       quaternion_geometric.hpp
+³   ³   ³       quaternion_geometric.inl
+³   ³   ³       quaternion_relational.hpp
+³   ³   ³       quaternion_relational.inl
+³   ³   ³       quaternion_transform.hpp
+³   ³   ³       quaternion_transform.inl
+³   ³   ³       quaternion_trigonometric.hpp
+³   ³   ³       quaternion_trigonometric.inl
+³   ³   ³       scalar_common.hpp
+³   ³   ³       scalar_common.inl
+³   ³   ³       scalar_constants.hpp
+³   ³   ³       scalar_constants.inl
+³   ³   ³       scalar_integer.hpp
+³   ³   ³       scalar_integer.inl
+³   ³   ³       scalar_int_sized.hpp
+³   ³   ³       scalar_packing.hpp
+³   ³   ³       scalar_packing.inl
+³   ³   ³       scalar_reciprocal.hpp
+³   ³   ³       scalar_reciprocal.inl
+³   ³   ³       scalar_relational.hpp
+³   ³   ³       scalar_relational.inl
+³   ³   ³       scalar_uint_sized.hpp
+³   ³   ³       scalar_ulp.hpp
+³   ³   ³       scalar_ulp.inl
+³   ³   ³       vector_bool1.hpp
+³   ³   ³       vector_bool1_precision.hpp
+³   ³   ³       vector_bool2.hpp
+³   ³   ³       vector_bool2_precision.hpp
+³   ³   ³       vector_bool3.hpp
+³   ³   ³       vector_bool3_precision.hpp
+³   ³   ³       vector_bool4.hpp
+³   ³   ³       vector_bool4_precision.hpp
+³   ³   ³       vector_common.hpp
+³   ³   ³       vector_common.inl
+³   ³   ³       vector_double1.hpp
+³   ³   ³       vector_double1_precision.hpp
+³   ³   ³       vector_double2.hpp
+³   ³   ³       vector_double2_precision.hpp
+³   ³   ³       vector_double3.hpp
+³   ³   ³       vector_double3_precision.hpp
+³   ³   ³       vector_double4.hpp
+³   ³   ³       vector_double4_precision.hpp
+³   ³   ³       vector_float1.hpp
+³   ³   ³       vector_float1_precision.hpp
+³   ³   ³       vector_float2.hpp
+³   ³   ³       vector_float2_precision.hpp
+³   ³   ³       vector_float3.hpp
+³   ³   ³       vector_float3_precision.hpp
+³   ³   ³       vector_float4.hpp
+³   ³   ³       vector_float4_precision.hpp
+³   ³   ³       vector_int1.hpp
+³   ³   ³       vector_int1_sized.hpp
+³   ³   ³       vector_int2.hpp
+³   ³   ³       vector_int2_sized.hpp
+³   ³   ³       vector_int3.hpp
+³   ³   ³       vector_int3_sized.hpp
+³   ³   ³       vector_int4.hpp
+³   ³   ³       vector_int4_sized.hpp
+³   ³   ³       vector_integer.hpp
+³   ³   ³       vector_integer.inl
+³   ³   ³       vector_packing.hpp
+³   ³   ³       vector_packing.inl
+³   ³   ³       vector_reciprocal.hpp
+³   ³   ³       vector_reciprocal.inl
+³   ³   ³       vector_relational.hpp
+³   ³   ³       vector_relational.inl
+³   ³   ³       vector_uint1.hpp
+³   ³   ³       vector_uint1_sized.hpp
+³   ³   ³       vector_uint2.hpp
+³   ³   ³       vector_uint2_sized.hpp
+³   ³   ³       vector_uint3.hpp
+³   ³   ³       vector_uint3_sized.hpp
+³   ³   ³       vector_uint4.hpp
+³   ³   ³       vector_uint4_sized.hpp
+³   ³   ³       vector_ulp.hpp
+³   ³   ³       vector_ulp.inl
+³   ³   ³       _matrix_vectorize.hpp
+³   ³   ³       
+³   ³   ÃÄÄÄgtc
+³   ³   ³       bitfield.hpp
+³   ³   ³       bitfield.inl
+³   ³   ³       color_space.hpp
+³   ³   ³       color_space.inl
+³   ³   ³       constants.hpp
+³   ³   ³       constants.inl
+³   ³   ³       epsilon.hpp
+³   ³   ³       epsilon.inl
+³   ³   ³       integer.hpp
+³   ³   ³       integer.inl
+³   ³   ³       matrix_access.hpp
+³   ³   ³       matrix_access.inl
+³   ³   ³       matrix_integer.hpp
+³   ³   ³       matrix_inverse.hpp
+³   ³   ³       matrix_inverse.inl
+³   ³   ³       matrix_transform.hpp
+³   ³   ³       matrix_transform.inl
+³   ³   ³       noise.hpp
+³   ³   ³       noise.inl
+³   ³   ³       packing.hpp
+³   ³   ³       packing.inl
+³   ³   ³       quaternion.hpp
+³   ³   ³       quaternion.inl
+³   ³   ³       quaternion_simd.inl
+³   ³   ³       random.hpp
+³   ³   ³       random.inl
+³   ³   ³       reciprocal.hpp
+³   ³   ³       round.hpp
+³   ³   ³       round.inl
+³   ³   ³       type_aligned.hpp
+³   ³   ³       type_precision.hpp
+³   ³   ³       type_precision.inl
+³   ³   ³       type_ptr.hpp
+³   ³   ³       type_ptr.inl
+³   ³   ³       ulp.hpp
+³   ³   ³       ulp.inl
+³   ³   ³       vec1.hpp
+³   ³   ³       
+³   ³   ÃÄÄÄgtx
+³   ³   ³       associated_min_max.hpp
+³   ³   ³       associated_min_max.inl
+³   ³   ³       bit.hpp
+³   ³   ³       bit.inl
+³   ³   ³       closest_point.hpp
+³   ³   ³       closest_point.inl
+³   ³   ³       color_encoding.hpp
+³   ³   ³       color_encoding.inl
+³   ³   ³       color_space.hpp
+³   ³   ³       color_space.inl
+³   ³   ³       color_space_YCoCg.hpp
+³   ³   ³       color_space_YCoCg.inl
+³   ³   ³       common.hpp
+³   ³   ³       common.inl
+³   ³   ³       compatibility.hpp
+³   ³   ³       compatibility.inl
+³   ³   ³       component_wise.hpp
+³   ³   ³       component_wise.inl
+³   ³   ³       dual_quaternion.hpp
+³   ³   ³       dual_quaternion.inl
+³   ³   ³       easing.hpp
+³   ³   ³       easing.inl
+³   ³   ³       euler_angles.hpp
+³   ³   ³       euler_angles.inl
+³   ³   ³       extend.hpp
+³   ³   ³       extend.inl
+³   ³   ³       extended_min_max.hpp
+³   ³   ³       extended_min_max.inl
+³   ³   ³       exterior_product.hpp
+³   ³   ³       exterior_product.inl
+³   ³   ³       fast_exponential.hpp
+³   ³   ³       fast_exponential.inl
+³   ³   ³       fast_square_root.hpp
+³   ³   ³       fast_square_root.inl
+³   ³   ³       fast_trigonometry.hpp
+³   ³   ³       fast_trigonometry.inl
+³   ³   ³       float_normalize.inl
+³   ³   ³       functions.hpp
+³   ³   ³       functions.inl
+³   ³   ³       gradient_paint.hpp
+³   ³   ³       gradient_paint.inl
+³   ³   ³       handed_coordinate_space.hpp
+³   ³   ³       handed_coordinate_space.inl
+³   ³   ³       hash.hpp
+³   ³   ³       hash.inl
+³   ³   ³       integer.hpp
+³   ³   ³       integer.inl
+³   ³   ³       intersect.hpp
+³   ³   ³       intersect.inl
+³   ³   ³       io.hpp
+³   ³   ³       io.inl
+³   ³   ³       log_base.hpp
+³   ³   ³       log_base.inl
+³   ³   ³       matrix_cross_product.hpp
+³   ³   ³       matrix_cross_product.inl
+³   ³   ³       matrix_decompose.hpp
+³   ³   ³       matrix_decompose.inl
+³   ³   ³       matrix_factorisation.hpp
+³   ³   ³       matrix_factorisation.inl
+³   ³   ³       matrix_interpolation.hpp
+³   ³   ³       matrix_interpolation.inl
+³   ³   ³       matrix_major_storage.hpp
+³   ³   ³       matrix_major_storage.inl
+³   ³   ³       matrix_operation.hpp
+³   ³   ³       matrix_operation.inl
+³   ³   ³       matrix_query.hpp
+³   ³   ³       matrix_query.inl
+³   ³   ³       matrix_transform_2d.hpp
+³   ³   ³       matrix_transform_2d.inl
+³   ³   ³       mixed_product.hpp
+³   ³   ³       mixed_product.inl
+³   ³   ³       norm.hpp
+³   ³   ³       norm.inl
+³   ³   ³       normal.hpp
+³   ³   ³       normal.inl
+³   ³   ³       normalize_dot.hpp
+³   ³   ³       normalize_dot.inl
+³   ³   ³       number_precision.hpp
+³   ³   ³       optimum_pow.hpp
+³   ³   ³       optimum_pow.inl
+³   ³   ³       orthonormalize.hpp
+³   ³   ³       orthonormalize.inl
+³   ³   ³       pca.hpp
+³   ³   ³       pca.inl
+³   ³   ³       perpendicular.hpp
+³   ³   ³       perpendicular.inl
+³   ³   ³       polar_coordinates.hpp
+³   ³   ³       polar_coordinates.inl
+³   ³   ³       projection.hpp
+³   ³   ³       projection.inl
+³   ³   ³       quaternion.hpp
+³   ³   ³       quaternion.inl
+³   ³   ³       range.hpp
+³   ³   ³       raw_data.hpp
+³   ³   ³       raw_data.inl
+³   ³   ³       rotate_normalized_axis.hpp
+³   ³   ³       rotate_normalized_axis.inl
+³   ³   ³       rotate_vector.hpp
+³   ³   ³       rotate_vector.inl
+³   ³   ³       scalar_multiplication.hpp
+³   ³   ³       scalar_relational.hpp
+³   ³   ³       scalar_relational.inl
+³   ³   ³       spline.hpp
+³   ³   ³       spline.inl
+³   ³   ³       std_based_type.hpp
+³   ³   ³       std_based_type.inl
+³   ³   ³       string_cast.hpp
+³   ³   ³       string_cast.inl
+³   ³   ³       structured_bindings.hpp
+³   ³   ³       structured_bindings.inl
+³   ³   ³       texture.hpp
+³   ³   ³       texture.inl
+³   ³   ³       transform.hpp
+³   ³   ³       transform.inl
+³   ³   ³       transform2.hpp
+³   ³   ³       transform2.inl
+³   ³   ³       type_aligned.hpp
+³   ³   ³       type_aligned.inl
+³   ³   ³       type_trait.hpp
+³   ³   ³       type_trait.inl
+³   ³   ³       vector_angle.hpp
+³   ³   ³       vector_angle.inl
+³   ³   ³       vector_query.hpp
+³   ³   ³       vector_query.inl
+³   ³   ³       vec_swizzle.hpp
+³   ³   ³       wrap.hpp
+³   ³   ³       wrap.inl
+³   ³   ³       
+³   ³   ÀÄÄÄsimd
+³   ³           common.h
+³   ³           exponential.h
+³   ³           geometric.h
+³   ³           integer.h
+³   ³           matrix.h
+³   ³           neon.h
+³   ³           packing.h
+³   ³           platform.h
+³   ³           trigonometric.h
+³   ³           vector_relational.h
+³   ³           
+³   ÃÄÄÄimgui
+³   ³       imconfig.h
+³   ³       imgui.cpp
+³   ³       imgui.h
+³   ³       imgui_demo.cpp
+³   ³       imgui_draw.cpp
+³   ³       imgui_impl_glfw.cpp
+³   ³       imgui_impl_glfw.h
+³   ³       imgui_impl_opengl3.cpp
+³   ³       imgui_impl_opengl3.h
+³   ³       imgui_impl_opengl3_loader.h
+³   ³       imgui_internal.h
+³   ³       imgui_tables.cpp
+³   ³       imgui_widgets.cpp
+³   ³       imstb_rectpack.h
+³   ³       imstb_textedit.h
+³   ³       imstb_truetype.h
+³   ³       
+³   ÃÄÄÄimguizmo
+³   ³       GraphEditor.cpp
+³   ³       GraphEditor.h
+³   ³       ImCurveEdit.cpp
+³   ³       ImCurveEdit.h
+³   ³       ImGradient.cpp
+³   ³       ImGradient.h
+³   ³       ImGuizmo.cpp
+³   ³       ImGuizmo.h
+³   ³       ImSequencer.cpp
+³   ³       ImSequencer.h
+³   ³       ImZoomSlider.h
+³   ³       
+³   ÃÄÄÄstb_image
+³   ³       stb_image.h
+³   ³       
+³   ÃÄÄÄtinyfiledialogs
+³   ³       tinyfiledialogs.c
+³   ³       tinyfiledialogs.h
+³   ³       
+³   ÃÄÄÄtinyobjloader
+³   ³       tiny_obj_loader.h
+³   ³       
+³   ÀÄÄÄufbx
+³           ufbx.c
+³           ufbx.h
+³           
+ÃÄÄÄresources
+³   ÃÄÄÄicons
+³   ³       my_icon.png
+³   ³       
+³   ÃÄÄÄmodels
+³   ³       goodMic1.glb
+³   ³       
+³   ÀÄÄÄshaders
+³           default_frag.glsl
+³           default_vert.glsl
+³           grid_fragment.glsl
+³           grid_vertex.glsl
+³           lit_fragment.glsl
+³           lit_vertex.glsl
+³           outline_frag.glsl
+³           outline_vert.glsl
+³           picking_frag.glsl
+³           picking_vert.glsl
+³           
+ÃÄÄÄscripts
+³       Setup-Linux.sh
+³       Setup-Windows.bat
+³       
+ÀÄÄÄvendor
+    ÀÄÄÄbinaries
+        ÀÄÄÄpremake
+            ³   LICENSE.txt
+            ³   
+            ÃÄÄÄlinux
+            ³       premake5
+            ³       
+            ÃÄÄÄmacOS
+            ³       premake5
+            ³       
+            ÀÄÄÄwindows
+                    premake5.exe
+                    

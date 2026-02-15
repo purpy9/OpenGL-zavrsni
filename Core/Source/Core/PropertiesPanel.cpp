@@ -8,6 +8,7 @@
 #include "Core/FileDialog.h"
 #include "Core/AssetManager.h"
 #include "imgui.h"
+#include "Core/LightModule.h"
 #include <glm.hpp>
 #include <gtc/quaternion.hpp>
 #include <gtc/type_ptr.hpp>
@@ -49,6 +50,14 @@ void PropertiesPanel::initializeModuleOptions() {
         },
         [](Entity* entity) { return entity->HasModule<RenderModule>(); },
         [](Entity* entity) { entity->RemoveModule<RenderModule>(); },
+        true
+        });
+
+    m_availableModules.push_back({
+        "Light Module",
+        [](Entity* entity) { entity->AddModule<LightModule>(); },
+        [](Entity* entity) -> bool { return entity->HasModule<LightModule>(); },
+        [](Entity* entity) { entity->RemoveModule<LightModule>(); },
         true
         });
 }
@@ -160,6 +169,21 @@ void PropertiesPanel::Draw() {
                     if (shouldRemove) {
                         entity->RemoveModule<RenderModule>();
                     }
+                }
+
+                if (auto* lightModule = entity->GetModule<LightModule>()) {
+                    drawModuleHeader(entity, "Light Module", true, [&]() {
+                        entity->RemoveModule<LightModule>();
+                        });
+
+                    ImGui::Checkbox("Enabled", &lightModule->enabled);
+
+                    float color[3] = { lightModule->color.r, lightModule->color.g, lightModule->color.b };
+                    if (ImGui::ColorEdit3("Color", color)) {
+                        lightModule->color = glm::vec3(color[0], color[1], color[2]);
+                    }
+
+                    ImGui::DragFloat("Intensity", &lightModule->intensity, 0.1f, 0.0f, 10.0f);
                 }
 
                 ImGui::Separator();

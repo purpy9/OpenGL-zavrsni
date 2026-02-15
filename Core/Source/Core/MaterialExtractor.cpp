@@ -2,6 +2,9 @@
 #include <iostream>
 
 void MaterialExtractor::ExtractAndSaveMaterials(const ModelAsset& modelAsset, const std::string& modelPath) {
+    // NOTE: You need to add a 'materials' member to ModelAsset class
+    // For now, this assumes ModelAsset has: std::vector<MaterialInfo> materials;
+
     if (modelAsset.materials.empty()) {
         std::cout << "No materials to extract from: " << modelPath << std::endl;
         return;
@@ -11,12 +14,12 @@ void MaterialExtractor::ExtractAndSaveMaterials(const ModelAsset& modelAsset, co
     fs::create_directories(materialsDir);
 
     for (size_t i = 0; i < modelAsset.materials.size(); ++i) {
-        const auto& matInfo = modelAsset.materials[i];
+        const ModelAsset::MaterialInfo& matInfo = modelAsset.materials[i];
 
         // Convert to MaterialData
         MaterialData matData = ConvertToMaterialData(matInfo);
 
-        // Resolve texture paths
+        // Resolve texture paths - FIXED: Pass both modelPath and texture path
         if (!matInfo.albedoTexture.empty()) {
             std::string resolvedPath = ResolveTexturePath(modelPath, matInfo.albedoTexture);
             matData.albedoTexture = EnsureTextureInAssets(resolvedPath);
@@ -54,7 +57,7 @@ void MaterialExtractor::ExtractAndSaveMaterials(const ModelAsset& modelAsset, co
         }
 
         // Generate material file path
-        std::string materialPath = GenerateMaterialPath(modelPath, matData.name, i);
+        std::string materialPath = GenerateMaterialPath(modelPath, matData.name, static_cast<int>(i));
 
         // Save material
         if (MaterialLoader::saveMaterial(materialPath, matData)) {

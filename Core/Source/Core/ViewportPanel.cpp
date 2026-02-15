@@ -90,7 +90,7 @@ void ViewportPanel::Draw() {
             glm::mat4 viewM = m_camera.GetViewMatrix();
 
             // Render entities
-            m_renderProcess.Draw(m_stage, viewM, projM);
+            m_renderProcess.Draw(m_stage, viewM, projM, m_camera.GetPosition());
 
             // Render grid
             if (m_showGrid) {

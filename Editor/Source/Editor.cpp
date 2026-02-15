@@ -32,6 +32,7 @@ namespace fs = std::filesystem;
 #include "Core/GridRenderer.h"
 #include "Core/Stage.h"
 #include "Core/RenderModule.h"
+#include "Core/LightModule.h"
 #include "Core/Material.h"
 #include "Core/TransformProcess.h"
 #include "Core/RenderProcess.h"
@@ -85,6 +86,7 @@ std::unordered_map<std::string, std::shared_ptr<Model>> modelCache;
 Stage stage;
 
 static void setMangoDarkTheme();
+static void initializeDefaultScene(Stage& stage);
 
 static void onModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
     std::cout << "EVENT: Model data received for: " << event.asset->path << std::endl;
@@ -269,7 +271,7 @@ static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) 
 
 static void setWindowIcon(const std::string& filename) {
     GLFWimage images[1];
-    int channels;
+    int channels = 0;
 
     images[0].pixels = stbi_load(filename.c_str(), &images[0].width, &images[0].height, &channels, 4);
 
@@ -556,6 +558,22 @@ static float deltaTimeCalculation(float& lastFrame) {
     return deltaTime;
 }
 
+static void initializeDefaultScene(Stage& stage) {
+    Entity* defaultLight = stage.CreateEntity("Default Light");
+
+    auto& lightModule = defaultLight->AddModule<LightModule>();
+    lightModule.type = LightType::Point;
+    lightModule.color = glm::vec3(1.0f, 1.0f, 1.0f);
+    lightModule.intensity = 1.0f;
+    lightModule.constant = 1.0f;
+    lightModule.linear = 0.09f;
+    lightModule.quadratic = 0.032f;
+    lightModule.enabled = true;
+
+    auto* lightTransform = defaultLight->GetModule<TransformModule>();
+    lightTransform->Position = glm::vec3(0.0f, 0.0f, 0.0f);
+}
+
 int main() {
     initializeAssetSystem();
 
@@ -578,8 +596,8 @@ int main() {
     // Core systems
     TransformProcess transformProcess;
     RenderProcess renderProcess;
-    auto mainShader = std::make_shared<Shader>("resources/shaders/default_vert.glsl",
-                                               "resources/shaders/default_frag.glsl");
+    auto mainShader = std::make_shared<Shader>("resources/shaders/lit_vert.glsl",
+                                               "resources/shaders/lit_frag.glsl");
     auto outlineShader = std::make_shared<Shader>("resources/shaders/outline_vert.glsl",
                                                   "resources/shaders/outline_frag.glsl");
     auto pickingShader = std::make_shared<Shader>("resources/shaders/picking_vert.glsl",
@@ -624,6 +642,8 @@ int main() {
                         currentTool, showGrid, gridThickness));
                 panelManager.RegisterPanel("assetBrowser",
                     std::make_unique<AssetBrowserPanel>(assetManager, eventBus));
+
+                initializeDefaultScene(stage);
             }
         }
         else {
