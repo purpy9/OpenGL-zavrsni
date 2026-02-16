@@ -40,6 +40,7 @@ class Model {
 public:
 	Model(std::shared_ptr<ModelAsset> asset);
 	void Draw(const Shader& shader) const;
+	const std::string& GetPath() const { return m_path; }
 
 private:
 	std::vector<Mesh> meshes;

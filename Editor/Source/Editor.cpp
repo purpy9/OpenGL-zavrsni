@@ -49,12 +49,14 @@ namespace fs = std::filesystem;
 #include "Core/ViewportPanel.h"
 #include "Core/AssetBrowserPanel.h"
 #include "Core/MaterialLoader.h"
+#include "Core/ClipboardManager.h"
 
 //global variables
 static GLFWwindow* window = nullptr;
 static EventBus eventBus;
 static AssetManager assetManager(eventBus);
 static PanelManager panelManager;
+static ClipboardManager clipboardManager;
 
 static bool assetsPreloaded = false;
 static bool isLoadingAssets = false;
@@ -66,7 +68,7 @@ struct AssetLoadingState {
     std::vector<std::string> assetsToLoad;
     size_t currentIndex = 0;
     bool isComplete = false;
-    int assetsPerFrame = 1; // Load 1 asset per frame for smooth UI
+    int assetsPerFrame = 1;
 };
 static AssetLoadingState loadingState;
 
@@ -91,20 +93,16 @@ static void initializeDefaultScene(Stage& stage);
 static void onModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
     std::cout << "EVENT: Model data received for: " << event.asset->path << std::endl;
 
-    // Check if a model for this path is already cached
     if (modelCache.find(event.asset->path) == modelCache.end()) {
-        // Create the GPU-backed Model from the loaded asset data
         auto renderableModel = std::make_shared<Model>(event.asset);
         modelCache[event.asset->path] = renderableModel;
     }
 
-    // Assign the new model to the entity that requested it
     if (entityPendingModelLoad != INVALID_ENTITY_ID) {
         Entity* entity = stage.GetEntity(entityPendingModelLoad);
         if (entity && entity->HasModule<RenderModule>()) {
             entity->GetModule<RenderModule>()->model = modelCache[event.asset->path];
 
-            // Extract filename without extension and set as entity name
             std::string path = event.asset->path;
             size_t lastSlash = path.find_last_of("/\\");
             size_t lastDot = path.find_last_of('.');
@@ -127,7 +125,6 @@ static void onModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
     }
 }
 
-// Replace countAssetsRecursive with this version that collects paths
 static void collectAssetsRecursive(const std::string& directory, std::vector<std::string>& outPaths) {
     try {
         for (const auto& entry : fs::recursive_directory_iterator(directory)) {
@@ -151,14 +148,12 @@ static void collectAssetsRecursive(const std::string& directory, std::vector<std
     }
 }
 
-// Replace preloadAssetsRecursive with this incremental version
 static bool loadAssetsIncremental() {
     if (loadingState.currentIndex >= loadingState.assetsToLoad.size()) {
         loadingState.isComplete = true;
-        return true; // Done
+        return true;
     }
 
-    // Load a few assets per frame
     int assetsLoadedThisFrame = 0;
     while (loadingState.currentIndex < loadingState.assetsToLoad.size() &&
         assetsLoadedThisFrame < loadingState.assetsPerFrame) {
@@ -176,7 +171,7 @@ static bool loadAssetsIncremental() {
         assetsLoaded = loadingState.currentIndex;
     }
 
-    return false; // Not done yet
+    return false;
 }
 
 static void drawLoadingScreen() {
@@ -467,7 +462,9 @@ static void setMangoDarkTheme() {
     colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.20f, 0.20f, 0.20f, 0.35f);
 }
 
-static void createMainMenuBar(Stage& stage) {
+static void createMainMenuBar(Stage& stage, 
+                             std::unordered_map<std::string, std::shared_ptr<Model>>& modelCache,
+                             std::shared_ptr<Shader> mainShader) {
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
             if (ImGui::MenuItem("New")) {}
@@ -478,6 +475,22 @@ static void createMainMenuBar(Stage& stage) {
         if (ImGui::BeginMenu("Edit")) {
             if (ImGui::MenuItem("Undo", "Ctrl+Z")) {}
             if (ImGui::MenuItem("Redo", "Ctrl+Y")) {}
+            ImGui::Separator();
+            
+            bool hasSelection = !selectedEntities.empty();
+            if (ImGui::MenuItem("Copy", "Ctrl+C", false, hasSelection)) {
+                clipboardManager.Copy(stage, selectedEntities);
+            }
+            if (ImGui::MenuItem("Cut", "Ctrl+X", false, hasSelection)) {
+                clipboardManager.Cut(stage, selectedEntities);
+            }
+            if (ImGui::MenuItem("Paste", "Ctrl+V", false, clipboardManager.HasData())) {
+                auto newEntities = clipboardManager.Paste(stage, modelCache, mainShader);
+                if (!newEntities.empty()) {
+                    selectedEntities = newEntities;
+                }
+            }
+            
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Entity")) {
@@ -524,7 +537,6 @@ static void renderImGuiFrame() {
 }
 
 static void processToolShortcuts() {
-    // Don't process tool shortcuts if typing or if camera is being used (RMB held)
     if (!ImGui::GetIO().WantTextInput && !camera.IsDragging() && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
         if (ImGui::IsKeyPressed(ImGuiKey_A)) {
             currentTool = Tool::Move;
@@ -534,6 +546,32 @@ static void processToolShortcuts() {
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_D)) {
             currentTool = Tool::Scale;
+        }
+    }
+}
+
+static void processClipboardShortcuts(std::unordered_map<std::string, std::shared_ptr<Model>>& modelCache,
+                                     std::shared_ptr<Shader> mainShader) {
+    if (ImGui::GetIO().WantTextInput) return;
+    
+    bool ctrlPressed = ImGui::GetIO().KeyCtrl;
+    
+    if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_C)) {
+        if (!selectedEntities.empty()) {
+            clipboardManager.Copy(stage, selectedEntities);
+        }
+    }
+    else if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_X)) {
+        if (!selectedEntities.empty()) {
+            clipboardManager.Cut(stage, selectedEntities);
+        }
+    }
+    else if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_V)) {
+        if (clipboardManager.HasData()) {
+            auto newEntities = clipboardManager.Paste(stage, modelCache, mainShader);
+            if (!newEntities.empty()) {
+                selectedEntities = newEntities;
+            }
         }
     }
 }
@@ -654,9 +692,10 @@ int main() {
             camera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
 
             processToolShortcuts();
+            processClipboardShortcuts(modelCache, mainShader);
 
             createDockspace();
-            createMainMenuBar(stage);
+            createMainMenuBar(stage, modelCache, mainShader);
             panelManager.DrawAllPanels();
         }
 

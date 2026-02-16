@@ -53,6 +53,7 @@ void PropertiesPanel::initializeModuleOptions() {
         true
         });
 
+    // Register LightModule
     m_availableModules.push_back({
         "Light Module",
         [](Entity* entity) { entity->AddModule<LightModule>(); },
@@ -171,6 +172,7 @@ void PropertiesPanel::Draw() {
                     }
                 }
 
+                // Light Module
                 if (auto* lightModule = entity->GetModule<LightModule>()) {
                     drawModuleHeader(entity, "Light Module", true, [&]() {
                         entity->RemoveModule<LightModule>();
