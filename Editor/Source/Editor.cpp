@@ -7,7 +7,6 @@
 #include <gtc/quaternion.hpp>
 #include <gtc/type_ptr.hpp>
 #include <gtx/matrix_decompose.hpp>
-
 #include <iostream>
 #include <memory>
 #include <string>
@@ -23,7 +22,6 @@ namespace fs = std::filesystem;
 #include "imgui_impl_opengl3.h"
 #include "ImGuizmo.h"
 #include "stb_image.h"
-
 #include "Core/Shader.h"
 #include "Core/Model.h"
 #include "Core/FileDialog.h"
@@ -40,8 +38,6 @@ namespace fs = std::filesystem;
 #include "Core/AssetManager.h"
 #include "Core/ModelLoader.h"
 #include "Core/ImageLoader.h"
-
-// Panel includes
 #include "Core/Panel.h"
 #include "Core/PanelManager.h"
 #include "Core/HierarchyPanel.h"
@@ -71,7 +67,6 @@ struct AssetLoadingState {
     int assetsPerFrame = 1;
 };
 static AssetLoadingState loadingState;
-
 
 static int screenWidth = 1280;
 static int screenHeight = 720;

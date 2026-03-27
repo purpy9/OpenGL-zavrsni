@@ -39,6 +39,15 @@ Camera::Camera(glm::vec3 position)
 
 	mRight = glm::normalize(glm::cross(mFront, mWorldUp));
 	mUp = glm::normalize(glm::cross(mRight, mFront));
+
+	// Derive yaw/pitch from the actual front vector so fly mode starts
+	// pointing the same direction as orbit mode.
+	// (The constructor's 45/30 values are position-from-pivot angles,
+	//  which are 180 degrees opposite to the front-vector angles that
+	//  processFlyRotation expects — this was causing the snap-to-up bug.)
+	float horizontalLength = std::sqrt(mFront.x * mFront.x + mFront.y * mFront.y);
+	mYaw = glm::degrees(std::atan2(mFront.y, mFront.x));
+	mPitch = glm::degrees(std::atan2(mFront.z, horizontalLength));
 }
 
 void Camera::updateCameraVectors() {
