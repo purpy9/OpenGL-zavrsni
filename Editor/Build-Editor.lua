@@ -41,8 +41,7 @@ project "Editor"
 	  "../external/stb_image",
 	  "../external/tinyfiledialogs",
 	  "../external/tinyobjloader",
-	  "../external/ufbx",
-	  "../external/glaze"
+	  "../external/ufbx"
    }
 
    libdirs

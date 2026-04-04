@@ -1,0 +1,387 @@
+#include "MangoEditor.h"
+
+#include <iostream>
+#include <algorithm>
+#include <filesystem>
+namespace fs = std::filesystem;
+
+// External UI
+#include "imgui.h"
+#include "imgui_internal.h"
+#include "ImGuizmo.h"
+
+// Core Engine Includes
+#include "Core/Shader.h"
+#include "Core/Model.h"
+#include "Core/Framebuffer.h"
+#include "Core/GridRenderer.h"
+#include "Core/RenderModule.h"
+#include "Core/LightModule.h"
+#include "Core/TransformProcess.h"
+#include "Core/RenderProcess.h"
+#include "Core/ModelLoader.h"
+#include "Core/ImageLoader.h"
+#include "Core/MaterialLoader.h"
+
+// Editor Panel Includes
+#include "Core/HierarchyPanel.h"
+#include "Core/PropertiesPanel.h"
+#include "Core/ViewportPanel.h"
+#include "Core/AssetBrowserPanel.h"
+
+// Static instance pointer for the EventBus callbacks
+static MangoEditor* s_Instance = nullptr;
+
+static void StaticOnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
+    if (s_Instance) {
+        s_Instance->OnModelLoaded(event);
+    }
+}
+
+MangoEditor::MangoEditor()
+    : Mango::Application("Mango Editor", 1280, 720),
+    m_Camera(glm::vec3(0.0f, 0.0f, 15.0f)),
+    m_AssetManager(m_EventBus)
+{
+    s_Instance = this;
+}
+
+MangoEditor::~MangoEditor() {
+    s_Instance = nullptr;
+}
+
+void MangoEditor::OnInit() {
+    // 1. Initialize Render Systems (Safe to do here because OpenGL context is ready)
+    m_TransformProcess = std::make_unique<TransformProcess>();
+    m_RenderProcess = std::make_unique<RenderProcess>();
+    m_GridRenderer = std::make_unique<GridRenderer>();
+    m_ViewportFBO = std::make_unique<Framebuffer>(m_Width, m_Height);
+
+    m_MainShader = std::make_shared<Shader>("resources/shaders/lit_vert.glsl", "resources/shaders/lit_frag.glsl");
+    m_OutlineShader = std::make_shared<Shader>("resources/shaders/outline_vert.glsl", "resources/shaders/outline_frag.glsl");
+    m_PickingShader = std::make_shared<Shader>("resources/shaders/picking_vert.glsl", "resources/shaders/picking_frag.glsl");
+
+    // 2. Initialize Asset System
+    std::cout << "--- Registering Asset Loaders ---" << std::endl;
+    m_AssetManager.registerLoader(std::make_unique<GltfLoader>());
+    m_AssetManager.registerLoader(std::make_unique<ObjLoader>());
+    m_AssetManager.registerLoader(std::make_unique<FbxLoader>());
+    m_AssetManager.registerLoader(std::make_unique<ImageLoader>());
+    m_AssetManager.registerLoader(std::make_unique<MaterialLoader>());
+
+    m_EventBus.Subscribe<AssetLoadedEvent<ModelAsset>>(nullptr, StaticOnModelLoaded);
+    std::cout << "--- Registration Complete ---" << std::endl;
+
+    // 3. Start Background Asset Collection
+    if (!m_AssetsPreloaded) {
+        m_IsLoadingAssets = true;
+        std::cout << "--- Collecting Assets ---" << std::endl;
+        CollectAssetsRecursive("assets");
+        m_TotalAssetsToLoad = m_LoadingState.assetsToLoad.size();
+        m_AssetsLoaded = 0;
+        std::cout << "--- Found " << m_TotalAssetsToLoad << " assets to load ---" << std::endl;
+    }
+}
+
+void MangoEditor::OnUpdate(float deltaTime) {
+    if (m_IsLoadingAssets) {
+        if (LoadAssetsIncremental()) {
+            std::cout << "--- Asset Preload Complete ---" << std::endl;
+            m_AssetsPreloaded = true;
+            m_IsLoadingAssets = false;
+
+            // Register Panels only after assets are loaded
+            m_PanelManager.RegisterPanel("hierarchy",
+                std::make_unique<HierarchyPanel>(m_Stage, m_SelectedEntities));
+            m_PanelManager.RegisterPanel("properties",
+                std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad));
+            m_PanelManager.RegisterPanel("viewport",
+                std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_GridRenderer, m_Camera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager, m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness));
+            m_PanelManager.RegisterPanel("assetBrowser",
+                std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
+
+            InitScene();
+        }
+    }
+    else {
+        // Normal Editor Loop
+        m_TransformProcess->Update(m_Stage, deltaTime);
+
+        bool canCameraUpdate = !ImGuizmo::IsUsing() && !ImGuizmo::IsOver();
+        m_Camera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
+
+        ProcessToolShortcuts();
+        ProcessClipboardShortcuts();
+    }
+}
+
+void MangoEditor::OnUIRender() {
+    if (m_IsLoadingAssets) {
+        DrawLoadingScreen();
+    }
+    else {
+        CreateDockspace();
+        CreateMainMenuBar();
+        m_PanelManager.DrawAllPanels();
+    }
+}
+
+void MangoEditor::OnShutdown() {
+    // Cleanup any specific editor memory here if necessary
+    m_ModelCache.clear();
+}
+
+void MangoEditor::InitScene() {
+    Entity* defaultLight = m_Stage.CreateEntity("Default Light");
+
+    auto& lightModule = defaultLight->AddModule<LightModule>();
+    lightModule.type = LightType::Point;
+    lightModule.color = glm::vec3(1.0f, 1.0f, 1.0f);
+    lightModule.intensity = 1.0f;
+    lightModule.constant = 1.0f;
+    lightModule.linear = 0.09f;
+    lightModule.quadratic = 0.032f;
+    lightModule.enabled = true;
+
+    auto* lightTransform = defaultLight->GetModule<TransformModule>();
+    lightTransform->Position = glm::vec3(0.0f, 0.0f, 0.0f);
+}
+
+// ==============================================================================
+// Asset & Event Handling
+// ==============================================================================
+
+void MangoEditor::CollectAssetsRecursive(const std::string& directory) {
+    try {
+        if (!fs::exists(directory)) return;
+
+        for (const auto& entry : fs::recursive_directory_iterator(directory)) {
+            if (fs::is_regular_file(entry)) {
+                std::string path = entry.path().string();
+                std::string ext = path.substr(path.find_last_of('.') + 1);
+                std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+
+                bool isModel = (ext == "gltf" || ext == "glb" || ext == "obj" || ext == "fbx");
+                bool isTexture = (ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "bmp" || ext == "tga");
+                bool isSound = (ext == "wav" || ext == "mp3" || ext == "ogg");
+
+                if (isModel || isTexture || isSound) {
+                    m_LoadingState.assetsToLoad.push_back(path);
+                }
+            }
+        }
+    }
+    catch (const fs::filesystem_error& e) {
+        std::cerr << "Error collecting assets: " << e.what() << std::endl;
+    }
+}
+
+bool MangoEditor::LoadAssetsIncremental() {
+    if (m_LoadingState.currentIndex >= m_LoadingState.assetsToLoad.size()) {
+        m_LoadingState.isComplete = true;
+        return true;
+    }
+
+    int assetsLoadedThisFrame = 0;
+    while (m_LoadingState.currentIndex < m_LoadingState.assetsToLoad.size() &&
+        assetsLoadedThisFrame < m_LoadingState.assetsPerFrame) {
+
+        const std::string& path = m_LoadingState.assetsToLoad[m_LoadingState.currentIndex];
+        m_CurrentAssetLoading = path;
+
+        std::cout << "Preloading asset [" << (m_LoadingState.currentIndex + 1) << "/"
+            << m_LoadingState.assetsToLoad.size() << "]: " << path << std::endl;
+
+        m_AssetManager.loadAsset(path);
+
+        m_LoadingState.currentIndex++;
+        assetsLoadedThisFrame++;
+        m_AssetsLoaded = m_LoadingState.currentIndex;
+    }
+    return false;
+}
+
+void MangoEditor::OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
+    std::cout << "EVENT: Model data received for: " << event.asset->path << std::endl;
+
+    if (m_ModelCache.find(event.asset->path) == m_ModelCache.end()) {
+        auto renderableModel = std::make_shared<Model>(event.asset);
+        m_ModelCache[event.asset->path] = renderableModel;
+    }
+
+    if (m_EntityPendingModelLoad != INVALID_ENTITY_ID) {
+        Entity* entity = m_Stage.GetEntity(m_EntityPendingModelLoad);
+        if (entity && entity->HasModule<RenderModule>()) {
+            entity->GetModule<RenderModule>()->model = m_ModelCache[event.asset->path];
+
+            std::string path = event.asset->path;
+            size_t lastSlash = path.find_last_of("/\\");
+            size_t lastDot = path.find_last_of('.');
+
+            std::string filename = (lastSlash != std::string::npos) ? path.substr(lastSlash + 1) : path;
+            if (lastDot != std::string::npos && lastDot > lastSlash) {
+                filename = filename.substr(0, lastDot - (lastSlash + 1));
+            }
+            entity->SetName(filename);
+        }
+        m_EntityPendingModelLoad = INVALID_ENTITY_ID;
+    }
+}
+
+// ==============================================================================
+// Input & Shortcuts
+// ==============================================================================
+
+void MangoEditor::ProcessToolShortcuts() {
+    if (!ImGui::GetIO().WantTextInput && !m_Camera.IsDragging() && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+        if (ImGui::IsKeyPressed(ImGuiKey_A)) m_CurrentTool = Tool::Move;
+        else if (ImGui::IsKeyPressed(ImGuiKey_S)) m_CurrentTool = Tool::Rotate;
+        else if (ImGui::IsKeyPressed(ImGuiKey_D)) m_CurrentTool = Tool::Scale;
+    }
+}
+
+void MangoEditor::ProcessClipboardShortcuts() {
+    if (ImGui::GetIO().WantTextInput) return;
+
+    bool ctrlPressed = ImGui::GetIO().KeyCtrl;
+    if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_C)) {
+        if (!m_SelectedEntities.empty()) m_ClipboardManager.Copy(m_Stage, m_SelectedEntities);
+    }
+    else if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_X)) {
+        if (!m_SelectedEntities.empty()) m_ClipboardManager.Cut(m_Stage, m_SelectedEntities);
+    }
+    else if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_V)) {
+        if (m_ClipboardManager.HasData()) {
+            auto newEntities = m_ClipboardManager.Paste(m_Stage, m_ModelCache, m_MainShader);
+            if (!newEntities.empty()) m_SelectedEntities = newEntities;
+        }
+    }
+}
+
+// ==============================================================================
+// UI Rendering Functions
+// ==============================================================================
+
+void MangoEditor::DrawLoadingScreen() {
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->Pos);
+    ImGui::SetNextWindowSize(viewport->Size);
+    ImGui::SetNextWindowViewport(viewport->ID);
+
+    ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus |
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::Begin("LoadingScreen", nullptr, window_flags);
+    ImGui::PopStyleVar();
+
+    ImVec2 windowSize = ImGui::GetWindowSize();
+    ImVec2 contentSize(400, 150);
+    ImGui::SetCursorPos(ImVec2((windowSize.x - contentSize.x) * 0.5f, (windowSize.y - contentSize.y) * 0.5f));
+    ImGui::BeginGroup();
+
+    ImGui::PushFont(ImGui::GetIO().FontDefault);
+    const char* title = "Mango Engine";
+    float titleWidth = ImGui::CalcTextSize(title).x;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (contentSize.x - titleWidth) * 0.5f);
+    ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.22f, 1.0f), "%s", title);
+    ImGui::PopFont();
+    ImGui::Spacing(); ImGui::Spacing();
+
+    float progress = m_TotalAssetsToLoad > 0 ? (float)m_AssetsLoaded / (float)m_TotalAssetsToLoad : 0.0f;
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.0f, 0.6f, 0.22f, 1.0f));
+    ImGui::ProgressBar(progress, ImVec2(contentSize.x, 30), "");
+    ImGui::PopStyleColor();
+    ImGui::Spacing();
+
+    char loadingText[256];
+    snprintf(loadingText, sizeof(loadingText), "Loading assets... %d/%d", m_AssetsLoaded, m_TotalAssetsToLoad);
+    float textWidth = ImGui::CalcTextSize(loadingText).x;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (contentSize.x - textWidth) * 0.5f);
+    ImGui::Text("%s", loadingText);
+
+    if (!m_CurrentAssetLoading.empty()) {
+        ImGui::Spacing();
+        std::string displayPath = m_CurrentAssetLoading;
+        if (displayPath.length() > 50) {
+            displayPath = "..." + displayPath.substr(displayPath.length() - 47);
+        }
+        float pathWidth = ImGui::CalcTextSize(displayPath.c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (contentSize.x - pathWidth) * 0.5f);
+        ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "%s", displayPath.c_str());
+    }
+
+    ImGui::EndGroup();
+    ImGui::End();
+}
+
+void MangoEditor::CreateDockspace() {
+    static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
+    ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
+
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->WorkPos);
+    ImGui::SetNextWindowSize(viewport->WorkSize);
+    ImGui::SetNextWindowViewport(viewport->ID);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+
+    if (dockspace_flags & ImGuiDockNodeFlags_PassthruCentralNode)
+        window_flags |= ImGuiWindowFlags_NoBackground;
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::Begin("Dockspace Demo", nullptr, window_flags);
+    ImGui::PopStyleVar(3);
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.ConfigFlags & ImGuiConfigFlags_DockingEnable) {
+        ImGuiID dockspace_id = ImGui::GetID("MyDockSpace");
+        ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
+    }
+    ImGui::End();
+}
+
+void MangoEditor::CreateMainMenuBar() {
+    if (ImGui::BeginMainMenuBar()) {
+        if (ImGui::BeginMenu("File")) {
+            ImGui::MenuItem("New");
+            ImGui::MenuItem("Open");
+            ImGui::MenuItem("Save");
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Edit")) {
+            ImGui::MenuItem("Undo", "Ctrl+Z");
+            ImGui::MenuItem("Redo", "Ctrl+Y");
+            ImGui::Separator();
+
+            bool hasSelection = !m_SelectedEntities.empty();
+            if (ImGui::MenuItem("Copy", "Ctrl+C", false, hasSelection)) m_ClipboardManager.Copy(m_Stage, m_SelectedEntities);
+            if (ImGui::MenuItem("Cut", "Ctrl+X", false, hasSelection)) m_ClipboardManager.Cut(m_Stage, m_SelectedEntities);
+            if (ImGui::MenuItem("Paste", "Ctrl+V", false, m_ClipboardManager.HasData())) {
+                auto newEntities = m_ClipboardManager.Paste(m_Stage, m_ModelCache, m_MainShader);
+                if (!newEntities.empty()) m_SelectedEntities = newEntities;
+            }
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Entity")) {
+            if (ImGui::MenuItem("Create Entity")) m_Stage.CreateEntity();
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Tools")) {
+            if (ImGui::MenuItem("Move", "A", m_CurrentTool == Tool::Move)) m_CurrentTool = Tool::Move;
+            if (ImGui::MenuItem("Rotate", "S", m_CurrentTool == Tool::Rotate)) m_CurrentTool = Tool::Rotate;
+            if (ImGui::MenuItem("Scale", "D", m_CurrentTool == Tool::Scale)) m_CurrentTool = Tool::Scale;
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Window")) {
+            ImGui::MenuItem("Asset Browser");
+            ImGui::MenuItem("Layouts");
+            ImGui::EndMenu();
+        }
+        ImGui::EndMainMenuBar();
+    }
+}

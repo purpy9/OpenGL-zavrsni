@@ -1,0 +1,82 @@
+#ifndef MANGOEDITOR_H
+#define MANGOEDITOR_H
+
+#include "Core/Application.h"
+#include "Core/EventBus.h"
+#include "Core/AssetManager.h"
+#include "Core/PanelManager.h"
+#include "Core/ClipboardManager.h"
+#include "Core/Stage.h"
+#include "Core/Camera.h"
+#include "Core/ViewportPanel.h"
+
+class TransformProcess;
+class RenderProcess;
+class GridRenderer;
+class Framebuffer;
+class Shader;
+class Model;
+
+class MangoEditor : public Mango::Application {
+public:
+	MangoEditor();
+	~MangoEditor() override;
+
+	void OnInit() override;
+	void OnUpdate(float deltaTime) override;
+	void OnUIRender() override;
+	void OnShutdown() override;
+
+	void OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event);
+
+private:
+	void InitScene();
+
+	void CollectAssetsRecursive(const std::string& directory);
+	bool LoadAssetsIncremental();
+
+	void DrawLoadingScreen();
+	void CreateDockspace();
+	void CreateMainMenuBar();
+
+	void ProcessToolShortcuts();
+	void ProcessClipboardShortcuts();
+
+private:
+	EventBus m_EventBus;
+	AssetManager m_AssetManager;
+	PanelManager m_PanelManager;
+	ClipboardManager m_ClipboardManager;
+	Stage m_Stage;
+	Camera m_Camera;
+
+	std::unique_ptr<TransformProcess> m_TransformProcess;
+	std::unique_ptr<RenderProcess> m_RenderProcess;
+	std::unique_ptr<GridRenderer> m_GridRenderer;
+	std::unique_ptr<Framebuffer> m_ViewportFBO;
+	std::shared_ptr<Shader> m_MainShader;
+	std::shared_ptr<Shader> m_OutlineShader;
+	std::shared_ptr<Shader> m_PickingShader;
+
+	Tool m_CurrentTool = Tool::Move;
+	bool m_ShowGrid = true;
+	float m_GridThickness = 1.0f;
+	std::vector<EntityID> m_SelectedEntities;
+	EntityID m_EntityPendingModelLoad = INVALID_ENTITY_ID;
+	std::unordered_map < std::string, std::shared_ptr<Model>> m_ModelCache;
+
+	bool m_AssetsPreloaded = false;
+	bool m_IsLoadingAssets = false;
+	int m_TotalAssetsToLoad = 0;
+	int m_AssetsLoaded = 0;
+	std::string m_CurrentAssetLoading = "";
+
+	struct AssetLoadingState {
+		std::vector<std::string> assetsToLoad;
+		size_t currentIndex = 0;
+		bool isComplete = false;
+		int assetsPerFrame = 1;
+	} m_LoadingState;
+};
+
+#endif // !MANGOEDITOR_H
