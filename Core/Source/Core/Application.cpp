@@ -7,6 +7,8 @@
 #include "ImGuizmo.h"
 #include "stb_image.h"
 
+#include "System/JobSystem.h"
+
 namespace Mango {
 	Application::Application(const std::string& name, int width, int height)
 		: m_Name(name), m_Width(width), m_Height(height) {}
@@ -17,31 +19,53 @@ namespace Mango {
 		if (!InitWindow()) return;
 		InitImGui();
 
+		Mango::JobSystem::Initialize();
+
+		glfwSetWindowUserPointer(m_Window, this);
+		glfwSetFramebufferSizeCallback(m_Window, WindowResizeCallback);
+
 		OnInit();
 
 		while (!glfwWindowShouldClose(m_Window)) {
-			float currentFrame = (float)glfwGetTime();
-			float deltaTime = currentFrame - m_LastFrameTime;
-			m_LastFrameTime = currentFrame;
-
 			glfwPollEvents();
-
-			OnUpdate(deltaTime);
-
-			BeginFrame();
-			OnUIRender();
-			EndFrame();
-
-			glfwSwapBuffers(m_Window);
+			ProcessFrame();
 		}
 
 		OnShutdown();
+
+		Mango::JobSystem::Shutdown();
 
 		glfwSetInputMode(m_Window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 		ImGui_ImplOpenGL3_Shutdown();
 		ImGui_ImplGlfw_Shutdown();
 		ImGui::DestroyContext();
 		glfwTerminate();
+	}
+
+	void Application::ProcessFrame() {
+		float currentFrame = (float)glfwGetTime();
+		float deltaTime = currentFrame - m_LastFrameTime;
+		m_LastFrameTime = currentFrame;
+
+		OnUpdate(deltaTime);
+
+		BeginFrame();
+		OnUIRender();
+		EndFrame();
+
+		glfwSwapBuffers(m_Window);
+	}
+
+	void Application::WindowResizeCallback(GLFWwindow* window, int width, int height) {
+		Application* app = static_cast<Application*>(glfwGetWindowUserPointer(window));
+		if (app && width > 0 && height > 0) {
+			app->m_Width = width;
+			app->m_Height = height;
+
+			glViewport(0, 0, width, height);
+
+			app->ProcessFrame();
+		}
 	}
 
 	bool Application::InitWindow() {

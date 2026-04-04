@@ -25,6 +25,34 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath) {
     glDeleteShader(fragment);
 }
 
+Shader::Shader(const char* vertexPath, const char* fragmentPath, const char* geometryPath) {
+    std::string vertexCode = loadShaderSource(vertexPath);
+    std::string fragmentCode = loadShaderSource(fragmentPath);
+    std::string geometryCode = loadShaderSource(geometryPath);
+
+    GLuint vertex = compileShader(vertexCode.c_str(), GL_VERTEX_SHADER);
+    GLuint fragment = compileShader(fragmentCode.c_str(), GL_FRAGMENT_SHADER);
+    GLuint geometry = compileShader(geometryCode.c_str(), GL_GEOMETRY_SHADER);
+
+    ID = glCreateProgram();
+    glAttachShader(ID, vertex);
+    glAttachShader(ID, fragment);
+    glAttachShader(ID, geometry);
+    glLinkProgram(ID);
+
+    int success;
+    char infoLog[512];
+    glGetProgramiv(ID, GL_LINK_STATUS, &success);
+    if (!success) {
+        glGetProgramInfoLog(ID, 512, NULL, infoLog);
+        std::cout << "ERROR::SHADER::PROGRAM::LINKING_FAILED\n" << infoLog << std::endl;
+    }
+
+    glDeleteShader(vertex);
+    glDeleteShader(fragment);
+    glDeleteShader(geometry);
+}
+
 Shader::~Shader() {
     glDeleteProgram(ID);
 }

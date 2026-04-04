@@ -3,30 +3,54 @@
 
 #include <glm.hpp>
 #include <vector>
+#include <memory>
 #include "LightModule.h"
 
 class Stage;
+class Shader;
 
-struct PointLightData {
-	glm::vec3 position;
-	glm::vec3 color;
-	float intensity;
-	float constant;
-	float linear;
-	float quadratic;
+struct LightData {
+    int type;
+    glm::vec3 position;
+    glm::vec3 direction;
+    glm::vec3 color;
+    float intensity;
+    float constant;
+    float linear;
+    float quadratic;
+    float radius; // IMPORTANT: Prevents light bleeding through walls
+    float cutOff;
+    float outerCutOff;
+    int castShadows;
 };
 
 class RenderProcess {
 public:
-	void Draw(Stage& stage, const glm::mat4& viewMatrix,
-		const glm::mat4& projectionMatrix, const glm::vec3& cameraPos);
+    RenderProcess();
+    ~RenderProcess();
+
+    void Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix, const glm::vec3& cameraPos);
 
 private:
-	glm::mat4 mViewMatrix = glm::mat4(1.0f);
-	glm::mat4 mProjectionMatrix = glm::mat4(1.0f);
+    void InitShadowMap();
+    void GetLights(Stage& stage, std::vector<LightData>& outLights);
 
-	std::vector<PointLightData> CollectPointLights(Stage& stage);
-	void SetLightUniforms(class Shader& shader, const std::vector<PointLightData>& lights, const glm::vec3& cameraPos);
+    glm::mat4 mViewMatrix = glm::mat4(1.0f);
+    glm::mat4 mProjectionMatrix = glm::mat4(1.0f);
+
+    // Directional & Spot Shadows
+    unsigned int m_depthMapFBO = 0;
+    unsigned int m_depthMapArray = 0;
+    const unsigned int SHADOW_WIDTH = 2048;
+    const unsigned int SHADOW_HEIGHT = 2048;
+
+    // Point Light Shadows
+    unsigned int m_pointDepthMapFBO = 0;
+    unsigned int m_pointDepthMaps[4] = { 0 }; // Array of 4 Cubemaps
+    const unsigned int POINT_SHADOW_RES = 1024; // 1024 is plenty for point lights
+
+    std::shared_ptr<Shader> m_shadowShader;
+    std::shared_ptr<Shader> m_pointShadowShader;
 };
 
 #endif

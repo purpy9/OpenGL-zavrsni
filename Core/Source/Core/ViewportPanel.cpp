@@ -26,6 +26,8 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <cfloat>
+#include <gtc/constants.hpp>
+#include "Core/LightModule.h"
 
 namespace fs = std::filesystem;
 

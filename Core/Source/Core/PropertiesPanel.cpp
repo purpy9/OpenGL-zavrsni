@@ -132,6 +132,12 @@ void PropertiesPanel::Draw() {
                                 if (FileDialog::getPath(path)) {
                                     fs::path selectedPath(path);
                                     fs::path assetsPath("assets");
+
+                                    // FIX: Create the folder BEFORE checking its canonical path!
+                                    if (!fs::exists(assetsPath)) {
+                                        fs::create_directories(assetsPath);
+                                    }
+
                                     std::string finalPath = path;
 
                                     try {
@@ -144,11 +150,8 @@ void PropertiesPanel::Draw() {
 
                                         if (!isInAssets) {
                                             fs::path targetPath = assetsPath / selectedPath.filename();
-                                            if (!fs::exists(targetPath)) {
-                                                fs::create_directories(assetsPath);
-                                                fs::copy_file(selectedPath, targetPath, fs::copy_options::overwrite_existing);
-                                                std::cout << "Imported asset to: " << targetPath << std::endl;
-                                            }
+                                            fs::copy_file(selectedPath, targetPath, fs::copy_options::overwrite_existing);
+                                            std::cout << "Imported asset to: " << targetPath << std::endl;
                                             finalPath = targetPath.string();
                                         }
                                     }
@@ -157,7 +160,9 @@ void PropertiesPanel::Draw() {
                                     }
 
                                     m_entityPendingModelLoad = entity->GetId();
-                                    m_assetManager.loadAsset(finalPath);
+
+                                    // FIX: Force this to use our new Background Job System!
+                                    m_assetManager.loadAssetAsync(finalPath);
                                 }
                             }
 
@@ -178,14 +183,38 @@ void PropertiesPanel::Draw() {
                         entity->RemoveModule<LightModule>();
                         });
 
-                    ImGui::Checkbox("Enabled", &lightModule->enabled);
+                    if (ImGui::CollapsingHeader("##LightSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
+                        ImGui::Checkbox("Enabled", &lightModule->enabled);
+                        ImGui::Checkbox("Cast Shadows", &lightModule->castShadows);
 
-                    float color[3] = { lightModule->color.r, lightModule->color.g, lightModule->color.b };
-                    if (ImGui::ColorEdit3("Color", color)) {
-                        lightModule->color = glm::vec3(color[0], color[1], color[2]);
+                        // Light Type Dropdown
+                        const char* lightTypes[] = { "Directional", "Point", "Spot" };
+                        int currentType = static_cast<int>(lightModule->type);
+                        if (ImGui::Combo("Type", &currentType, lightTypes, IM_ARRAYSIZE(lightTypes))) {
+                            lightModule->type = static_cast<LightType>(currentType);
+                        }
+
+                        ImGui::ColorEdit3("Color", glm::value_ptr(lightModule->color));
+                        ImGui::DragFloat("Intensity", &lightModule->intensity, 0.05f, 0.0f, 100.0f);
+
+                        // Show properties based on the selected light type
+                        if (lightModule->type == LightType::Point || lightModule->type == LightType::Spot) {
+                            ImGui::Separator();
+                            ImGui::Text("Attenuation");
+                            ImGui::DragFloat("Constant", &lightModule->constant, 0.01f, 0.0f, 1.0f);
+                            ImGui::DragFloat("Linear", &lightModule->linear, 0.001f, 0.0f, 1.0f);
+                            ImGui::DragFloat("Quadratic", &lightModule->quadratic, 0.0001f, 0.0f, 1.0f);
+                            ImGui::DragFloat("Radius", &lightModule->radius, 0.5f, 0.1f, 500.0f); // NEW
+                        }
+
+                        if (lightModule->type == LightType::Spot) {
+                            ImGui::Separator();
+                            ImGui::Text("Spot Cone");
+                            ImGui::DragFloat("Inner Angle", &lightModule->cutOff, 0.5f, 0.0f, lightModule->outerCutOff);
+                            ImGui::DragFloat("Outer Angle", &lightModule->outerCutOff, 0.5f, lightModule->cutOff, 90.0f);
+                        }
+                        ImGui::Spacing();
                     }
-
-                    ImGui::DragFloat("Intensity", &lightModule->intensity, 0.1f, 0.0f, 10.0f);
                 }
 
                 ImGui::Separator();

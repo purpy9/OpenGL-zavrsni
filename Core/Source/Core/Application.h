@@ -31,6 +31,10 @@ namespace Mango {
 		void EndFrame();
 		void SetDarkTheme();
 
+		void ProcessFrame();
+
+		static void WindowResizeCallback(GLFWwindow* window, int width, int height);
+
 		float m_LastFrameTime = 0.0f;
 	};
 }

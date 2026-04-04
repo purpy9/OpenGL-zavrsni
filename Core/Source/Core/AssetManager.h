@@ -5,6 +5,9 @@
 #include <string>
 #include <memory>
 #include <vector>
+#include <mutex>
+#include <queue>
+
 #include "EventBus.h"
 #include "IAssetLoader.h"
 #include "Asset.h"
@@ -17,6 +20,9 @@ public:
 	void registerLoader(std::unique_ptr<IAssetLoader> loader);
 	void loadAsset(const std::string& path);
 
+	void loadAssetAsync(const std::string& path);
+	void Update();
+
 
 private:
 	std::string getFileExtension(const std::string& path);
@@ -24,7 +30,18 @@ private:
 	EventBus& mEventBus;
 	std::map<std::string, IAssetLoader*> mLoaders;
 	std::vector<std::unique_ptr<IAssetLoader>> mOwnedLoaders;
+
+	std::mutex mCacheMutex;
 	std::map<std::string, std::shared_ptr<Asset>> mAssetCache;
+
+	struct PendingAsset {
+		std::string extension;
+		std::string canonicalPath;
+		std::shared_ptr<Asset> asset;
+	};
+
+	std::mutex mQueueMutex;
+	std::queue<PendingAsset> mPendingFinalization;
 };
 
 #endif

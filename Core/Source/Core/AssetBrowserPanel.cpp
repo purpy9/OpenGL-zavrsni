@@ -317,7 +317,11 @@ void AssetBrowserPanel::renderFooter() {
 		std::string ext = getFileExtension(mState.selectedAssetPath);
 		std::string type = getAssetTypeFromExtension(ext);
 
-		ImGui::Text("Selected: %s", filename.c_str());
+		std::string displayName = filename;
+		if (filename.size() > 10)
+			displayName = filename.substr(0, 10) + "...";
+
+		ImGui::Text("Selected: %s", displayName.c_str());
 		ImGui::SameLine();
 		ImGui::TextColored(getAssetTypeColor(type), "[%s]", type.c_str());
 

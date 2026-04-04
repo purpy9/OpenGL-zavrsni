@@ -104,6 +104,8 @@ void MangoEditor::OnUpdate(float deltaTime) {
         }
     }
     else {
+        m_AssetManager.Update();
+
         // Normal Editor Loop
         m_TransformProcess->Update(m_Stage, deltaTime);
 

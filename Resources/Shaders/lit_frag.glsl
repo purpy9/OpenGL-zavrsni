@@ -1,121 +1,177 @@
 #version 330 core
-
 out vec4 FragColor;
 
 in vec3 FragPos;
 in vec3 Normal;
 in vec2 TexCoords;
+in vec4 FragPosLightSpace[4]; 
 
-// Point Light structure
-struct PointLight {
+// [Keep all your material uniform variables here exactly the same] ...
+uniform vec4 uAlbedoColor;
+uniform sampler2D uAlbedoMap;
+uniform int uUseAlbedoTexture;
+uniform float uMetallic;
+uniform sampler2D uMetallicMap;
+uniform int uUseMetallicTexture;
+uniform float uRoughness;
+uniform sampler2D uRoughnessMap;
+uniform int uUseRoughnessTexture;
+uniform float uAO;
+uniform sampler2D uAOMap;
+uniform int uUseAOTexture;
+uniform vec3 uEmissiveColor;
+uniform float uEmissiveStrength;
+uniform sampler2D uEmissiveMap;
+uniform int uUseEmissiveTexture;
+
+uniform sampler2DArray uShadowMap;
+uniform samplerCube uPointShadowMaps[4]; // Array of 4 Cubemaps!
+uniform vec3 viewPos;
+
+struct Light {
+    int type;
     vec3 position;
+    vec3 direction;
     vec3 color;
     float intensity;
     float constant;
     float linear;
     float quadratic;
+    float radius;
+    float cutOff;
+    float outerCutOff;
+    int castShadows;
 };
 
-// Maximum 8 point lights
-#define MAX_POINT_LIGHTS 8
-uniform PointLight uPointLights[MAX_POINT_LIGHTS];
-uniform int uNumPointLights;
-uniform vec3 uViewPos;
+#define MAX_LIGHTS 4
+uniform Light uLights[MAX_LIGHTS];
+uniform int uLightCount;
 
-// Material properties
-uniform vec4 uAlbedoColor;
-uniform vec3 uEmissiveColor;
-uniform float uMetallic;
-uniform float uRoughness;
-uniform float uAO;
-uniform float uEmissiveStrength;
-uniform float uNormalStrength;
+// PCF Offsets from LearnOpenGL
+vec3 sampleOffsetDirections[20] = vec3[](
+   vec3( 1,  1,  1), vec3( 1, -1,  1), vec3(-1, -1,  1), vec3(-1,  1,  1), 
+   vec3( 1,  1, -1), vec3( 1, -1, -1), vec3(-1, -1, -1), vec3(-1,  1, -1),
+   vec3( 1,  1,  0), vec3( 1, -1,  0), vec3(-1, -1,  0), vec3(-1,  1,  0),
+   vec3( 1,  0,  1), vec3(-1,  0,  1), vec3( 1,  0, -1), vec3(-1,  0, -1),
+   vec3( 0,  1,  1), vec3( 0, -1,  1), vec3( 0, -1, -1), vec3( 0,  1, -1)
+);   
 
-// Texture flags
-uniform int uUseAlbedoTexture;
-uniform int uUseNormalTexture;
-uniform int uUseMetallicTexture;
-uniform int uUseRoughnessTexture;
-uniform int uUseAOTexture;
-uniform int uUseEmissiveTexture;
+// Workaround for OpenGL 3.3 dynamic array sampling limitation
+float SamplePointShadow(int index, vec3 dir) {
+    if (index == 0) return texture(uPointShadowMaps[0], dir).r;
+    if (index == 1) return texture(uPointShadowMaps[1], dir).r;
+    if (index == 2) return texture(uPointShadowMaps[2], dir).r;
+    if (index == 3) return texture(uPointShadowMaps[3], dir).r;
+    return 1.0;
+}
 
-// Textures
-uniform sampler2D uAlbedoTexture;
-uniform sampler2D uNormalTexture;
-uniform sampler2D uMetallicTexture;
-uniform sampler2D uRoughnessTexture;
-uniform sampler2D uAOTexture;
-uniform sampler2D uEmissiveTexture;
+float PointShadowCalculation(vec3 fragPos, vec3 lightPos, int lightIndex, float far_plane) {
+    vec3 fragToLight = fragPos - lightPos;
+    float currentDepth = length(fragToLight);
+    
+    float shadow = 0.0;
+    float bias = 0.05;
+    int samples = 20;
+    float viewDistance = length(viewPos - fragPos);
+    float diskRadius = (1.0 + (viewDistance / far_plane)) / 25.0;
+    
+    for(int i = 0; i < samples; ++i) {
+        float closestDepth = SamplePointShadow(lightIndex, fragToLight + sampleOffsetDirections[i] * diskRadius);
+        closestDepth *= far_plane;   
+        if(currentDepth - bias > closestDepth)
+            shadow += 1.0;
+    }
+    shadow /= float(samples);
+    return shadow;
+}
 
-// Calculate point light contribution
-vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 albedo, float roughness, float metallic) {
-    vec3 lightDir = normalize(light.position - fragPos);
-    
-    // Diffuse shading
-    float diff = max(dot(normal, lightDir), 0.0);
-    
-    // Specular shading (Blinn-Phong)
-    vec3 halfwayDir = normalize(lightDir + viewDir);
-    float spec = pow(max(dot(normal, halfwayDir), 0.0), (1.0 - roughness) * 128.0);
-    
-    // Attenuation
-    float distance = length(light.position - fragPos);
-    float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
-    
-    // Combine results
-    vec3 ambient = 0.1 * albedo;
-    vec3 diffuse = diff * albedo * light.color;
-    vec3 specular = spec * mix(vec3(0.04), albedo, metallic) * light.color;
-    
-    return (ambient + diffuse + specular) * attenuation * light.intensity;
+float ShadowCalculation(vec4 fragPosLightSpace, vec3 normal, vec3 lightDir, int lightIndex) {
+    // [Keep your existing 2D Array Shadow Calculation exactly the same here]
+    vec3 projCoords = fragPosLightSpace.xyz / fragPosLightSpace.w;
+    projCoords = projCoords * 0.5 + 0.5;
+    if(projCoords.z > 1.0) return 0.0;
+    float currentDepth = projCoords.z;
+    float bias = max(0.005 * (1.0 - dot(normal, lightDir)), 0.0005);
+    float shadow = 0.0;
+    vec2 texelSize = 1.0 / textureSize(uShadowMap, 0).xy; 
+    for(int x = -1; x <= 1; ++x) {
+        for(int y = -1; y <= 1; ++y) {
+            float pcfDepth = texture(uShadowMap, vec3(projCoords.xy + vec2(x, y) * texelSize, float(lightIndex))).r; 
+            shadow += currentDepth - bias > pcfDepth ? 1.0 : 0.0;        
+        }    
+    }
+    shadow /= 9.0;
+    return shadow;
 }
 
 void main() {
-    // Sample textures or use uniform values
-    vec3 albedo = uUseAlbedoTexture == 1 ? 
-        texture(uAlbedoTexture, TexCoords).rgb * uAlbedoColor.rgb : 
-        uAlbedoColor.rgb;
-    
-    float metallic = uUseMetallicTexture == 1 ? 
-        texture(uMetallicTexture, TexCoords).r : 
-        uMetallic;
-    
-    float roughness = uUseRoughnessTexture == 1 ? 
-        texture(uRoughnessTexture, TexCoords).r : 
-        uRoughness;
-    
-    float ao = uUseAOTexture == 1 ? 
-        texture(uAOTexture, TexCoords).r : 
-        uAO;
-    
-    vec3 emissive = uUseEmissiveTexture == 1 ? 
-        texture(uEmissiveTexture, TexCoords).rgb * uEmissiveColor : 
-        uEmissiveColor;
-    
-    // Normal mapping (simplified - would need tangent space in production)
-    vec3 normal = normalize(Normal);
-    if (uUseNormalTexture == 1) {
-        // This is a simplified normal mapping without tangent space
-        // For proper normal mapping, you'd need tangent and bitangent vectors
-        vec3 normalMap = texture(uNormalTexture, TexCoords).rgb;
-        normalMap = normalize(normalMap * 2.0 - 1.0);
-        normal = normalize(normal + normalMap * uNormalStrength);
+    // ... [Material fetch code remains exactly the same] ...
+    vec4 albedoTex = uUseAlbedoTexture == 1 ? texture(uAlbedoMap, TexCoords) : vec4(1.0);
+    vec3 albedo = albedoTex.rgb * uAlbedoColor.rgb;
+    albedo = pow(albedo, vec3(2.2));
+
+    float metallic = uUseMetallicTexture == 1 ? texture(uMetallicMap, TexCoords).r : uMetallic;
+    float roughness = uUseRoughnessTexture == 1 ? texture(uRoughnessMap, TexCoords).r : uRoughness;
+    float ao = uUseAOTexture == 1 ? texture(uAOMap, TexCoords).r : uAO;
+
+    vec3 emissiveTex = uUseEmissiveTexture == 1 ? texture(uEmissiveMap, TexCoords).rgb : vec3(1.0);
+    vec3 emissive = emissiveTex * uEmissiveColor * uEmissiveStrength;
+
+    vec3 norm = normalize(Normal);
+    vec3 viewDir = normalize(viewPos - FragPos);
+
+    vec3 ambient = vec3(0.03) * albedo * ao;
+    vec3 result = vec3(0.0);
+
+    for(int i = 0; i < uLightCount; ++i) {
+        vec3 lightDir;
+        float attenuation = 1.0;
+        float spotIntensity = 1.0;
+
+        if (uLights[i].type == 0) { 
+            lightDir = normalize(-uLights[i].direction);
+        } else { 
+            lightDir = normalize(uLights[i].position - FragPos);
+            float distance = length(uLights[i].position - FragPos);
+            
+            // The Radius Cutoff! Objects outside this are completely unlit by this light
+            if (distance > uLights[i].radius) continue;
+
+            attenuation = 1.0 / (uLights[i].constant + uLights[i].linear * distance + uLights[i].quadratic * (distance * distance));
+            
+            if (uLights[i].type == 2) { 
+                float theta = dot(lightDir, normalize(-uLights[i].direction)); 
+                float epsilon = uLights[i].cutOff - uLights[i].outerCutOff;
+                spotIntensity = clamp((theta - uLights[i].outerCutOff) / epsilon, 0.0, 1.0);
+            }
+        }
+
+        float diff = max(dot(norm, lightDir), 0.0);
+        vec3 diffuse = diff * uLights[i].color * uLights[i].intensity * albedo;
+
+        vec3 halfwayDir = normalize(lightDir + viewDir);  
+        float specPower = pow(2.0, (1.0 - roughness) * 10.0 + 1.0); 
+        float spec = pow(max(dot(norm, halfwayDir), 0.0), specPower);
+        vec3 specularColor = mix(vec3(0.04), albedo, metallic);
+        vec3 specular = spec * specularColor * uLights[i].intensity * uLights[i].color;
+
+        float shadow = 0.0;
+        if (uLights[i].castShadows == 1) {
+            if (uLights[i].type == 1) {
+                // Route to Cubemap calculation
+                shadow = PointShadowCalculation(FragPos, uLights[i].position, i, uLights[i].radius);
+            } else {
+                // Route to 2D Array calculation
+                shadow = ShadowCalculation(FragPosLightSpace[i], norm, lightDir, i);
+            }
+        }
+
+        result += ((1.0 - shadow) * (diffuse + specular)) * attenuation * spotIntensity;
     }
-    
-    vec3 viewDir = normalize(uViewPos - FragPos);
-    
-    // Calculate lighting from all point lights
-    vec3 lighting = vec3(0.0);
-    for (int i = 0; i < uNumPointLights && i < MAX_POINT_LIGHTS; ++i) {
-        lighting += CalcPointLight(uPointLights[i], normal, FragPos, viewDir, albedo, roughness, metallic);
-    }
-    
-    // Apply ambient occlusion
-    lighting *= ao;
-    
-    // Add emissive
-    lighting += emissive * uEmissiveStrength;
-    
-    // Output final color
-    FragColor = vec4(lighting, uAlbedoColor.a);
+
+    result += ambient + emissive;
+    result = result / (result + vec3(1.0));
+    result = pow(result, vec3(1.0/2.2));
+
+    FragColor = vec4(result, uAlbedoColor.a * albedoTex.a);
 }
