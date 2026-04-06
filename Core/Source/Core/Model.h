@@ -8,6 +8,7 @@
 #include <string>
 #include "Shader.h"
 #include "Asset.h"
+#include "ModelAsset.h"
 
 class Model;
 

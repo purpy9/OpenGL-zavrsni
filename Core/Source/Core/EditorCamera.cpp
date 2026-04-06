@@ -1,5 +1,5 @@
 #define GLM_ENABLE_EXPERIMENTAL
-#include "Camera.h"
+#include "EditorCamera.h"
 #include <glm.hpp>
 #include <gtc/matrix_transform.hpp>
 #include <gtc/quaternion.hpp>
@@ -7,7 +7,7 @@
 #include <imgui.h>
 #include <iostream>
 
-Camera::Camera(glm::vec3 position)
+EditorCamera::EditorCamera(glm::vec3 position)
 	: mPosition(position)
 	, mWorldUp(0.0f, 0.0f, 1.0f)
 	, mPivot(0.0f, 0.0f, 0.0f)
@@ -18,7 +18,7 @@ Camera::Camera(glm::vec3 position)
 	, mZoomSensitivity(0.5f)
 	, mFlyMovementSpeed(5.0f)
 	, mFlyMouseSensitivity(0.1f)
-	, mCurrentMode(CameraMode::Orbit)
+	, mCurrentMode(EditorCameraMode::Orbit)
 	, mIsAltPressed(false)
 	, mIsRmbPressed(false)
 	, mIsDragging(false)
@@ -50,27 +50,27 @@ Camera::Camera(glm::vec3 position)
 	mPitch = glm::degrees(std::atan2(mFront.z, horizontalLength));
 }
 
-void Camera::updateCameraVectors() {
+void EditorCamera::updateCameraVectors() {
 	mRight = glm::normalize(glm::cross(mFront, mWorldUp));
 	mUp = glm::normalize(glm::cross(mRight, mFront));
 }
 
-glm::mat4 Camera::GetViewMatrix() const {
+glm::mat4 EditorCamera::GetViewMatrix() const {
 	return glm::lookAt(mPosition, mPosition + mFront, mUp);
 }
 
-glm::vec3 Camera::GetPosition() const {
+glm::vec3 EditorCamera::GetPosition() const {
 	return mPosition;
 }
 
-void Camera::calculatePositionFromPivot() {
+void EditorCamera::calculatePositionFromPivot() {
 	mPosition = mPivot - mFront * mDistance;
 }
 
-void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInput) {
+void EditorCamera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInput) {
 	if (!canCaptureInput) {
-		if (mIsDragging || mCurrentMode == CameraMode::Fly) {
-			mCurrentMode = CameraMode::Orbit;
+		if (mIsDragging || mCurrentMode == EditorCameraMode::Fly) {
+			mCurrentMode = EditorCameraMode::Orbit;
 			mIsDragging = false;
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 		}
@@ -92,7 +92,7 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 	if (altPressed && (lmbPressed || mmbPressed)) {
 		if (!mIsDragging) {
 			mIsDragging = true;
-			mCurrentMode = CameraMode::Orbit;
+			mCurrentMode = EditorCameraMode::Orbit;
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			mFirstMouse = true;
 		}
@@ -123,7 +123,7 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 	// FLY MODE: RMB (only if Alt is NOT pressed)
 	else if (rmbPressed && !altPressed) {
 		if (!mIsRmbPressed) {
-			mCurrentMode = CameraMode::Fly;
+			mCurrentMode = EditorCameraMode::Fly;
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			mFirstMouse = true;
 
@@ -138,13 +138,13 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 	// Exit dragging/flying
 	else {
 		if (mIsDragging || mIsRmbPressed) {
-			if (mCurrentMode == CameraMode::Fly) {
+			if (mCurrentMode == EditorCameraMode::Fly) {
 				mPivot = mPosition + mFront * mDistance;
 			}
 
 			mIsDragging = false;
 			mIsRmbPressed = false;
-			mCurrentMode = CameraMode::Orbit;
+			mCurrentMode = EditorCameraMode::Orbit;
 
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 		}
@@ -152,7 +152,7 @@ void Camera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInp
 	}
 }
 
-void Camera::processOrbitRotation(double xOffset, double yOffset) {
+void EditorCamera::processOrbitRotation(double xOffset, double yOffset) {
 	// Maya-style tumble implementation
 	float azimuth = static_cast<float>(xOffset) * mOrbitSensitivity;
 	float elevation = static_cast<float>(yOffset) * mOrbitSensitivity;
@@ -194,7 +194,7 @@ void Camera::processOrbitRotation(double xOffset, double yOffset) {
 	mPitch = glm::degrees(atan2(mFront.z, horizontalLength));
 }
 
-void Camera::processPan(double xOffset, double yOffset) {
+void EditorCamera::processPan(double xOffset, double yOffset) {
 	float panScale = mDistance * mPanSensitivity;
 
 	glm::vec3 horizontalMovement = mRight * static_cast<float>(-xOffset) * panScale;
@@ -206,7 +206,7 @@ void Camera::processPan(double xOffset, double yOffset) {
 	mPivot += totalMovement;
 }
 
-void Camera::processFlyRotation(double xPos, double yPos) {
+void EditorCamera::processFlyRotation(double xPos, double yPos) {
 	if (mFirstMouse) {
 		mLastX = xPos;
 		mLastY = yPos;
@@ -240,7 +240,7 @@ void Camera::processFlyRotation(double xPos, double yPos) {
 	updateCameraVectors();
 }
 
-void Camera::processFlyMovement(GLFWwindow* window, float deltaTime) {
+void EditorCamera::processFlyMovement(GLFWwindow* window, float deltaTime) {
 	float velocity = mFlyMovementSpeed * deltaTime;
 
 	// Speed modifiers
@@ -260,8 +260,8 @@ void Camera::processFlyMovement(GLFWwindow* window, float deltaTime) {
 	if (ImGui::IsKeyDown(ImGuiKey_Q)) mPosition -= mWorldUp * velocity;
 }
 
-void Camera::ProcessMouseScroll(double yoffset, bool altPressed) {
-	if (mCurrentMode == CameraMode::Fly) {
+void EditorCamera::ProcessMouseScroll(double yoffset, bool altPressed) {
+	if (mCurrentMode == EditorCameraMode::Fly) {
 		mFlyMovementSpeed += static_cast<float>(yoffset) * 0.5f;
 		mFlyMovementSpeed = glm::max(mFlyMovementSpeed, 0.1f);
 	}
@@ -274,10 +274,10 @@ void Camera::ProcessMouseScroll(double yoffset, bool altPressed) {
 	}
 }
 
-bool Camera::IsInFlyMode() const {
-	return mCurrentMode == CameraMode::Fly;
+bool EditorCamera::IsInFlyMode() const {
+	return mCurrentMode == EditorCameraMode::Fly;
 }
 
-bool Camera::IsDragging() const {
+bool EditorCamera::IsDragging() const {
 	return mIsDragging;
 }

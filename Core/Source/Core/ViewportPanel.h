@@ -16,7 +16,7 @@ class Entity;
 class Framebuffer;
 class RenderProcess;
 class GridRenderer;
-class Camera;
+class EditorCamera;
 class Shader;
 class AssetManager;
 
@@ -28,7 +28,7 @@ public:
         Framebuffer& viewportFBO,
         RenderProcess& renderProcess,
         GridRenderer& gridRenderer,
-        Camera& camera,
+        EditorCamera& camera,
         std::shared_ptr<Shader> mainShader,
         std::shared_ptr<Shader> outlineShader,
         std::shared_ptr<Shader> pickingShader,
@@ -50,7 +50,7 @@ private:
     Framebuffer& m_viewportFBO;
     RenderProcess& m_renderProcess;
     GridRenderer& m_gridRenderer;
-    Camera& m_camera;
+    EditorCamera& m_camera;
     std::shared_ptr<Shader> m_mainShader;
     std::shared_ptr<Shader> m_outlineShader;
     std::shared_ptr<Shader> m_pickingShader;

@@ -2,6 +2,10 @@
 #include <filesystem>
 #include <algorithm>
 #include "AssetManager.h"
+#include "ModelAsset.h"
+#include "TextureAsset.h"
+#include "SoundAsset.h"
+#include "AssetEvents.h"
 #include "System/JobSystem.h"
 
 namespace fs = std::filesystem;

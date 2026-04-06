@@ -21,7 +21,9 @@ namespace fs = std::filesystem;
 #include "Core/RenderProcess.h"
 #include "Core/ModelLoader.h"
 #include "Core/ImageLoader.h"
+#include "Core/AudioLoader.h"
 #include "Core/MaterialLoader.h"
+#include "Core/AssetEvents.h"
 
 // Editor Panel Includes
 #include "Core/HierarchyPanel.h"
@@ -40,7 +42,7 @@ static void StaticOnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
 
 MangoEditor::MangoEditor()
     : Mango::Application("Mango Editor", 1280, 720),
-    m_Camera(glm::vec3(0.0f, 0.0f, 15.0f)),
+    m_EditorCamera(glm::vec3(0.0f, 0.0f, 15.0f)),
     m_AssetManager(m_EventBus)
 {
     s_Instance = this;
@@ -52,10 +54,12 @@ MangoEditor::~MangoEditor() {
 
 void MangoEditor::OnInit() {
     // 1. Initialize Render Systems (Safe to do here because OpenGL context is ready)
+    m_ViewportFBO = std::make_unique<Framebuffer>(m_Width, m_Height);
+    m_GridRenderer = std::make_unique<GridRenderer>();
     m_TransformProcess = std::make_unique<TransformProcess>();
     m_RenderProcess = std::make_unique<RenderProcess>();
-    m_GridRenderer = std::make_unique<GridRenderer>();
-    m_ViewportFBO = std::make_unique<Framebuffer>(m_Width, m_Height);
+    m_AudioProcess = std::make_unique<AudioProcess>();
+    m_AudioProcess->Init();
 
     m_MainShader = std::make_shared<Shader>("resources/shaders/lit_vert.glsl", "resources/shaders/lit_frag.glsl");
     m_OutlineShader = std::make_shared<Shader>("resources/shaders/outline_vert.glsl", "resources/shaders/outline_frag.glsl");
@@ -68,6 +72,7 @@ void MangoEditor::OnInit() {
     m_AssetManager.registerLoader(std::make_unique<FbxLoader>());
     m_AssetManager.registerLoader(std::make_unique<ImageLoader>());
     m_AssetManager.registerLoader(std::make_unique<MaterialLoader>());
+    m_AssetManager.registerLoader(std::make_unique<AudioLoader>());
 
     m_EventBus.Subscribe<AssetLoadedEvent<ModelAsset>>(nullptr, StaticOnModelLoaded);
     std::cout << "--- Registration Complete ---" << std::endl;
@@ -96,7 +101,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
             m_PanelManager.RegisterPanel("properties",
                 std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad));
             m_PanelManager.RegisterPanel("viewport",
-                std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_GridRenderer, m_Camera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager, m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness));
+                std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_GridRenderer, m_EditorCamera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager, m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness));
             m_PanelManager.RegisterPanel("assetBrowser",
                 std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
 
@@ -108,9 +113,10 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
         // Normal Editor Loop
         m_TransformProcess->Update(m_Stage, deltaTime);
+        m_AudioProcess->Update(m_Stage, m_EditorCamera.GetPosition(), m_EditorCamera.GetFront(), m_EditorCamera.GetUp());
 
         bool canCameraUpdate = !ImGuizmo::IsUsing() && !ImGuizmo::IsOver();
-        m_Camera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
+        m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
 
         ProcessToolShortcuts();
         ProcessClipboardShortcuts();
@@ -131,6 +137,7 @@ void MangoEditor::OnUIRender() {
 void MangoEditor::OnShutdown() {
     // Cleanup any specific editor memory here if necessary
     m_ModelCache.clear();
+    m_AudioProcess->Shutdown();
 }
 
 void MangoEditor::InitScene() {
@@ -235,7 +242,7 @@ void MangoEditor::OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
 // ==============================================================================
 
 void MangoEditor::ProcessToolShortcuts() {
-    if (!ImGui::GetIO().WantTextInput && !m_Camera.IsDragging() && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+    if (!ImGui::GetIO().WantTextInput && !m_EditorCamera.IsDragging() && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
         if (ImGui::IsKeyPressed(ImGuiKey_A)) m_CurrentTool = Tool::Move;
         else if (ImGui::IsKeyPressed(ImGuiKey_S)) m_CurrentTool = Tool::Rotate;
         else if (ImGui::IsKeyPressed(ImGuiKey_D)) m_CurrentTool = Tool::Scale;

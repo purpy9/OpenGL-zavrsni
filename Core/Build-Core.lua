@@ -41,7 +41,8 @@ project "Core"
 	  "../external/stb_image",
 	  "../external/tinyfiledialogs",
 	  "../external/tinyobjloader",
-	  "../external/ufbx"
+	  "../external/ufbx",
+	  "../external/miniaudio"
    }
 
    libdirs

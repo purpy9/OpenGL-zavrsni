@@ -1,4 +1,5 @@
 #include "MaterialExtractor.h"
+#include "ModelAsset.h"
 #include <iostream>
 
 void MaterialExtractor::ExtractAndSaveMaterials(const ModelAsset& modelAsset, const std::string& modelPath) {

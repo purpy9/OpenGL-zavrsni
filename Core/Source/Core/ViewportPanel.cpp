@@ -4,7 +4,7 @@
 #include "Core/Framebuffer.h"
 #include "Core/RenderProcess.h"
 #include "Core/GridRenderer.h"
-#include "Core/Camera.h"
+#include "Core/EditorCamera.h"
 #include "Core/Shader.h"
 #include "Core/AssetManager.h"
 #include "Core/TransformModule.h"
@@ -35,7 +35,7 @@ ViewportPanel::ViewportPanel(Stage& stage,
     Framebuffer& viewportFBO,
     RenderProcess& renderProcess,
     GridRenderer& gridRenderer,
-    Camera& camera,
+    EditorCamera& camera,
     std::shared_ptr<Shader> mainShader,
     std::shared_ptr<Shader> outlineShader,
     std::shared_ptr<Shader> pickingShader,
@@ -542,15 +542,15 @@ void ViewportPanel::processGizmo(const ImVec2& viewportContentStart,
             // Calculate new local transform
             glm::mat4 newLocalMatrix = glm::inverse(parentWorldMatrix) * entityMatrix;
 
-            // Decompose and apply
-            glm::vec3 scale, position, skew;
-            glm::quat rotation;
-            glm::vec4 perspective;
-            glm::decompose(newLocalMatrix, scale, rotation, position, skew, perspective);
+            float matrixTranslation[3], matrixRotation[3], matrixScale[3];
+            ImGuizmo::DecomposeMatrixToComponents(glm::value_ptr(newLocalMatrix), matrixTranslation, matrixRotation, matrixScale);
 
-            transform->SetPosition(position);
-            transform->SetRotation(rotation);
-            transform->SetScale(scale);
+            transform->SetPosition(glm::vec3(matrixTranslation[0], matrixTranslation[1], matrixTranslation[2]));
+
+            glm::vec3 eulerRotDeg = glm::vec3(matrixRotation[0], matrixRotation[1], matrixRotation[2]);
+            transform->SetRotation(glm::quat(glm::radians(eulerRotDeg)));
+
+            transform->SetScale(glm::vec3(matrixScale[0], matrixScale[1], matrixScale[2]));
         }
     }
 }

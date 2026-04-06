@@ -1,5 +1,6 @@
 #include "ModelLoader.h"
 #include "Asset.h"
+#include "ModelAsset.h"
 #include <unordered_map>
 #include <iostream>
 

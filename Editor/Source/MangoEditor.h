@@ -7,8 +7,11 @@
 #include "Core/PanelManager.h"
 #include "Core/ClipboardManager.h"
 #include "Core/Stage.h"
-#include "Core/Camera.h"
+#include "Core/EditorCamera.h"
 #include "Core/ViewportPanel.h"
+#include "Core/ModelAsset.h"
+#include "Core/AssetEvents.h"
+#include "Core/AudioProcess.h"
 
 class TransformProcess;
 class RenderProcess;
@@ -48,10 +51,11 @@ private:
 	PanelManager m_PanelManager;
 	ClipboardManager m_ClipboardManager;
 	Stage m_Stage;
-	Camera m_Camera;
+	EditorCamera m_EditorCamera;
 
 	std::unique_ptr<TransformProcess> m_TransformProcess;
 	std::unique_ptr<RenderProcess> m_RenderProcess;
+	std::unique_ptr<AudioProcess> m_AudioProcess;
 	std::unique_ptr<GridRenderer> m_GridRenderer;
 	std::unique_ptr<Framebuffer> m_ViewportFBO;
 	std::shared_ptr<Shader> m_MainShader;

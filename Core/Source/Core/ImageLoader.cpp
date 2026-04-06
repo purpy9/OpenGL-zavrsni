@@ -1,5 +1,6 @@
 #include <iostream>
 #include "ImageLoader.h"
+#include "TextureAsset.h"
 
 #include "stb_image.h"
 

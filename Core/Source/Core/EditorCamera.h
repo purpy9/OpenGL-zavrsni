@@ -1,18 +1,18 @@
-#ifndef CAMERA_H
-#define CAMERA_H
+#ifndef EDITORCAMERA_H
+#define EDITORCAMERA_H
 
 #include <glm.hpp>
 #include <glfw3.h>
 
-enum class CameraMode {
+enum class EditorCameraMode {
 	Orbit,
 	Fly
 };
 
-class Camera
+class EditorCamera
 {
 public:
-	Camera(glm::vec3 position = glm::vec3(0.0f, 0.0f, 0.0f));
+	EditorCamera(glm::vec3 position = glm::vec3(0.0f, 0.0f, 0.0f));
 
 	glm::mat4 GetViewMatrix() const;
 	glm::vec3 GetPosition() const;
@@ -50,7 +50,7 @@ private:
 	float mFlyMouseSensitivity;
 
 	// Input state
-	CameraMode mCurrentMode;
+	EditorCameraMode mCurrentMode;
 	bool mIsAltPressed;
 	bool mIsRmbPressed;
 	bool mIsDragging;
@@ -66,4 +66,4 @@ private:
 	void calculatePositionFromPivot();
 };
 
-#endif
+#endif //!EDITORCAMERA_H

@@ -4,6 +4,7 @@
 #include <string>
 #include <filesystem>
 #include "Asset.h"
+#include "ModelAsset.h"
 #include "Material.h"
 #include "MaterialLoader.h"
 

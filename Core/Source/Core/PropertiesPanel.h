@@ -57,6 +57,9 @@ private:
     void drawAddModuleMenu(Entity* entity);
     void drawModuleHeader(Entity* entity, const std::string& moduleName, bool canRemove, std::function<void()> removeFunction);
 
+    // NEW: Universal Asset Slot
+    bool DrawAssetSlot(const char* label, const char* assetType, std::string& currentPath);
+
     // Material editor
     void drawMaterialEditor(RenderModule* renderModule);
     void drawTextureSlot(const char* label, std::string& texturePath,
@@ -64,4 +67,4 @@ private:
         bool& useTexture, TextureType type);
 };
 
-#endif // PROPERTIESPANEL_H
+#endif
