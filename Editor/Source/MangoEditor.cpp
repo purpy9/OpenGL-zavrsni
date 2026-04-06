@@ -146,7 +146,7 @@ void MangoEditor::InitScene() {
     lightModule.enabled = true;
 
     auto* lightTransform = defaultLight->GetModule<TransformModule>();
-    lightTransform->Position = glm::vec3(0.0f, 0.0f, 0.0f);
+    lightTransform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
 }
 
 // ==============================================================================

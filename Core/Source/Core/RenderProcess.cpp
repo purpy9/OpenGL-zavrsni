@@ -76,7 +76,7 @@ void RenderProcess::GetLights(Stage& stage, std::vector<LightData>& outLights) {
         light.type = static_cast<int>(lightModule->type);
         light.position = glm::vec3(transform->WorldMatrix[3]);
 
-        glm::mat4 rotationMatrix = glm::mat4_cast(transform->Rotation);
+        glm::mat4 rotationMatrix = glm::mat4_cast(transform->GetRotation());
         light.direction = glm::normalize(glm::vec3(rotationMatrix * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f)));
 
         light.color = lightModule->color;

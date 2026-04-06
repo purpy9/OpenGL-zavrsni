@@ -95,18 +95,30 @@ void PropertiesPanel::Draw() {
 
                 ImGui::Separator();
 
-                // Transform Module
+                // ==========================================
+                // TRANSFORM MODULE FIX IS HERE
+                // ==========================================
                 if (auto transformModule = entity->GetModule<TransformModule>()) {
                     drawModuleHeader(entity, "Transform Module", false, nullptr);
                     if (ImGui::CollapsingHeader("##TransformModule", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        ImGui::DragFloat3("Position", &transformModule->Position.x, 0.1f);
 
-                        glm::vec3 eulerAngles = glm::degrees(glm::eulerAngles(transformModule->Rotation));
-                        if (ImGui::DragFloat3("Rotation", &eulerAngles.x, 1.0f)) {
-                            transformModule->Rotation = glm::quat(glm::radians(eulerAngles));
+                        // 1. POSITION
+                        glm::vec3 pos = transformModule->GetPosition();
+                        if (ImGui::DragFloat3("Position", &pos[0], 0.1f)) {
+                            transformModule->SetPosition(pos);
                         }
 
-                        ImGui::DragFloat3("Scale", &transformModule->Scale.x, 0.1f);
+                        // 2. ROTATION
+                        glm::vec3 eulerRot = glm::degrees(glm::eulerAngles(transformModule->GetRotation()));
+                        if (ImGui::DragFloat3("Rotation", &eulerRot[0], 1.0f)) {
+                            transformModule->SetRotation(glm::quat(glm::radians(eulerRot)));
+                        }
+
+                        // 3. SCALE
+                        glm::vec3 scale = transformModule->GetScale();
+                        if (ImGui::DragFloat3("Scale", &scale[0], 0.1f)) {
+                            transformModule->SetScale(scale);
+                        }
                     }
                 }
 
@@ -133,7 +145,6 @@ void PropertiesPanel::Draw() {
                                     fs::path selectedPath(path);
                                     fs::path assetsPath("assets");
 
-                                    // FIX: Create the folder BEFORE checking its canonical path!
                                     if (!fs::exists(assetsPath)) {
                                         fs::create_directories(assetsPath);
                                     }
@@ -160,8 +171,6 @@ void PropertiesPanel::Draw() {
                                     }
 
                                     m_entityPendingModelLoad = entity->GetId();
-
-                                    // FIX: Force this to use our new Background Job System!
                                     m_assetManager.loadAssetAsync(finalPath);
                                 }
                             }
@@ -204,7 +213,7 @@ void PropertiesPanel::Draw() {
                             ImGui::DragFloat("Constant", &lightModule->constant, 0.01f, 0.0f, 1.0f);
                             ImGui::DragFloat("Linear", &lightModule->linear, 0.001f, 0.0f, 1.0f);
                             ImGui::DragFloat("Quadratic", &lightModule->quadratic, 0.0001f, 0.0f, 1.0f);
-                            ImGui::DragFloat("Radius", &lightModule->radius, 0.5f, 0.1f, 500.0f); // NEW
+                            ImGui::DragFloat("Radius", &lightModule->radius, 0.5f, 0.1f, 500.0f);
                         }
 
                         if (lightModule->type == LightType::Spot) {

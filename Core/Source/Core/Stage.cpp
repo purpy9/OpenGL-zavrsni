@@ -29,7 +29,7 @@ void Stage::DeleteEntity(EntityID id) {
 
 	auto transform = entity->GetModule<TransformModule>();
 
-	std::vector<EntityID> childrenCopy = transform->children;
+	std::vector<EntityID> childrenCopy = transform->Children;
 
 	//recursively deleting all children
 	for (EntityID childId : childrenCopy) {
@@ -41,7 +41,7 @@ void Stage::DeleteEntity(EntityID id) {
 		Entity* parent = GetEntity(transform->Parent);
 		if (parent) {
 			auto parentTransform = parent->GetModule<TransformModule>();
-			auto& parentChildren = parentTransform->children;
+			auto& parentChildren = parentTransform->Children;
 
 			parentChildren.erase(std::remove(parentChildren.begin(), parentChildren.end(), id), parentChildren.end());
 		}
@@ -79,7 +79,7 @@ void Stage::SetParent(EntityID childId, EntityID parentId) {
 		Entity* oldParent = GetEntity(oldParentId);
 		if (oldParent) {
 			auto oldParentTransform = oldParent->GetModule<TransformModule>();
-			auto& childrenVec = oldParentTransform->children;
+			auto& childrenVec = oldParentTransform->Children;
 			childrenVec.erase(std::remove(childrenVec.begin(), childrenVec.end(), childId), childrenVec.end());
 		}
 	}
@@ -88,7 +88,7 @@ void Stage::SetParent(EntityID childId, EntityID parentId) {
 		Entity* newParent = GetEntity(parentId);
 		if (newParent) {
 			auto newParentTransform = newParent->GetModule<TransformModule>();
-			newParentTransform->children.push_back(childId);
+			newParentTransform->Children.push_back(childId);
 		}
 	}
 

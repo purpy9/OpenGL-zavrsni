@@ -68,7 +68,7 @@ void HierarchyPanel::drawEntityNode(EntityID entityId) {
         flags |= ImGuiTreeNodeFlags_Selected;
     }
 
-    bool isLeaf = transformModule->children.empty();
+    bool isLeaf = transformModule->Children.empty();
 
     if (isLeaf) {
         flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
@@ -162,7 +162,7 @@ void HierarchyPanel::drawEntityNode(EntityID entityId) {
 
         // Draw children if node is open
         if (isOpen && !isLeaf) {
-            auto childrenCopy = transformModule->children;
+            auto childrenCopy = transformModule->Children;
             for (EntityID childId : childrenCopy) {
                 drawEntityNode(childId);
             }

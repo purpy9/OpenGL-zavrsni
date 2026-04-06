@@ -548,9 +548,9 @@ void ViewportPanel::processGizmo(const ImVec2& viewportContentStart,
             glm::vec4 perspective;
             glm::decompose(newLocalMatrix, scale, rotation, position, skew, perspective);
 
-            transform->Position = position;
-            transform->Rotation = rotation;
-            transform->Scale = scale;
+            transform->SetPosition(position);
+            transform->SetRotation(rotation);
+            transform->SetScale(scale);
         }
     }
 }

@@ -17,9 +17,9 @@ EntitySnapshot ClipboardManager::CreateSnapshot(Entity* entity, Stage& stage) {
     snapshot.name = entity->GetName();
 
     if (auto* transform = entity->GetModule<TransformModule>()) {
-        snapshot.transform.position = transform->Position;
-        snapshot.transform.rotation = transform->Rotation;
-        snapshot.transform.scale = transform->Scale;
+        snapshot.transform.position = transform->GetPosition();
+        snapshot.transform.rotation = transform->GetRotation();
+        snapshot.transform.scale = transform->GetScale();
         snapshot.transform.parent = transform->Parent;
     }
 
@@ -102,7 +102,7 @@ void ClipboardManager::CaptureHierarchy(Stage& stage, const std::vector<EntityID
         auto* transform = entity->GetModule<TransformModule>();
         if (!transform) continue;
 
-        for (EntityID childId : transform->children) {
+        for (EntityID childId : transform->Children) {
             if (selectedSet.find(childId) != selectedSet.end()) {
                 size_t parentIndex = i;
                 size_t childIndex = entityToIndex[childId];
@@ -139,9 +139,9 @@ Entity* ClipboardManager::RestoreEntity(Stage& stage, const EntitySnapshot& snap
     Entity* newEntity = stage.CreateEntity(snapshot.name + " Copy");
 
     if (auto* transform = newEntity->GetModule<TransformModule>()) {
-        transform->Position = snapshot.transform.position + glm::vec3(0.5f, 0.5f, 0.5f);
-        transform->Rotation = snapshot.transform.rotation;
-        transform->Scale = snapshot.transform.scale;
+        transform->SetPosition(snapshot.transform.position + glm::vec3(0.5f, 0.5f, 0.5f));
+        transform->SetRotation(snapshot.transform.rotation);
+        transform->SetScale(snapshot.transform.scale);
     }
 
     if (snapshot.renderModule.has_value()) {

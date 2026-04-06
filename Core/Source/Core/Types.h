@@ -9,4 +9,4 @@ using EntityID = uint32_t;
 //a constant representing invalid/null entity ID
 const EntityID INVALID_ENTITY_ID = 0;
 
-#endif
+#endif // !TYPES_H
