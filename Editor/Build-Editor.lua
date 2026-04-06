@@ -3,7 +3,15 @@ project "Editor"
    language "C++"
    cppdialect "C++latest"
    targetdir "binaries/%{cfg.buildcfg}"
-   staticruntime "off"
+   staticruntime "On"
+   rtti "On"
+
+   defines {
+       "JPH_PROFILE_ENABLED",
+       "JPH_DEBUG_RENDERER",
+       "JPH_OBJECT_STREAM",
+       "JPH_FLOATING_POINT_EXCEPTIONS_ENABLED"
+    }
 
    files {
     "source/**.h",
@@ -42,7 +50,8 @@ project "Editor"
 	  "../external/tinyfiledialogs",
 	  "../external/tinyobjloader",
 	  "../external/ufbx",
-	  "../external/miniaudio"
+	  "../external/miniaudio",
+	  "../external/JoltPhysics"
    }
 
    libdirs

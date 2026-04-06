@@ -1,0 +1,2136 @@
+Folder PATH listing
+Volume serial number is 4642-C28E
+C:.
+³   .clang-format
+³   .editorconfig
+³   .gitattributes
+³   .gitignore
+³   ContributorAgreement.md
+³   Doxyfile
+³   joltPhysicsTree.txt
+³   LICENSE
+³   README.md
+³   run_doxygen.bat
+³   sonar-project.properties
+³   
+ÃÄÄÄ.github
+³   ³   dependabot.yml
+³   ³   
+³   ÀÄÄÄworkflows
+³           build.yml
+³           determinism_check.yml
+³           doxygen.yml
+³           sonar-cloud.yml
+³           
+ÃÄÄÄAssets
+³   ³   convex_hulls.bin
+³   ³   download_hair.sh
+³   ³   export_face.py
+³   ³   face.bin
+³   ³   heightfield1.bin
+³   ³   Human.tof
+³   ³   LICENSE
+³   ³   terrain1.bof
+³   ³   terrain2.bof
+³   ³   UI.tga
+³   ³   
+³   ÃÄÄÄFonts
+³   ³       Roboto-Regular.ttf
+³   ³       
+³   ÃÄÄÄHuman
+³   ³       dead_pose1.tof
+³   ³       dead_pose2.tof
+³   ³       dead_pose3.tof
+³   ³       dead_pose4.tof
+³   ³       jog_hd.tof
+³   ³       neutral.tof
+³   ³       neutral_hd.tof
+³   ³       skeleton_hd.tof
+³   ³       sprint.tof
+³   ³       walk.tof
+³   ³       
+³   ÃÄÄÄRacetracks
+³   ³       LICENSE.txt
+³   ³       README.md
+³   ³       Zandvoort.csv
+³   ³       
+³   ÀÄÄÄShaders
+³       ÃÄÄÄDX
+³       ³       FontPixelShader.hlsl
+³       ³       FontVertexShader.hlsl
+³       ³       LinePixelShader.hlsl
+³       ³       LineVertexShader.hlsl
+³       ³       TriangleDepthPixelShader.hlsl
+³       ³       TriangleDepthVertexShader.hlsl
+³       ³       TrianglePixelShader.hlsl
+³       ³       TriangleVertexShader.hlsl
+³       ³       UIPixelShader.hlsl
+³       ³       UIPixelShaderUntextured.hlsl
+³       ³       UIVertexShader.hlsl
+³       ³       VertexConstants.h
+³       ³       
+³       ÃÄÄÄMTL
+³       ³       FontShader.metal
+³       ³       LineShader.metal
+³       ³       TriangleShader.metal
+³       ³       UIShader.metal
+³       ³       VertexConstants.h
+³       ³       
+³       ÀÄÄÄVK
+³               FontPixelShader.frag
+³               FontVertexShader.vert
+³               LinePixelShader.frag
+³               LineVertexShader.vert
+³               TriangleDepthPixelShader.frag
+³               TriangleDepthVertexShader.vert
+³               TrianglePixelShader.frag
+³               TriangleVertexShader.vert
+³               UIPixelShader.frag
+³               UIPixelShaderUntextured.frag
+³               UIVertexShader.vert
+³               VertexConstants.h
+³               
+ÃÄÄÄBuild
+³   ³   .gitignore
+³   ³   CMakeLists.txt
+³   ³   cmake_linux_clang_gcc.sh
+³   ³   cmake_linux_emscripten.sh
+³   ³   cmake_linux_mingw.sh
+³   ³   cmake_vs2022_cl.bat
+³   ³   cmake_vs2022_clang.bat
+³   ³   cmake_vs2022_clang_cross_platform_deterministic.bat
+³   ³   cmake_vs2022_clang_double.bat
+³   ³   cmake_vs2022_cl_32bit.bat
+³   ³   cmake_vs2022_cl_arm.bat
+³   ³   cmake_vs2022_cl_arm_32bit.bat
+³   ³   cmake_vs2022_cl_arm_ec.bat
+³   ³   cmake_vs2022_cl_cross_platform_deterministic.bat
+³   ³   cmake_vs2022_cl_double.bat
+³   ³   cmake_vs2022_cl_no_object_stream.bat
+³   ³   cmake_vs2022_uwp.bat
+³   ³   cmake_vs2022_uwp_arm.bat
+³   ³   cmake_vs2026_cl.bat
+³   ³   cmake_vs2026_clang.bat
+³   ³   cmake_vs2026_clang_cross_platform_deterministic.bat
+³   ³   cmake_vs2026_clang_double.bat
+³   ³   cmake_vs2026_cl_cross_platform_deterministic.bat
+³   ³   cmake_vs2026_cl_double.bat
+³   ³   cmake_windows_mingw.sh
+³   ³   cmake_xcode_ios.sh
+³   ³   cmake_xcode_macos.sh
+³   ³   macos_install_vulkan_sdk.sh
+³   ³   mingw-w64-x86_64.cmake
+³   ³   README.md
+³   ³   ubuntu24_install_vulkan_sdk.sh
+³   ³   
+³   ÃÄÄÄAndroid
+³   ³   ³   .gitignore
+³   ³   ³   build.gradle
+³   ³   ³   gradle.properties
+³   ³   ³   gradlew
+³   ³   ³   gradlew.bat
+³   ³   ³   settings.gradle
+³   ³   ³   
+³   ³   ÃÄÄÄgradle
+³   ³   ³   ÀÄÄÄwrapper
+³   ³   ³           gradle-wrapper.jar
+³   ³   ³           gradle-wrapper.properties
+³   ³   ³           
+³   ³   ÃÄÄÄPerformanceTest
+³   ³   ³   ³   build.gradle
+³   ³   ³   ³   
+³   ³   ³   ÀÄÄÄsrc
+³   ³   ³       ÀÄÄÄmain
+³   ³   ³           ³   AndroidManifest.xml
+³   ³   ³           ³   
+³   ³   ³           ÀÄÄÄcpp
+³   ³   ³                   CMakeLists.txt
+³   ³   ³                   
+³   ³   ÀÄÄÄUnitTests
+³   ³       ³   build.gradle
+³   ³       ³   
+³   ³       ÀÄÄÄsrc
+³   ³           ÀÄÄÄmain
+³   ³               ³   AndroidManifest.xml
+³   ³               ³   
+³   ³               ÀÄÄÄcpp
+³   ³                       CMakeLists.txt
+³   ³                       
+³   ÃÄÄÄiOS
+³   ³       JoltViewerInfo.plist
+³   ³       SamplesInfo.plist
+³   ³       UnitTestsInfo.plist
+³   ³       
+³   ÃÄÄÄmacOS
+³   ³       icon.icns
+³   ³       
+³   ÀÄÄÄVS2022_CL
+³       ³   ALL_BUILD.vcxproj
+³       ³   ALL_BUILD.vcxproj.filters
+³       ³   CMakeCache.txt
+³       ³   cmake_install.cmake
+³       ³   CTestTestfile.cmake
+³       ³   HelloWorld.vcxproj
+³       ³   HelloWorld.vcxproj.filters
+³       ³   INSTALL.vcxproj
+³       ³   INSTALL.vcxproj.filters
+³       ³   Jolt.vcxproj
+³       ³   Jolt.vcxproj.filters
+³       ³   JoltConfig.cmake
+³       ³   JoltPhysics.sln
+³       ³   JoltViewer.vcxproj
+³       ³   JoltViewer.vcxproj.filters
+³       ³   PerformanceTest.vcxproj
+³       ³   PerformanceTest.vcxproj.filters
+³       ³   RUN_TESTS.vcxproj
+³       ³   RUN_TESTS.vcxproj.filters
+³       ³   Samples.vcxproj
+³       ³   Samples.vcxproj.filters
+³       ³   TestFramework.vcxproj
+³       ³   TestFramework.vcxproj.filters
+³       ³   UnitTests.vcxproj
+³       ³   UnitTests.vcxproj.filters
+³       ³   ZERO_CHECK.vcxproj
+³       ³   ZERO_CHECK.vcxproj.filters
+³       ³   
+³       ÃÄÄÄALL_BUILD.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄCMakeFiles
+³       ³   ³   cmake.check_cache
+³       ³   ³   CMakeConfigureLog.yaml
+³       ³   ³   generate.stamp
+³       ³   ³   generate.stamp.depend
+³       ³   ³   generate.stamp.list
+³       ³   ³   InstallScripts.json
+³       ³   ³   TargetDirectories.txt
+³       ³   ³   
+³       ³   ÃÄÄÄ15d992b799448847845283b235fd2bd9
+³       ³   ³       generate.stamp.rule
+³       ³   ³       INSTALL_force.rule
+³       ³   ³       RUN_TESTS_force.rule
+³       ³   ³       
+³       ³   ÃÄÄÄ4.2.3
+³       ³   ³   ³   CMakeCXXCompiler.cmake
+³       ³   ³   ³   CMakeDetermineCompilerABI_CXX.bin
+³       ³   ³   ³   CMakeRCCompiler.cmake
+³       ³   ³   ³   CMakeSystem.cmake
+³       ³   ³   ³   VCTargetsPath.txt
+³       ³   ³   ³   VCTargetsPath.vcxproj
+³       ³   ³   ³   
+³       ³   ³   ÃÄÄÄCompilerIdCXX
+³       ³   ³   ³   ³   CMakeCXXCompilerId.cpp
+³       ³   ³   ³   ³   CompilerIdCXX.exe
+³       ³   ³   ³   ³   CompilerIdCXX.vcxproj
+³       ³   ³   ³   ³   
+³       ³   ³   ³   ÃÄÄÄDebug
+³       ³   ³   ³   ³   ³   CMakeCXXCompilerId.obj
+³       ³   ³   ³   ³   ³   CompilerIdCXX.exe.recipe
+³       ³   ³   ³   ³   ³   
+³       ³   ³   ³   ³   ÀÄÄÄCompilerIdCXX.tlog
+³       ³   ³   ³   ³           CL.command.1.tlog
+³       ³   ³   ³   ³           Cl.items.tlog
+³       ³   ³   ³   ³           CL.read.1.tlog
+³       ³   ³   ³   ³           CL.write.1.tlog
+³       ³   ³   ³   ³           CompilerIdCXX.lastbuildstate
+³       ³   ³   ³   ³           link.command.1.tlog
+³       ³   ³   ³   ³           link.read.1.tlog
+³       ³   ³   ³   ³           link.secondary.1.tlog
+³       ³   ³   ³   ³           link.write.1.tlog
+³       ³   ³   ³   ³           
+³       ³   ³   ³   ÀÄÄÄtmp
+³       ³   ³   ÃÄÄÄVCTargetsPath
+³       ³   ³   ³   ÀÄÄÄx64
+³       ³   ³   ³       ÀÄÄÄDebug
+³       ³   ³   ³           ³   VCTargetsPath.recipe
+³       ³   ³   ³           ³   
+³       ³   ³   ³           ÀÄÄÄVCTargetsPath.tlog
+³       ³   ³   ³                   VCTargetsPath.lastbuildstate
+³       ³   ³   ³                   
+³       ³   ³   ÀÄÄÄx64
+³       ³   ³       ÀÄÄÄDebug
+³       ³   ÃÄÄÄCMakeScratch
+³       ³   ÃÄÄÄdc9d977f558c2a729d145e1bd2e9f2ef
+³       ³   ³       HairApplyDeltaTransform.dxil.rule
+³       ³   ³       HairApplyGlobalPose.dxil.rule
+³       ³   ³       HairCalculateCollisionPlanes.dxil.rule
+³       ³   ³       HairCalculateRenderPositions.dxil.rule
+³       ³   ³       HairGridAccumulate.dxil.rule
+³       ³   ³       HairGridClear.dxil.rule
+³       ³   ³       HairGridNormalize.dxil.rule
+³       ³   ³       HairIntegrate.dxil.rule
+³       ³   ³       HairSkinRoots.dxil.rule
+³       ³   ³       HairSkinVertices.dxil.rule
+³       ³   ³       HairTeleport.dxil.rule
+³       ³   ³       HairUpdateRoots.dxil.rule
+³       ³   ³       HairUpdateStrands.dxil.rule
+³       ³   ³       HairUpdateVelocity.dxil.rule
+³       ³   ³       HairUpdateVelocityIntegrate.dxil.rule
+³       ³   ³       TestCompute.dxil.rule
+³       ³   ³       TestCompute2.dxil.rule
+³       ³   ³       
+³       ³   ÃÄÄÄExport
+³       ³   ³   ÀÄÄÄcea1bc68d41896c5630c7e50fde4880c
+³       ³   ³           JoltConfig-debug.cmake
+³       ³   ³           JoltConfig-distribution.cmake
+³       ³   ³           JoltConfig-release.cmake
+³       ³   ³           JoltConfig.cmake
+³       ³   ³           
+³       ³   ÃÄÄÄJolt.dir
+³       ³   ³   ³   cmake_pch.cxx
+³       ³   ³   ³   
+³       ³   ³   ÃÄÄÄDebug
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÃÄÄÄDistribution
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÀÄÄÄRelease
+³       ³   ³           cmake_pch.hxx
+³       ³   ³           
+³       ³   ÃÄÄÄJoltViewer.dir
+³       ³   ³   ³   cmake_pch.cxx
+³       ³   ³   ³   
+³       ³   ³   ÃÄÄÄDebug
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÃÄÄÄDistribution
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÀÄÄÄRelease
+³       ³   ³           cmake_pch.hxx
+³       ³   ³           
+³       ³   ÃÄÄÄpkgRedirects
+³       ³   ÃÄÄÄSamples.dir
+³       ³   ³   ³   cmake_pch.cxx
+³       ³   ³   ³   
+³       ³   ³   ÃÄÄÄDebug
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÃÄÄÄDistribution
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÀÄÄÄRelease
+³       ³   ³           cmake_pch.hxx
+³       ³   ³           
+³       ³   ÃÄÄÄTestFramework.dir
+³       ³   ³   ³   cmake_pch.cxx
+³       ³   ³   ³   
+³       ³   ³   ÃÄÄÄDebug
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÃÄÄÄDistribution
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÀÄÄÄRelease
+³       ³   ³           cmake_pch.hxx
+³       ³   ³           
+³       ³   ÃÄÄÄUnitTests.dir
+³       ³   ³   ³   cmake_pch.cxx
+³       ³   ³   ³   
+³       ³   ³   ÃÄÄÄDebug
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÃÄÄÄDistribution
+³       ³   ³   ³       cmake_pch.hxx
+³       ³   ³   ³       
+³       ³   ³   ÀÄÄÄRelease
+³       ³   ³           cmake_pch.hxx
+³       ³   ³           
+³       ³   ÀÄÄÄ_CMakeLTOTest-CXX
+³       ³       ÃÄÄÄbin
+³       ³       ³   ³   ALL_BUILD.vcxproj
+³       ³       ³   ³   ALL_BUILD.vcxproj.filters
+³       ³       ³   ³   boo.vcxproj
+³       ³       ³   ³   boo.vcxproj.filters
+³       ³       ³   ³   CMakeCache.txt
+³       ³       ³   ³   cmake_install.cmake
+³       ³       ³   ³   foo.vcxproj
+³       ³       ³   ³   foo.vcxproj.filters
+³       ³       ³   ³   lto-test.sln
+³       ³       ³   ³   ZERO_CHECK.vcxproj
+³       ³       ³   ³   ZERO_CHECK.vcxproj.filters
+³       ³       ³   ³   
+³       ³       ³   ÃÄÄÄALL_BUILD.dir
+³       ³       ³   ³   ÃÄÄÄDebug
+³       ³       ³   ³   ÃÄÄÄMinSizeRel
+³       ³       ³   ³   ÃÄÄÄRelease
+³       ³       ³   ³   ÀÄÄÄRelWithDebInfo
+³       ³       ³   ÃÄÄÄboo.dir
+³       ³       ³   ³   ÃÄÄÄDebug
+³       ³       ³   ³   ³   ³   boo.exe.recipe
+³       ³       ³   ³   ³   ³   boo.iobj
+³       ³       ³   ³   ³   ³   main.obj
+³       ³       ³   ³   ³   ³   vc143.pdb
+³       ³       ³   ³   ³   ³   
+³       ³       ³   ³   ³   ÀÄÄÄboo.tlog
+³       ³       ³   ³   ³           boo.lastbuildstate
+³       ³       ³   ³   ³           CL.command.1.tlog
+³       ³       ³   ³   ³           Cl.items.tlog
+³       ³       ³   ³   ³           CL.read.1.tlog
+³       ³       ³   ³   ³           CL.write.1.tlog
+³       ³       ³   ³   ³           CustomBuild.command.1.tlog
+³       ³       ³   ³   ³           CustomBuild.read.1.tlog
+³       ³       ³   ³   ³           CustomBuild.write.1.tlog
+³       ³       ³   ³   ³           link.command.1.tlog
+³       ³       ³   ³   ³           link.read.1.tlog
+³       ³       ³   ³   ³           link.secondary.1.tlog
+³       ³       ³   ³   ³           link.write.1.tlog
+³       ³       ³   ³   ³           
+³       ³       ³   ³   ÃÄÄÄMinSizeRel
+³       ³       ³   ³   ÃÄÄÄRelease
+³       ³       ³   ³   ÀÄÄÄRelWithDebInfo
+³       ³       ³   ÃÄÄÄCMakeFiles
+³       ³       ³   ³   ³   cmake.check_cache
+³       ³       ³   ³   ³   generate.stamp
+³       ³       ³   ³   ³   generate.stamp.depend
+³       ³       ³   ³   ³   generate.stamp.list
+³       ³       ³   ³   ³   InstallScripts.json
+³       ³       ³   ³   ³   TargetDirectories.txt
+³       ³       ³   ³   ³   
+³       ³       ³   ³   ÃÄÄÄ7a771340eb1a947416917390c8e330a2
+³       ³       ³   ³   ³       generate.stamp.rule
+³       ³       ³   ³   ³       
+³       ³       ³   ³   ÀÄÄÄpkgRedirects
+³       ³       ³   ÃÄÄÄDebug
+³       ³       ³   ³       boo.exe
+³       ³       ³   ³       boo.pdb
+³       ³       ³   ³       foo.lib
+³       ³       ³   ³       foo.pdb
+³       ³       ³   ³       
+³       ³       ³   ÃÄÄÄfoo.dir
+³       ³       ³   ³   ÃÄÄÄDebug
+³       ³       ³   ³   ³   ³   foo.lib.recipe
+³       ³       ³   ³   ³   ³   foo.obj
+³       ³       ³   ³   ³   ³   
+³       ³       ³   ³   ³   ÀÄÄÄfoo.tlog
+³       ³       ³   ³   ³           CL.command.1.tlog
+³       ³       ³   ³   ³           Cl.items.tlog
+³       ³       ³   ³   ³           CL.read.1.tlog
+³       ³       ³   ³   ³           CL.write.1.tlog
+³       ³       ³   ³   ³           CustomBuild.command.1.tlog
+³       ³       ³   ³   ³           CustomBuild.read.1.tlog
+³       ³       ³   ³   ³           CustomBuild.write.1.tlog
+³       ³       ³   ³   ³           foo.lastbuildstate
+³       ³       ³   ³   ³           Lib-link.read.1.tlog
+³       ³       ³   ³   ³           Lib-link.write.1.tlog
+³       ³       ³   ³   ³           Lib.command.1.tlog
+³       ³       ³   ³   ³           
+³       ³       ³   ³   ÃÄÄÄMinSizeRel
+³       ³       ³   ³   ÃÄÄÄRelease
+³       ³       ³   ³   ÀÄÄÄRelWithDebInfo
+³       ³       ³   ÃÄÄÄx64
+³       ³       ³   ³   ÀÄÄÄDebug
+³       ³       ³   ³       ÃÄÄÄALL_BUILD
+³       ³       ³   ³       ³   ³   ALL_BUILD.recipe
+³       ³       ³   ³       ³   ³   
+³       ³       ³   ³       ³   ÀÄÄÄALL_BUILD.tlog
+³       ³       ³   ³       ³           ALL_BUILD.lastbuildstate
+³       ³       ³   ³       ³           CustomBuild.command.1.tlog
+³       ³       ³   ³       ³           CustomBuild.read.1.tlog
+³       ³       ³   ³       ³           CustomBuild.write.1.tlog
+³       ³       ³   ³       ³           
+³       ³       ³   ³       ÀÄÄÄZERO_CHECK
+³       ³       ³   ³           ³   ZERO_CHECK.recipe
+³       ³       ³   ³           ³   
+³       ³       ³   ³           ÀÄÄÄZERO_CHECK.tlog
+³       ³       ³   ³                   CustomBuild.command.1.tlog
+³       ³       ³   ³                   CustomBuild.read.1.tlog
+³       ³       ³   ³                   CustomBuild.write.1.tlog
+³       ³       ³   ³                   ZERO_CHECK.lastbuildstate
+³       ³       ³   ³                   
+³       ³       ³   ÀÄÄÄZERO_CHECK.dir
+³       ³       ³       ÃÄÄÄDebug
+³       ³       ³       ÃÄÄÄMinSizeRel
+³       ³       ³       ÃÄÄÄRelease
+³       ³       ³       ÀÄÄÄRelWithDebInfo
+³       ³       ÀÄÄÄsrc
+³       ³               CMakeLists.txt
+³       ³               foo.cpp
+³       ³               main.cpp
+³       ³               
+³       ÃÄÄÄDebug
+³       ³       Jolt.lib
+³       ³       Jolt.pdb
+³       ³       
+³       ÃÄÄÄHelloWorld.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄINSTALL.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄJolt.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ³   ³   AABBTreeBuilder.obj
+³       ³   ³   ³   Body.obj
+³       ³   ³   ³   BodyCreationSettings.obj
+³       ³   ³   ³   BodyInterface.obj
+³       ³   ³   ³   BodyManager.obj
+³       ³   ³   ³   BoxShape.obj
+³       ³   ³   ³   BroadPhase.obj
+³       ³   ³   ³   BroadPhaseBruteForce.obj
+³       ³   ³   ³   BroadPhaseQuadTree.obj
+³       ³   ³   ³   CapsuleShape.obj
+³       ³   ³   ³   CastConvexVsTriangles.obj
+³       ³   ³   ³   CastSphereVsTriangles.obj
+³       ³   ³   ³   Character.obj
+³       ³   ³   ³   CharacterBase.obj
+³       ³   ³   ³   CharacterVirtual.obj
+³       ³   ³   ³   cmake_pch.obj
+³       ³   ³   ³   cmake_pch.pch
+³       ³   ³   ³   CollideConvexVsTriangles.obj
+³       ³   ³   ³   CollideSphereVsTriangles.obj
+³       ³   ³   ³   CollisionDispatch.obj
+³       ³   ³   ³   CollisionGroup.obj
+³       ³   ³   ³   Color.obj
+³       ³   ³   ³   CompoundShape.obj
+³       ³   ³   ³   ComputeBufferCPU.obj
+³       ³   ³   ³   ComputeBufferDX12.obj
+³       ³   ³   ³   ComputeQueueCPU.obj
+³       ³   ³   ³   ComputeQueueDX12.obj
+³       ³   ³   ³   ComputeSystem.obj
+³       ³   ³   ³   ComputeSystemCPU.obj
+³       ³   ³   ³   ComputeSystemDX12.obj
+³       ³   ³   ³   ComputeSystemDX12Impl.obj
+³       ³   ³   ³   ConeConstraint.obj
+³       ³   ³   ³   Constraint.obj
+³       ³   ³   ³   ConstraintManager.obj
+³       ³   ³   ³   ContactConstraintManager.obj
+³       ³   ³   ³   ConvexHullBuilder.obj
+³       ³   ³   ³   ConvexHullBuilder2D.obj
+³       ³   ³   ³   ConvexHullShape.obj
+³       ³   ³   ³   ConvexShape.obj
+³       ³   ³   ³   CylinderShape.obj
+³       ³   ³   ³   DebugRenderer.obj
+³       ³   ³   ³   DebugRendererPlayback.obj
+³       ³   ³   ³   DebugRendererRecorder.obj
+³       ³   ³   ³   DebugRendererSimple.obj
+³       ³   ³   ³   DecoratedShape.obj
+³       ³   ³   ³   DeterminismLog.obj
+³       ³   ³   ³   DistanceConstraint.obj
+³       ³   ³   ³   EmptyShape.obj
+³       ³   ³   ³   EstimateCollisionResponse.obj
+³       ³   ³   ³   Factory.obj
+³       ³   ³   ³   FixedConstraint.obj
+³       ³   ³   ³   GearConstraint.obj
+³       ³   ³   ³   GroupFilter.obj
+³       ³   ³   ³   GroupFilterTable.obj
+³       ³   ³   ³   Hair.obj
+³       ³   ³   ³   HairSettings.obj
+³       ³   ³   ³   HairShaders.obj
+³       ³   ³   ³   HairWrapper.obj
+³       ³   ³   ³   HeightFieldShape.obj
+³       ³   ³   ³   HingeConstraint.obj
+³       ³   ³   ³   Indexify.obj
+³       ³   ³   ³   IslandBuilder.obj
+³       ³   ³   ³   IssueReporting.obj
+³       ³   ³   ³   JobSystemSingleThreaded.obj
+³       ³   ³   ³   JobSystemThreadPool.obj
+³       ³   ³   ³   JobSystemWithBarrier.obj
+³       ³   ³   ³   Jolt.lib.recipe
+³       ³   ³   ³   Jolt.log
+³       ³   ³   ³   LargeIslandSplitter.obj
+³       ³   ³   ³   LinearCurve.obj
+³       ³   ³   ³   ManifoldBetweenTwoFaces.obj
+³       ³   ³   ³   MassProperties.obj
+³       ³   ³   ³   Memory.obj
+³       ³   ³   ³   MeshShape.obj
+³       ³   ³   ³   MotionProperties.obj
+³       ³   ³   ³   MotorcycleController.obj
+³       ³   ³   ³   MotorSettings.obj
+³       ³   ³   ³   MutableCompoundShape.obj
+³       ³   ³   ³   NarrowPhaseQuery.obj
+³       ³   ³   ³   NarrowPhaseStats.obj
+³       ³   ³   ³   ObjectStream.obj
+³       ³   ³   ³   ObjectStreamBinaryIn.obj
+³       ³   ³   ³   ObjectStreamBinaryOut.obj
+³       ³   ³   ³   ObjectStreamIn.obj
+³       ³   ³   ³   ObjectStreamOut.obj
+³       ³   ³   ³   ObjectStreamTextIn.obj
+³       ³   ³   ³   ObjectStreamTextOut.obj
+³       ³   ³   ³   OffsetCenterOfMassShape.obj
+³       ³   ³   ³   OrientedBox.obj
+³       ³   ³   ³   PathConstraint.obj
+³       ³   ³   ³   PathConstraintPath.obj
+³       ³   ³   ³   PathConstraintPathHermite.obj
+³       ³   ³   ³   PhysicsMaterial.obj
+³       ³   ³   ³   PhysicsMaterialSimple.obj
+³       ³   ³   ³   PhysicsScene.obj
+³       ³   ³   ³   PhysicsSystem.obj
+³       ³   ³   ³   PhysicsUpdateContext.obj
+³       ³   ³   ³   PlaneShape.obj
+³       ³   ³   ³   PointConstraint.obj
+³       ³   ³   ³   Profiler.obj
+³       ³   ³   ³   PulleyConstraint.obj
+³       ³   ³   ³   QuadTree.obj
+³       ³   ³   ³   RackAndPinionConstraint.obj
+³       ³   ³   ³   Ragdoll.obj
+³       ³   ³   ³   RegisterTypes.obj
+³       ³   ³   ³   RotatedTranslatedShape.obj
+³       ³   ³   ³   RTTI.obj
+³       ³   ³   ³   ScaledShape.obj
+³       ³   ³   ³   Semaphore.obj
+³       ³   ³   ³   SerializableObject.obj
+³       ³   ³   ³   Shape.obj
+³       ³   ³   ³   SixDOFConstraint.obj
+³       ³   ³   ³   SkeletalAnimation.obj
+³       ³   ³   ³   Skeleton.obj
+³       ³   ³   ³   SkeletonMapper.obj
+³       ³   ³   ³   SkeletonPose.obj
+³       ³   ³   ³   SliderConstraint.obj
+³       ³   ³   ³   SoftBodyCreationSettings.obj
+³       ³   ³   ³   SoftBodyMotionProperties.obj
+³       ³   ³   ³   SoftBodyShape.obj
+³       ³   ³   ³   SoftBodySharedSettings.obj
+³       ³   ³   ³   SphereShape.obj
+³       ³   ³   ³   SpringSettings.obj
+³       ³   ³   ³   StateRecorderImpl.obj
+³       ³   ³   ³   StaticCompoundShape.obj
+³       ³   ³   ³   StringTools.obj
+³       ³   ³   ³   SwingTwistConstraint.obj
+³       ³   ³   ³   TaperedCapsuleShape.obj
+³       ³   ³   ³   TaperedCylinderShape.obj
+³       ³   ³   ³   TestComputeWrapper.obj
+³       ³   ³   ³   TickCounter.obj
+³       ³   ³   ³   TrackedVehicleController.obj
+³       ³   ³   ³   TransformedShape.obj
+³       ³   ³   ³   TriangleShape.obj
+³       ³   ³   ³   TriangleSplitter.obj
+³       ³   ³   ³   TriangleSplitterBinning.obj
+³       ³   ³   ³   TriangleSplitterMean.obj
+³       ³   ³   ³   TwoBodyConstraint.obj
+³       ³   ³   ³   TypeDeclarations.obj
+³       ³   ³   ³   Vec3.obj
+³       ³   ³   ³   VehicleAntiRollBar.obj
+³       ³   ³   ³   VehicleCollisionTester.obj
+³       ³   ³   ³   VehicleConstraint.obj
+³       ³   ³   ³   VehicleController.obj
+³       ³   ³   ³   VehicleDifferential.obj
+³       ³   ³   ³   VehicleEngine.obj
+³       ³   ³   ³   VehicleTrack.obj
+³       ³   ³   ³   VehicleTransmission.obj
+³       ³   ³   ³   Wheel.obj
+³       ³   ³   ³   WheeledVehicleController.obj
+³       ³   ³   ³   
+³       ³   ³   ÀÄÄÄJolt.tlog
+³       ³   ³           CL.command.1.tlog
+³       ³   ³           Cl.items.tlog
+³       ³   ³           CL.read.1.tlog
+³       ³   ³           CL.write.1.tlog
+³       ³   ³           CustomBuild.command.1.tlog
+³       ³   ³           CustomBuild.read.1.tlog
+³       ³   ³           CustomBuild.write.1.tlog
+³       ³   ³           Jolt.lastbuildstate
+³       ³   ³           Lib-link.read.1.tlog
+³       ³   ³           Lib-link.write.1.tlog
+³       ³   ³           Lib.command.1.tlog
+³       ³   ³           
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ³       ³   AABBTreeBuilder.obj
+³       ³       ³   Body.obj
+³       ³       ³   BodyCreationSettings.obj
+³       ³       ³   BodyInterface.obj
+³       ³       ³   BodyManager.obj
+³       ³       ³   BoxShape.obj
+³       ³       ³   BroadPhase.obj
+³       ³       ³   BroadPhaseBruteForce.obj
+³       ³       ³   BroadPhaseQuadTree.obj
+³       ³       ³   CapsuleShape.obj
+³       ³       ³   CastConvexVsTriangles.obj
+³       ³       ³   CastSphereVsTriangles.obj
+³       ³       ³   Character.obj
+³       ³       ³   CharacterBase.obj
+³       ³       ³   CharacterVirtual.obj
+³       ³       ³   cmake_pch.obj
+³       ³       ³   cmake_pch.pch
+³       ³       ³   CollideConvexVsTriangles.obj
+³       ³       ³   CollideSphereVsTriangles.obj
+³       ³       ³   CollisionDispatch.obj
+³       ³       ³   CollisionGroup.obj
+³       ³       ³   Color.obj
+³       ³       ³   CompoundShape.obj
+³       ³       ³   ComputeBufferCPU.obj
+³       ³       ³   ComputeBufferDX12.obj
+³       ³       ³   ComputeQueueCPU.obj
+³       ³       ³   ComputeQueueDX12.obj
+³       ³       ³   ComputeSystem.obj
+³       ³       ³   ComputeSystemCPU.obj
+³       ³       ³   ComputeSystemDX12.obj
+³       ³       ³   ComputeSystemDX12Impl.obj
+³       ³       ³   ConeConstraint.obj
+³       ³       ³   Constraint.obj
+³       ³       ³   ConstraintManager.obj
+³       ³       ³   ContactConstraintManager.obj
+³       ³       ³   ConvexHullBuilder.obj
+³       ³       ³   ConvexHullBuilder2D.obj
+³       ³       ³   ConvexHullShape.obj
+³       ³       ³   ConvexShape.obj
+³       ³       ³   CylinderShape.obj
+³       ³       ³   DebugRenderer.obj
+³       ³       ³   DebugRendererPlayback.obj
+³       ³       ³   DebugRendererRecorder.obj
+³       ³       ³   DebugRendererSimple.obj
+³       ³       ³   DecoratedShape.obj
+³       ³       ³   DeterminismLog.obj
+³       ³       ³   DistanceConstraint.obj
+³       ³       ³   EmptyShape.obj
+³       ³       ³   EstimateCollisionResponse.obj
+³       ³       ³   Factory.obj
+³       ³       ³   FixedConstraint.obj
+³       ³       ³   GearConstraint.obj
+³       ³       ³   GroupFilter.obj
+³       ³       ³   GroupFilterTable.obj
+³       ³       ³   Hair.obj
+³       ³       ³   HairSettings.obj
+³       ³       ³   HairShaders.obj
+³       ³       ³   HairWrapper.obj
+³       ³       ³   HeightFieldShape.obj
+³       ³       ³   HingeConstraint.obj
+³       ³       ³   Indexify.obj
+³       ³       ³   IslandBuilder.obj
+³       ³       ³   IssueReporting.obj
+³       ³       ³   JobSystemSingleThreaded.obj
+³       ³       ³   JobSystemThreadPool.obj
+³       ³       ³   JobSystemWithBarrier.obj
+³       ³       ³   Jolt.lib.recipe
+³       ³       ³   Jolt.log
+³       ³       ³   LargeIslandSplitter.obj
+³       ³       ³   LinearCurve.obj
+³       ³       ³   ManifoldBetweenTwoFaces.obj
+³       ³       ³   MassProperties.obj
+³       ³       ³   Memory.obj
+³       ³       ³   MeshShape.obj
+³       ³       ³   MotionProperties.obj
+³       ³       ³   MotorcycleController.obj
+³       ³       ³   MotorSettings.obj
+³       ³       ³   MutableCompoundShape.obj
+³       ³       ³   NarrowPhaseQuery.obj
+³       ³       ³   NarrowPhaseStats.obj
+³       ³       ³   ObjectStream.obj
+³       ³       ³   ObjectStreamBinaryIn.obj
+³       ³       ³   ObjectStreamBinaryOut.obj
+³       ³       ³   ObjectStreamIn.obj
+³       ³       ³   ObjectStreamOut.obj
+³       ³       ³   ObjectStreamTextIn.obj
+³       ³       ³   ObjectStreamTextOut.obj
+³       ³       ³   OffsetCenterOfMassShape.obj
+³       ³       ³   OrientedBox.obj
+³       ³       ³   PathConstraint.obj
+³       ³       ³   PathConstraintPath.obj
+³       ³       ³   PathConstraintPathHermite.obj
+³       ³       ³   PhysicsMaterial.obj
+³       ³       ³   PhysicsMaterialSimple.obj
+³       ³       ³   PhysicsScene.obj
+³       ³       ³   PhysicsSystem.obj
+³       ³       ³   PhysicsUpdateContext.obj
+³       ³       ³   PlaneShape.obj
+³       ³       ³   PointConstraint.obj
+³       ³       ³   Profiler.obj
+³       ³       ³   PulleyConstraint.obj
+³       ³       ³   QuadTree.obj
+³       ³       ³   RackAndPinionConstraint.obj
+³       ³       ³   Ragdoll.obj
+³       ³       ³   RegisterTypes.obj
+³       ³       ³   RotatedTranslatedShape.obj
+³       ³       ³   RTTI.obj
+³       ³       ³   ScaledShape.obj
+³       ³       ³   Semaphore.obj
+³       ³       ³   SerializableObject.obj
+³       ³       ³   Shape.obj
+³       ³       ³   SixDOFConstraint.obj
+³       ³       ³   SkeletalAnimation.obj
+³       ³       ³   Skeleton.obj
+³       ³       ³   SkeletonMapper.obj
+³       ³       ³   SkeletonPose.obj
+³       ³       ³   SliderConstraint.obj
+³       ³       ³   SoftBodyCreationSettings.obj
+³       ³       ³   SoftBodyMotionProperties.obj
+³       ³       ³   SoftBodyShape.obj
+³       ³       ³   SoftBodySharedSettings.obj
+³       ³       ³   SphereShape.obj
+³       ³       ³   SpringSettings.obj
+³       ³       ³   StateRecorderImpl.obj
+³       ³       ³   StaticCompoundShape.obj
+³       ³       ³   StringTools.obj
+³       ³       ³   SwingTwistConstraint.obj
+³       ³       ³   TaperedCapsuleShape.obj
+³       ³       ³   TaperedCylinderShape.obj
+³       ³       ³   TestComputeWrapper.obj
+³       ³       ³   TickCounter.obj
+³       ³       ³   TrackedVehicleController.obj
+³       ³       ³   TransformedShape.obj
+³       ³       ³   TriangleShape.obj
+³       ³       ³   TriangleSplitter.obj
+³       ³       ³   TriangleSplitterBinning.obj
+³       ³       ³   TriangleSplitterMean.obj
+³       ³       ³   TwoBodyConstraint.obj
+³       ³       ³   TypeDeclarations.obj
+³       ³       ³   Vec3.obj
+³       ³       ³   VehicleAntiRollBar.obj
+³       ³       ³   VehicleCollisionTester.obj
+³       ³       ³   VehicleConstraint.obj
+³       ³       ³   VehicleController.obj
+³       ³       ³   VehicleDifferential.obj
+³       ³       ³   VehicleEngine.obj
+³       ³       ³   VehicleTrack.obj
+³       ³       ³   VehicleTransmission.obj
+³       ³       ³   Wheel.obj
+³       ³       ³   WheeledVehicleController.obj
+³       ³       ³   
+³       ³       ÀÄÄÄJolt.tlog
+³       ³               CL.command.1.tlog
+³       ³               Cl.items.tlog
+³       ³               CL.read.1.tlog
+³       ³               CL.write.1.tlog
+³       ³               CustomBuild.command.1.tlog
+³       ³               CustomBuild.read.1.tlog
+³       ³               CustomBuild.write.1.tlog
+³       ³               Jolt.lastbuildstate
+³       ³               Lib-link.read.1.tlog
+³       ³               Lib-link.write.1.tlog
+³       ³               Lib.command.1.tlog
+³       ³               
+³       ÃÄÄÄJoltViewer.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄPerformanceTest.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄRelease
+³       ³       Jolt.lib
+³       ³       Jolt.pdb
+³       ³       
+³       ÃÄÄÄRUN_TESTS.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄSamples.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄTestFramework.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄUnitTests.dir
+³       ³   ÃÄÄÄDebug
+³       ³   ÃÄÄÄDistribution
+³       ³   ÀÄÄÄRelease
+³       ÃÄÄÄx64
+³       ³   ÃÄÄÄDebug
+³       ³   ³   ÀÄÄÄZERO_CHECK
+³       ³   ³       ³   ZERO_CHECK.log
+³       ³   ³       ³   ZERO_CHECK.recipe
+³       ³   ³       ³   
+³       ³   ³       ÀÄÄÄZERO_CHECK.tlog
+³       ³   ³               CustomBuild.command.1.tlog
+³       ³   ³               CustomBuild.read.1.tlog
+³       ³   ³               CustomBuild.write.1.tlog
+³       ³   ³               ZERO_CHECK.lastbuildstate
+³       ³   ³               
+³       ³   ÀÄÄÄRelease
+³       ³       ÀÄÄÄZERO_CHECK
+³       ³           ³   ZERO_CHECK.log
+³       ³           ³   ZERO_CHECK.recipe
+³       ³           ³   
+³       ³           ÀÄÄÄZERO_CHECK.tlog
+³       ³                   CustomBuild.command.1.tlog
+³       ³                   CustomBuild.read.1.tlog
+³       ³                   CustomBuild.write.1.tlog
+³       ³                   ZERO_CHECK.lastbuildstate
+³       ³                   
+³       ÀÄÄÄZERO_CHECK.dir
+³           ÃÄÄÄDebug
+³           ÃÄÄÄDistribution
+³           ÀÄÄÄRelease
+ÃÄÄÄDocs
+³   ³   APIChanges.md
+³   ³   Architecture.md
+³   ³   Logo.png
+³   ³   LogoDark.png
+³   ³   LogoSmall.png
+³   ³   PerformanceTest.md
+³   ³   PhysicsSystemUpdate.drawio
+³   ³   PhysicsSystemUpdate.svg
+³   ³   ProjectsUsingJolt.md
+³   ³   ReleaseNotes.md
+³   ³   Samples.md
+³   ³   SwingTwistConstraint.png
+³   ³   
+³   ÀÄÄÄImages
+³           ActiveEdge.jpg
+³           ActiveVsInactiveContactNormal.jpg
+³           CollisionFlow.jpg
+³           ConvexRadius.jpg
+³           EllipsoidAABB.png
+³           GhostCollision.jpg
+³           LongAndThin.jpg
+³           MotionQuality.jpg
+³           MotorDamping.jpg
+³           MotorFrequency.jpg
+³           QuadTreeExample.png
+³           ShapeCenterOfMass.jpg
+³           SimulationIsland.jpg
+³           SoftBodySkinnedConstraint.jpg
+³           
+ÃÄÄÄHelloWorld
+³       HelloWorld.cmake
+³       HelloWorld.cpp
+³       
+ÃÄÄÄJolt
+³   ³   ConfigurationString.h
+³   ³   Jolt.cmake
+³   ³   Jolt.h
+³   ³   Jolt.natvis
+³   ³   RegisterTypes.cpp
+³   ³   RegisterTypes.h
+³   ³   
+³   ÃÄÄÄAABBTree
+³   ³   ³   AABBTreeBuilder.cpp
+³   ³   ³   AABBTreeBuilder.h
+³   ³   ³   AABBTreeToBuffer.h
+³   ³   ³   
+³   ³   ÃÄÄÄNodeCodec
+³   ³   ³       NodeCodecQuadTreeHalfFloat.h
+³   ³   ³       
+³   ³   ÀÄÄÄTriangleCodec
+³   ³           TriangleCodecIndexed8BitPackSOA4Flags.h
+³   ³           
+³   ÃÄÄÄCompute
+³   ³   ³   ComputeBuffer.h
+³   ³   ³   ComputeQueue.h
+³   ³   ³   ComputeShader.h
+³   ³   ³   ComputeSystem.cpp
+³   ³   ³   ComputeSystem.h
+³   ³   ³   
+³   ³   ÃÄÄÄCPU
+³   ³   ³       ComputeBufferCPU.cpp
+³   ³   ³       ComputeBufferCPU.h
+³   ³   ³       ComputeQueueCPU.cpp
+³   ³   ³       ComputeQueueCPU.h
+³   ³   ³       ComputeShaderCPU.h
+³   ³   ³       ComputeSystemCPU.cpp
+³   ³   ³       ComputeSystemCPU.h
+³   ³   ³       HLSLToCPP.h
+³   ³   ³       ShaderWrapper.h
+³   ³   ³       WrapShaderBegin.h
+³   ³   ³       WrapShaderBindings.h
+³   ³   ³       WrapShaderEnd.h
+³   ³   ³       
+³   ³   ÃÄÄÄDX12
+³   ³   ³       ComputeBufferDX12.cpp
+³   ³   ³       ComputeBufferDX12.h
+³   ³   ³       ComputeQueueDX12.cpp
+³   ³   ³       ComputeQueueDX12.h
+³   ³   ³       ComputeShaderDX12.h
+³   ³   ³       ComputeSystemDX12.cpp
+³   ³   ³       ComputeSystemDX12.h
+³   ³   ³       ComputeSystemDX12Impl.cpp
+³   ³   ³       ComputeSystemDX12Impl.h
+³   ³   ³       IncludeDX12.h
+³   ³   ³       
+³   ³   ÃÄÄÄMTL
+³   ³   ³       ComputeBufferMTL.h
+³   ³   ³       ComputeBufferMTL.mm
+³   ³   ³       ComputeQueueMTL.h
+³   ³   ³       ComputeQueueMTL.mm
+³   ³   ³       ComputeShaderMTL.h
+³   ³   ³       ComputeShaderMTL.mm
+³   ³   ³       ComputeSystemMTL.h
+³   ³   ³       ComputeSystemMTL.mm
+³   ³   ³       ComputeSystemMTLImpl.h
+³   ³   ³       ComputeSystemMTLImpl.mm
+³   ³   ³       
+³   ³   ÀÄÄÄVK
+³   ³           BufferVK.h
+³   ³           ComputeBufferVK.cpp
+³   ³           ComputeBufferVK.h
+³   ³           ComputeQueueVK.cpp
+³   ³           ComputeQueueVK.h
+³   ³           ComputeShaderVK.cpp
+³   ³           ComputeShaderVK.h
+³   ³           ComputeSystemVK.cpp
+³   ³           ComputeSystemVK.h
+³   ³           ComputeSystemVKImpl.cpp
+³   ³           ComputeSystemVKImpl.h
+³   ³           ComputeSystemVKWithAllocator.cpp
+³   ³           ComputeSystemVKWithAllocator.h
+³   ³           IncludeVK.h
+³   ³           
+³   ÃÄÄÄCore
+³   ³       ARMNeon.h
+³   ³       Array.h
+³   ³       Atomics.h
+³   ³       BinaryHeap.h
+³   ³       ByteBuffer.h
+³   ³       Color.cpp
+³   ³       Color.h
+³   ³       Core.h
+³   ³       Factory.cpp
+³   ³       Factory.h
+³   ³       FixedSizeFreeList.h
+³   ³       FixedSizeFreeList.inl
+³   ³       FPControlWord.h
+³   ³       FPException.h
+³   ³       FPFlushDenormals.h
+³   ³       HashCombine.h
+³   ³       HashTable.h
+³   ³       IncludeWindows.h
+³   ³       InsertionSort.h
+³   ³       IssueReporting.cpp
+³   ³       IssueReporting.h
+³   ³       JobSystem.h
+³   ³       JobSystem.inl
+³   ³       JobSystemSingleThreaded.cpp
+³   ³       JobSystemSingleThreaded.h
+³   ³       JobSystemThreadPool.cpp
+³   ³       JobSystemThreadPool.h
+³   ³       JobSystemWithBarrier.cpp
+³   ³       JobSystemWithBarrier.h
+³   ³       LinearCurve.cpp
+³   ³       LinearCurve.h
+³   ³       LockFreeHashMap.h
+³   ³       LockFreeHashMap.inl
+³   ³       LSANSuppressions.h
+³   ³       Memory.cpp
+³   ³       Memory.h
+³   ³       Mutex.h
+³   ³       MutexArray.h
+³   ³       NonCopyable.h
+³   ³       ObjectToIDMap.h
+³   ³       Prefetch.h
+³   ³       Profiler.cpp
+³   ³       Profiler.h
+³   ³       Profiler.inl
+³   ³       QuickSort.h
+³   ³       Reference.h
+³   ³       Result.h
+³   ³       RISCVVector.h
+³   ³       RTTI.cpp
+³   ³       RTTI.h
+³   ³       ScopeExit.h
+³   ³       Semaphore.cpp
+³   ³       Semaphore.h
+³   ³       StaticArray.h
+³   ³       STLAlignedAllocator.h
+³   ³       STLAllocator.h
+³   ³       STLLocalAllocator.h
+³   ³       STLTempAllocator.h
+³   ³       StreamIn.h
+³   ³       StreamOut.h
+³   ³       StreamUtils.h
+³   ³       StreamWrapper.h
+³   ³       StridedPtr.h
+³   ³       StringTools.cpp
+³   ³       StringTools.h
+³   ³       TempAllocator.h
+³   ³       TickCounter.cpp
+³   ³       TickCounter.h
+³   ³       UnorderedMap.h
+³   ³       UnorderedMapFwd.h
+³   ³       UnorderedSet.h
+³   ³       UnorderedSetFwd.h
+³   ³       
+³   ÃÄÄÄGeometry
+³   ³       AABox.h
+³   ³       AABox4.h
+³   ³       ClipPoly.h
+³   ³       ClosestPoint.h
+³   ³       ConvexHullBuilder.cpp
+³   ³       ConvexHullBuilder.h
+³   ³       ConvexHullBuilder2D.cpp
+³   ³       ConvexHullBuilder2D.h
+³   ³       ConvexSupport.h
+³   ³       Ellipse.h
+³   ³       EPAConvexHullBuilder.h
+³   ³       EPAPenetrationDepth.h
+³   ³       GJKClosestPoint.h
+³   ³       IndexedTriangle.h
+³   ³       Indexify.cpp
+³   ³       Indexify.h
+³   ³       MortonCode.h
+³   ³       OrientedBox.cpp
+³   ³       OrientedBox.h
+³   ³       Plane.h
+³   ³       RayAABox.h
+³   ³       RayCapsule.h
+³   ³       RayCylinder.h
+³   ³       RaySphere.h
+³   ³       RayTriangle.h
+³   ³       Sphere.h
+³   ³       Triangle.h
+³   ³       
+³   ÃÄÄÄMath
+³   ³       BVec16.h
+³   ³       BVec16.inl
+³   ³       DMat44.h
+³   ³       DMat44.inl
+³   ³       Double3.h
+³   ³       DVec3.h
+³   ³       DVec3.inl
+³   ³       DynMatrix.h
+³   ³       EigenValueSymmetric.h
+³   ³       FindRoot.h
+³   ³       Float2.h
+³   ³       Float3.h
+³   ³       Float4.h
+³   ³       GaussianElimination.h
+³   ³       HalfFloat.h
+³   ³       Mat44.h
+³   ³       Mat44.inl
+³   ³       Math.h
+³   ³       MathTypes.h
+³   ³       Matrix.h
+³   ³       Quat.h
+³   ³       Quat.inl
+³   ³       Real.h
+³   ³       Swizzle.h
+³   ³       Trigonometry.h
+³   ³       UVec4.h
+³   ³       UVec4.inl
+³   ³       Vec3.cpp
+³   ³       Vec3.h
+³   ³       Vec3.inl
+³   ³       Vec4.h
+³   ³       Vec4.inl
+³   ³       Vector.h
+³   ³       
+³   ÃÄÄÄObjectStream
+³   ³       GetPrimitiveTypeOfType.h
+³   ³       ObjectStream.cpp
+³   ³       ObjectStream.h
+³   ³       ObjectStreamBinaryIn.cpp
+³   ³       ObjectStreamBinaryIn.h
+³   ³       ObjectStreamBinaryOut.cpp
+³   ³       ObjectStreamBinaryOut.h
+³   ³       ObjectStreamIn.cpp
+³   ³       ObjectStreamIn.h
+³   ³       ObjectStreamOut.cpp
+³   ³       ObjectStreamOut.h
+³   ³       ObjectStreamTextIn.cpp
+³   ³       ObjectStreamTextIn.h
+³   ³       ObjectStreamTextOut.cpp
+³   ³       ObjectStreamTextOut.h
+³   ³       ObjectStreamTypes.h
+³   ³       SerializableAttribute.h
+³   ³       SerializableAttributeEnum.h
+³   ³       SerializableAttributeTyped.h
+³   ³       SerializableObject.cpp
+³   ³       SerializableObject.h
+³   ³       TypeDeclarations.cpp
+³   ³       TypeDeclarations.h
+³   ³       
+³   ÃÄÄÄPhysics
+³   ³   ³   DeterminismLog.cpp
+³   ³   ³   DeterminismLog.h
+³   ³   ³   EActivation.h
+³   ³   ³   EPhysicsUpdateError.h
+³   ³   ³   IslandBuilder.cpp
+³   ³   ³   IslandBuilder.h
+³   ³   ³   LargeIslandSplitter.cpp
+³   ³   ³   LargeIslandSplitter.h
+³   ³   ³   PhysicsLock.h
+³   ³   ³   PhysicsScene.cpp
+³   ³   ³   PhysicsScene.h
+³   ³   ³   PhysicsSettings.h
+³   ³   ³   PhysicsStepListener.h
+³   ³   ³   PhysicsSystem.cpp
+³   ³   ³   PhysicsSystem.h
+³   ³   ³   PhysicsUpdateContext.cpp
+³   ³   ³   PhysicsUpdateContext.h
+³   ³   ³   StateRecorder.h
+³   ³   ³   StateRecorderImpl.cpp
+³   ³   ³   StateRecorderImpl.h
+³   ³   ³   
+³   ³   ÃÄÄÄBody
+³   ³   ³       AllowedDOFs.h
+³   ³   ³       Body.cpp
+³   ³   ³       Body.h
+³   ³   ³       Body.inl
+³   ³   ³       BodyAccess.h
+³   ³   ³       BodyActivationListener.h
+³   ³   ³       BodyCreationSettings.cpp
+³   ³   ³       BodyCreationSettings.h
+³   ³   ³       BodyFilter.h
+³   ³   ³       BodyID.h
+³   ³   ³       BodyInterface.cpp
+³   ³   ³       BodyInterface.h
+³   ³   ³       BodyLock.h
+³   ³   ³       BodyLockInterface.h
+³   ³   ³       BodyLockMulti.h
+³   ³   ³       BodyManager.cpp
+³   ³   ³       BodyManager.h
+³   ³   ³       BodyPair.h
+³   ³   ³       BodyType.h
+³   ³   ³       MassProperties.cpp
+³   ³   ³       MassProperties.h
+³   ³   ³       MotionProperties.cpp
+³   ³   ³       MotionProperties.h
+³   ³   ³       MotionProperties.inl
+³   ³   ³       MotionQuality.h
+³   ³   ³       MotionType.h
+³   ³   ³       
+³   ³   ÃÄÄÄCharacter
+³   ³   ³       Character.cpp
+³   ³   ³       Character.h
+³   ³   ³       CharacterBase.cpp
+³   ³   ³       CharacterBase.h
+³   ³   ³       CharacterID.h
+³   ³   ³       CharacterVirtual.cpp
+³   ³   ³       CharacterVirtual.h
+³   ³   ³       
+³   ³   ÃÄÄÄCollision
+³   ³   ³   ³   AABoxCast.h
+³   ³   ³   ³   ActiveEdgeMode.h
+³   ³   ³   ³   ActiveEdges.h
+³   ³   ³   ³   BackFaceMode.h
+³   ³   ³   ³   CastConvexVsTriangles.cpp
+³   ³   ³   ³   CastConvexVsTriangles.h
+³   ³   ³   ³   CastResult.h
+³   ³   ³   ³   CastSphereVsTriangles.cpp
+³   ³   ³   ³   CastSphereVsTriangles.h
+³   ³   ³   ³   CollectFacesMode.h
+³   ³   ³   ³   CollideConvexVsTriangles.cpp
+³   ³   ³   ³   CollideConvexVsTriangles.h
+³   ³   ³   ³   CollidePointResult.h
+³   ³   ³   ³   CollideShape.h
+³   ³   ³   ³   CollideShapeVsShapePerLeaf.h
+³   ³   ³   ³   CollideSoftBodyVertexIterator.h
+³   ³   ³   ³   CollideSoftBodyVerticesVsTriangles.h
+³   ³   ³   ³   CollideSphereVsTriangles.cpp
+³   ³   ³   ³   CollideSphereVsTriangles.h
+³   ³   ³   ³   CollisionCollector.h
+³   ³   ³   ³   CollisionCollectorImpl.h
+³   ³   ³   ³   CollisionDispatch.cpp
+³   ³   ³   ³   CollisionDispatch.h
+³   ³   ³   ³   CollisionGroup.cpp
+³   ³   ³   ³   CollisionGroup.h
+³   ³   ³   ³   ContactListener.h
+³   ³   ³   ³   EstimateCollisionResponse.cpp
+³   ³   ³   ³   EstimateCollisionResponse.h
+³   ³   ³   ³   GroupFilter.cpp
+³   ³   ³   ³   GroupFilter.h
+³   ³   ³   ³   GroupFilterTable.cpp
+³   ³   ³   ³   GroupFilterTable.h
+³   ³   ³   ³   InternalEdgeRemovingCollector.h
+³   ³   ³   ³   ManifoldBetweenTwoFaces.cpp
+³   ³   ³   ³   ManifoldBetweenTwoFaces.h
+³   ³   ³   ³   NarrowPhaseQuery.cpp
+³   ³   ³   ³   NarrowPhaseQuery.h
+³   ³   ³   ³   NarrowPhaseStats.cpp
+³   ³   ³   ³   NarrowPhaseStats.h
+³   ³   ³   ³   ObjectLayer.h
+³   ³   ³   ³   ObjectLayerPairFilterMask.h
+³   ³   ³   ³   ObjectLayerPairFilterTable.h
+³   ³   ³   ³   PhysicsMaterial.cpp
+³   ³   ³   ³   PhysicsMaterial.h
+³   ³   ³   ³   PhysicsMaterialSimple.cpp
+³   ³   ³   ³   PhysicsMaterialSimple.h
+³   ³   ³   ³   RayCast.h
+³   ³   ³   ³   ShapeCast.h
+³   ³   ³   ³   ShapeFilter.h
+³   ³   ³   ³   SimShapeFilter.h
+³   ³   ³   ³   SimShapeFilterWrapper.h
+³   ³   ³   ³   SortReverseAndStore.h
+³   ³   ³   ³   TransformedShape.cpp
+³   ³   ³   ³   TransformedShape.h
+³   ³   ³   ³   
+³   ³   ³   ÃÄÄÄBroadPhase
+³   ³   ³   ³       BroadPhase.cpp
+³   ³   ³   ³       BroadPhase.h
+³   ³   ³   ³       BroadPhaseBruteForce.cpp
+³   ³   ³   ³       BroadPhaseBruteForce.h
+³   ³   ³   ³       BroadPhaseLayer.h
+³   ³   ³   ³       BroadPhaseLayerInterfaceMask.h
+³   ³   ³   ³       BroadPhaseLayerInterfaceTable.h
+³   ³   ³   ³       BroadPhaseQuadTree.cpp
+³   ³   ³   ³       BroadPhaseQuadTree.h
+³   ³   ³   ³       BroadPhaseQuery.h
+³   ³   ³   ³       ObjectVsBroadPhaseLayerFilterMask.h
+³   ³   ³   ³       ObjectVsBroadPhaseLayerFilterTable.h
+³   ³   ³   ³       QuadTree.cpp
+³   ³   ³   ³       QuadTree.h
+³   ³   ³   ³       
+³   ³   ³   ÀÄÄÄShape
+³   ³   ³           BoxShape.cpp
+³   ³   ³           BoxShape.h
+³   ³   ³           CapsuleShape.cpp
+³   ³   ³           CapsuleShape.h
+³   ³   ³           CompoundShape.cpp
+³   ³   ³           CompoundShape.h
+³   ³   ³           CompoundShapeVisitors.h
+³   ³   ³           ConvexHullShape.cpp
+³   ³   ³           ConvexHullShape.h
+³   ³   ³           ConvexShape.cpp
+³   ³   ³           ConvexShape.h
+³   ³   ³           CylinderShape.cpp
+³   ³   ³           CylinderShape.h
+³   ³   ³           DecoratedShape.cpp
+³   ³   ³           DecoratedShape.h
+³   ³   ³           EmptyShape.cpp
+³   ³   ³           EmptyShape.h
+³   ³   ³           GetTrianglesContext.h
+³   ³   ³           HeightFieldShape.cpp
+³   ³   ³           HeightFieldShape.h
+³   ³   ³           MeshShape.cpp
+³   ³   ³           MeshShape.h
+³   ³   ³           MutableCompoundShape.cpp
+³   ³   ³           MutableCompoundShape.h
+³   ³   ³           OffsetCenterOfMassShape.cpp
+³   ³   ³           OffsetCenterOfMassShape.h
+³   ³   ³           PlaneShape.cpp
+³   ³   ³           PlaneShape.h
+³   ³   ³           PolyhedronSubmergedVolumeCalculator.h
+³   ³   ³           RotatedTranslatedShape.cpp
+³   ³   ³           RotatedTranslatedShape.h
+³   ³   ³           ScaledShape.cpp
+³   ³   ³           ScaledShape.h
+³   ³   ³           ScaleHelpers.h
+³   ³   ³           Shape.cpp
+³   ³   ³           Shape.h
+³   ³   ³           SphereShape.cpp
+³   ³   ³           SphereShape.h
+³   ³   ³           StaticCompoundShape.cpp
+³   ³   ³           StaticCompoundShape.h
+³   ³   ³           SubShapeID.h
+³   ³   ³           SubShapeIDPair.h
+³   ³   ³           TaperedCapsuleShape.cpp
+³   ³   ³           TaperedCapsuleShape.gliffy
+³   ³   ³           TaperedCapsuleShape.h
+³   ³   ³           TaperedCylinderShape.cpp
+³   ³   ³           TaperedCylinderShape.h
+³   ³   ³           TriangleShape.cpp
+³   ³   ³           TriangleShape.h
+³   ³   ³           
+³   ³   ÃÄÄÄConstraints
+³   ³   ³   ³   CalculateSolverSteps.h
+³   ³   ³   ³   ConeConstraint.cpp
+³   ³   ³   ³   ConeConstraint.h
+³   ³   ³   ³   Constraint.cpp
+³   ³   ³   ³   Constraint.h
+³   ³   ³   ³   ConstraintManager.cpp
+³   ³   ³   ³   ConstraintManager.h
+³   ³   ³   ³   ContactConstraintManager.cpp
+³   ³   ³   ³   ContactConstraintManager.h
+³   ³   ³   ³   DistanceConstraint.cpp
+³   ³   ³   ³   DistanceConstraint.h
+³   ³   ³   ³   FixedConstraint.cpp
+³   ³   ³   ³   FixedConstraint.h
+³   ³   ³   ³   GearConstraint.cpp
+³   ³   ³   ³   GearConstraint.h
+³   ³   ³   ³   HingeConstraint.cpp
+³   ³   ³   ³   HingeConstraint.h
+³   ³   ³   ³   MotorSettings.cpp
+³   ³   ³   ³   MotorSettings.h
+³   ³   ³   ³   PathConstraint.cpp
+³   ³   ³   ³   PathConstraint.h
+³   ³   ³   ³   PathConstraintPath.cpp
+³   ³   ³   ³   PathConstraintPath.h
+³   ³   ³   ³   PathConstraintPathHermite.cpp
+³   ³   ³   ³   PathConstraintPathHermite.h
+³   ³   ³   ³   PointConstraint.cpp
+³   ³   ³   ³   PointConstraint.h
+³   ³   ³   ³   PulleyConstraint.cpp
+³   ³   ³   ³   PulleyConstraint.h
+³   ³   ³   ³   RackAndPinionConstraint.cpp
+³   ³   ³   ³   RackAndPinionConstraint.h
+³   ³   ³   ³   SixDOFConstraint.cpp
+³   ³   ³   ³   SixDOFConstraint.h
+³   ³   ³   ³   SliderConstraint.cpp
+³   ³   ³   ³   SliderConstraint.h
+³   ³   ³   ³   SpringSettings.cpp
+³   ³   ³   ³   SpringSettings.h
+³   ³   ³   ³   SwingTwistConstraint.cpp
+³   ³   ³   ³   SwingTwistConstraint.h
+³   ³   ³   ³   TwoBodyConstraint.cpp
+³   ³   ³   ³   TwoBodyConstraint.h
+³   ³   ³   ³   
+³   ³   ³   ÀÄÄÄConstraintPart
+³   ³   ³           AngleConstraintPart.h
+³   ³   ³           AxisConstraintPart.h
+³   ³   ³           ContactConstraintPart.h
+³   ³   ³           DualAxisConstraintPart.h
+³   ³   ³           GearConstraintPart.h
+³   ³   ³           HingeRotationConstraintPart.h
+³   ³   ³           IndependentAxisConstraintPart.h
+³   ³   ³           PointConstraintPart.h
+³   ³   ³           RackAndPinionConstraintPart.h
+³   ³   ³           RotationEulerConstraintPart.h
+³   ³   ³           RotationQuatConstraintPart.h
+³   ³   ³           SpringPart.h
+³   ³   ³           SwingTwistConstraintPart.h
+³   ³   ³           
+³   ³   ÃÄÄÄHair
+³   ³   ³       Hair.cpp
+³   ³   ³       Hair.h
+³   ³   ³       HairSettings.cpp
+³   ³   ³       HairSettings.h
+³   ³   ³       HairShaders.cpp
+³   ³   ³       HairShaders.h
+³   ³   ³       
+³   ³   ÃÄÄÄRagdoll
+³   ³   ³       Ragdoll.cpp
+³   ³   ³       Ragdoll.h
+³   ³   ³       
+³   ³   ÃÄÄÄSoftBody
+³   ³   ³       SoftBodyContactListener.h
+³   ³   ³       SoftBodyCreationSettings.cpp
+³   ³   ³       SoftBodyCreationSettings.h
+³   ³   ³       SoftBodyManifold.h
+³   ³   ³       SoftBodyMotionProperties.cpp
+³   ³   ³       SoftBodyMotionProperties.h
+³   ³   ³       SoftBodyShape.cpp
+³   ³   ³       SoftBodyShape.h
+³   ³   ³       SoftBodySharedSettings.cpp
+³   ³   ³       SoftBodySharedSettings.h
+³   ³   ³       SoftBodyUpdateContext.h
+³   ³   ³       SoftBodyVertex.h
+³   ³   ³       
+³   ³   ÀÄÄÄVehicle
+³   ³           MotorcycleController.cpp
+³   ³           MotorcycleController.h
+³   ³           TrackedVehicleController.cpp
+³   ³           TrackedVehicleController.h
+³   ³           VehicleAntiRollBar.cpp
+³   ³           VehicleAntiRollBar.h
+³   ³           VehicleCollisionTester.cpp
+³   ³           VehicleCollisionTester.h
+³   ³           VehicleConstraint.cpp
+³   ³           VehicleConstraint.h
+³   ³           VehicleController.cpp
+³   ³           VehicleController.h
+³   ³           VehicleDifferential.cpp
+³   ³           VehicleDifferential.h
+³   ³           VehicleEngine.cpp
+³   ³           VehicleEngine.h
+³   ³           VehicleTrack.cpp
+³   ³           VehicleTrack.h
+³   ³           VehicleTransmission.cpp
+³   ³           VehicleTransmission.h
+³   ³           Wheel.cpp
+³   ³           Wheel.h
+³   ³           WheeledVehicleController.cpp
+³   ³           WheeledVehicleController.h
+³   ³           
+³   ÃÄÄÄRenderer
+³   ³       DebugRenderer.cpp
+³   ³       DebugRenderer.h
+³   ³       DebugRendererPlayback.cpp
+³   ³       DebugRendererPlayback.h
+³   ³       DebugRendererRecorder.cpp
+³   ³       DebugRendererRecorder.h
+³   ³       DebugRendererSimple.cpp
+³   ³       DebugRendererSimple.h
+³   ³       
+³   ÃÄÄÄShaders
+³   ³       HairApplyDeltaTransform.dxil
+³   ³       HairApplyDeltaTransform.hlsl
+³   ³       HairApplyDeltaTransformBindings.h
+³   ³       HairApplyGlobalPose.dxil
+³   ³       HairApplyGlobalPose.h
+³   ³       HairApplyGlobalPose.hlsl
+³   ³       HairApplyGlobalPoseBindings.h
+³   ³       HairCalculateCollisionPlanes.dxil
+³   ³       HairCalculateCollisionPlanes.hlsl
+³   ³       HairCalculateCollisionPlanesBindings.h
+³   ³       HairCalculateRenderPositions.dxil
+³   ³       HairCalculateRenderPositions.h
+³   ³       HairCalculateRenderPositions.hlsl
+³   ³       HairCalculateRenderPositionsBindings.h
+³   ³       HairCommon.h
+³   ³       HairGridAccumulate.dxil
+³   ³       HairGridAccumulate.hlsl
+³   ³       HairGridAccumulateBindings.h
+³   ³       HairGridClear.dxil
+³   ³       HairGridClear.hlsl
+³   ³       HairGridClearBindings.h
+³   ³       HairGridNormalize.dxil
+³   ³       HairGridNormalize.hlsl
+³   ³       HairGridNormalizeBindings.h
+³   ³       HairIntegrate.dxil
+³   ³       HairIntegrate.h
+³   ³       HairIntegrate.hlsl
+³   ³       HairIntegrateBindings.h
+³   ³       HairSkinRoots.dxil
+³   ³       HairSkinRoots.hlsl
+³   ³       HairSkinRootsBindings.h
+³   ³       HairSkinVertices.dxil
+³   ³       HairSkinVertices.hlsl
+³   ³       HairSkinVerticesBindings.h
+³   ³       HairStructs.h
+³   ³       HairTeleport.dxil
+³   ³       HairTeleport.hlsl
+³   ³       HairTeleportBindings.h
+³   ³       HairUpdateRoots.dxil
+³   ³       HairUpdateRoots.hlsl
+³   ³       HairUpdateRootsBindings.h
+³   ³       HairUpdateStrands.dxil
+³   ³       HairUpdateStrands.hlsl
+³   ³       HairUpdateStrandsBindings.h
+³   ³       HairUpdateVelocity.dxil
+³   ³       HairUpdateVelocity.h
+³   ³       HairUpdateVelocity.hlsl
+³   ³       HairUpdateVelocityBindings.h
+³   ³       HairUpdateVelocityIntegrate.dxil
+³   ³       HairUpdateVelocityIntegrate.hlsl
+³   ³       HairUpdateVelocityIntegrateBindings.h
+³   ³       HairWrapper.cpp
+³   ³       HairWrapper.h
+³   ³       ShaderCore.h
+³   ³       ShaderMat44.h
+³   ³       ShaderMath.h
+³   ³       ShaderPlane.h
+³   ³       ShaderQuat.h
+³   ³       ShaderVec3.h
+³   ³       TestCompute.dxil
+³   ³       TestCompute.hlsl
+³   ³       TestCompute2.dxil
+³   ³       TestCompute2.hlsl
+³   ³       TestCompute2Bindings.h
+³   ³       TestComputeBindings.h
+³   ³       TestComputeWrapper.cpp
+³   ³       
+³   ÃÄÄÄSkeleton
+³   ³       SkeletalAnimation.cpp
+³   ³       SkeletalAnimation.h
+³   ³       Skeleton.cpp
+³   ³       Skeleton.h
+³   ³       SkeletonMapper.cpp
+³   ³       SkeletonMapper.h
+³   ³       SkeletonPose.cpp
+³   ³       SkeletonPose.h
+³   ³       
+³   ÀÄÄÄTriangleSplitter
+³           TriangleSplitter.cpp
+³           TriangleSplitter.h
+³           TriangleSplitterBinning.cpp
+³           TriangleSplitterBinning.h
+³           TriangleSplitterMean.cpp
+³           TriangleSplitterMean.h
+³           
+ÃÄÄÄJoltViewer
+³       JoltViewer.cmake
+³       JoltViewer.cpp
+³       JoltViewer.h
+³       
+ÃÄÄÄPerformanceTest
+³       CharacterVirtualScene.h
+³       ConvexVsMeshScene.h
+³       LargeMeshScene.h
+³       Layers.h
+³       MaxBodiesScene.h
+³       PerformanceTest.cmake
+³       PerformanceTest.cpp
+³       PerformanceTestScene.h
+³       PyramidScene.h
+³       RagdollScene.h
+³       
+ÃÄÄÄSamples
+³   ³   Layers.h
+³   ³   Samples.cmake
+³   ³   Samples.h
+³   ³   SamplesApp.cpp
+³   ³   SamplesApp.h
+³   ³   
+³   ÃÄÄÄTests
+³   ³   ³   Test.cpp
+³   ³   ³   Test.h
+³   ³   ³   
+³   ³   ÃÄÄÄBroadPhase
+³   ³   ³       BroadPhaseCastRayTest.cpp
+³   ³   ³       BroadPhaseCastRayTest.h
+³   ³   ³       BroadPhaseInsertionTest.cpp
+³   ³   ³       BroadPhaseInsertionTest.h
+³   ³   ³       BroadPhaseTest.cpp
+³   ³   ³       BroadPhaseTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄCharacter
+³   ³   ³       CharacterBaseTest.cpp
+³   ³   ³       CharacterBaseTest.h
+³   ³   ³       CharacterPlanetTest.cpp
+³   ³   ³       CharacterPlanetTest.h
+³   ³   ³       CharacterSpaceShipTest.cpp
+³   ³   ³       CharacterSpaceShipTest.h
+³   ³   ³       CharacterTest.cpp
+³   ³   ³       CharacterTest.h
+³   ³   ³       CharacterVirtualTest.cpp
+³   ³   ³       CharacterVirtualTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄConstraints
+³   ³   ³       ConeConstraintTest.cpp
+³   ³   ³       ConeConstraintTest.h
+³   ³   ³       ConstraintPriorityTest.cpp
+³   ³   ³       ConstraintPriorityTest.h
+³   ³   ³       ConstraintSingularityTest.cpp
+³   ³   ³       ConstraintSingularityTest.h
+³   ³   ³       ConstraintVsCOMChangeTest.cpp
+³   ³   ³       ConstraintVsCOMChangeTest.h
+³   ³   ³       DistanceConstraintTest.cpp
+³   ³   ³       DistanceConstraintTest.h
+³   ³   ³       FixedConstraintTest.cpp
+³   ³   ³       FixedConstraintTest.h
+³   ³   ³       GearConstraintTest.cpp
+³   ³   ³       GearConstraintTest.h
+³   ³   ³       HingeConstraintTest.cpp
+³   ³   ³       HingeConstraintTest.h
+³   ³   ³       PathConstraintTest.cpp
+³   ³   ³       PathConstraintTest.h
+³   ³   ³       PointConstraintTest.cpp
+³   ³   ³       PointConstraintTest.h
+³   ³   ³       PoweredHingeConstraintTest.cpp
+³   ³   ³       PoweredHingeConstraintTest.h
+³   ³   ³       PoweredSliderConstraintTest.cpp
+³   ³   ³       PoweredSliderConstraintTest.h
+³   ³   ³       PoweredSwingTwistConstraintTest.cpp
+³   ³   ³       PoweredSwingTwistConstraintTest.h
+³   ³   ³       PulleyConstraintTest.cpp
+³   ³   ³       PulleyConstraintTest.h
+³   ³   ³       RackAndPinionConstraintTest.cpp
+³   ³   ³       RackAndPinionConstraintTest.h
+³   ³   ³       SixDOFConstraintTest.cpp
+³   ³   ³       SixDOFConstraintTest.h
+³   ³   ³       SliderConstraintTest.cpp
+³   ³   ³       SliderConstraintTest.h
+³   ³   ³       SpringTest.cpp
+³   ³   ³       SpringTest.h
+³   ³   ³       SwingTwistConstraintFrictionTest.cpp
+³   ³   ³       SwingTwistConstraintFrictionTest.h
+³   ³   ³       SwingTwistConstraintTest.cpp
+³   ³   ³       SwingTwistConstraintTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄConvexCollision
+³   ³   ³       CapsuleVsBoxTest.cpp
+³   ³   ³       CapsuleVsBoxTest.h
+³   ³   ³       ClosestPointTest.cpp
+³   ³   ³       ClosestPointTest.h
+³   ³   ³       ConvexHullShrinkTest.cpp
+³   ³   ³       ConvexHullShrinkTest.h
+³   ³   ³       ConvexHullTest.cpp
+³   ³   ³       ConvexHullTest.h
+³   ³   ³       EPATest.cpp
+³   ³   ³       EPATest.h
+³   ³   ³       InteractivePairsTest.cpp
+³   ³   ³       InteractivePairsTest.h
+³   ³   ³       RandomRayTest.cpp
+³   ³   ³       RandomRayTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄGeneral
+³   ³   ³       ActivateDuringUpdateTest.cpp
+³   ³   ³       ActivateDuringUpdateTest.h
+³   ³   ³       ActiveEdgesTest.cpp
+³   ³   ³       ActiveEdgesTest.h
+³   ³   ³       AllowedDOFsTest.cpp
+³   ³   ³       AllowedDOFsTest.h
+³   ³   ³       BigVsSmallTest.cpp
+³   ³   ³       BigVsSmallTest.h
+³   ³   ³       CenterOfMassTest.cpp
+³   ³   ³       CenterOfMassTest.h
+³   ³   ³       ChangeMotionQualityTest.cpp
+³   ³   ³       ChangeMotionQualityTest.h
+³   ³   ³       ChangeMotionTypeTest.cpp
+³   ³   ³       ChangeMotionTypeTest.h
+³   ³   ³       ChangeObjectLayerTest.cpp
+³   ³   ³       ChangeObjectLayerTest.h
+³   ³   ³       ChangeShapeTest.cpp
+³   ³   ³       ChangeShapeTest.h
+³   ³   ³       ContactListenerTest.cpp
+³   ³   ³       ContactListenerTest.h
+³   ³   ³       ContactManifoldTest.cpp
+³   ³   ³       ContactManifoldTest.h
+³   ³   ³       ConveyorBeltTest.cpp
+³   ³   ³       ConveyorBeltTest.h
+³   ³   ³       DampingTest.cpp
+³   ³   ³       DampingTest.h
+³   ³   ³       DynamicMeshTest.cpp
+³   ³   ³       DynamicMeshTest.h
+³   ³   ³       EnhancedInternalEdgeRemovalTest.cpp
+³   ³   ³       EnhancedInternalEdgeRemovalTest.h
+³   ³   ³       FrictionPerTriangleTest.cpp
+³   ³   ³       FrictionPerTriangleTest.h
+³   ³   ³       FrictionTest.cpp
+³   ³   ³       FrictionTest.h
+³   ³   ³       FunnelTest.cpp
+³   ³   ³       FunnelTest.h
+³   ³   ³       GravityFactorTest.cpp
+³   ³   ³       GravityFactorTest.h
+³   ³   ³       GyroscopicForceTest.cpp
+³   ³   ³       GyroscopicForceTest.h
+³   ³   ³       HeavyOnLightTest.cpp
+³   ³   ³       HeavyOnLightTest.h
+³   ³   ³       HighSpeedTest.cpp
+³   ³   ³       HighSpeedTest.h
+³   ³   ³       IslandTest.cpp
+³   ³   ³       IslandTest.h
+³   ³   ³       KinematicTest.cpp
+³   ³   ³       KinematicTest.h
+³   ³   ³       LoadSaveBinaryTest.cpp
+³   ³   ³       LoadSaveBinaryTest.h
+³   ³   ³       LoadSaveSceneTest.cpp
+³   ³   ³       LoadSaveSceneTest.h
+³   ³   ³       ManifoldReductionTest.cpp
+³   ³   ³       ManifoldReductionTest.h
+³   ³   ³       ModifyMassTest.cpp
+³   ³   ³       ModifyMassTest.h
+³   ³   ³       MultithreadedTest.cpp
+³   ³   ³       MultithreadedTest.h
+³   ³   ³       PyramidTest.cpp
+³   ³   ³       PyramidTest.h
+³   ³   ³       RestitutionTest.cpp
+³   ³   ³       RestitutionTest.h
+³   ³   ³       SensorTest.cpp
+³   ³   ³       SensorTest.h
+³   ³   ³       ShapeFilterTest.cpp
+³   ³   ³       ShapeFilterTest.h
+³   ³   ³       SimCollideBodyVsBodyTest.cpp
+³   ³   ³       SimCollideBodyVsBodyTest.h
+³   ³   ³       SimpleTest.cpp
+³   ³   ³       SimpleTest.h
+³   ³   ³       SimShapeFilterTest.cpp
+³   ³   ³       SimShapeFilterTest.h
+³   ³   ³       StackTest.cpp
+³   ³   ³       StackTest.h
+³   ³   ³       TwoDFunnelTest.cpp
+³   ³   ³       TwoDFunnelTest.h
+³   ³   ³       WallTest.cpp
+³   ³   ³       WallTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄHair
+³   ³   ³       HairCollisionTest.cpp
+³   ³   ³       HairCollisionTest.h
+³   ³   ³       HairGravityPreloadTest.cpp
+³   ³   ³       HairGravityPreloadTest.h
+³   ³   ³       HairTest.cpp
+³   ³   ³       HairTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄRig
+³   ³   ³       BigWorldTest.cpp
+³   ³   ³       BigWorldTest.h
+³   ³   ³       CreateRigTest.cpp
+³   ³   ³       CreateRigTest.h
+³   ³   ³       KinematicRigTest.cpp
+³   ³   ³       KinematicRigTest.h
+³   ³   ³       LoadRigTest.cpp
+³   ³   ³       LoadRigTest.h
+³   ³   ³       LoadSaveBinaryRigTest.cpp
+³   ³   ³       LoadSaveBinaryRigTest.h
+³   ³   ³       LoadSaveRigTest.cpp
+³   ³   ³       LoadSaveRigTest.h
+³   ³   ³       PoweredRigTest.cpp
+³   ³   ³       PoweredRigTest.h
+³   ³   ³       RigPileTest.cpp
+³   ³   ³       RigPileTest.h
+³   ³   ³       SkeletonMapperTest.cpp
+³   ³   ³       SkeletonMapperTest.h
+³   ³   ³       SoftKeyframedRigTest.cpp
+³   ³   ³       SoftKeyframedRigTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄScaledShapes
+³   ³   ³       DynamicScaledShape.cpp
+³   ³   ³       DynamicScaledShape.h
+³   ³   ³       ScaledBoxShapeTest.cpp
+³   ³   ³       ScaledBoxShapeTest.h
+³   ³   ³       ScaledCapsuleShapeTest.cpp
+³   ³   ³       ScaledCapsuleShapeTest.h
+³   ³   ³       ScaledConvexHullShapeTest.cpp
+³   ³   ³       ScaledConvexHullShapeTest.h
+³   ³   ³       ScaledCylinderShapeTest.cpp
+³   ³   ³       ScaledCylinderShapeTest.h
+³   ³   ³       ScaledHeightFieldShapeTest.cpp
+³   ³   ³       ScaledHeightFieldShapeTest.h
+³   ³   ³       ScaledMeshShapeTest.cpp
+³   ³   ³       ScaledMeshShapeTest.h
+³   ³   ³       ScaledMutableCompoundShapeTest.cpp
+³   ³   ³       ScaledMutableCompoundShapeTest.h
+³   ³   ³       ScaledOffsetCenterOfMassShapeTest.cpp
+³   ³   ³       ScaledOffsetCenterOfMassShapeTest.h
+³   ³   ³       ScaledPlaneShapeTest.cpp
+³   ³   ³       ScaledPlaneShapeTest.h
+³   ³   ³       ScaledSphereShapeTest.cpp
+³   ³   ³       ScaledSphereShapeTest.h
+³   ³   ³       ScaledStaticCompoundShapeTest.cpp
+³   ³   ³       ScaledStaticCompoundShapeTest.h
+³   ³   ³       ScaledTaperedCapsuleShapeTest.cpp
+³   ³   ³       ScaledTaperedCapsuleShapeTest.h
+³   ³   ³       ScaledTaperedCylinderShapeTest.cpp
+³   ³   ³       ScaledTaperedCylinderShapeTest.h
+³   ³   ³       ScaledTriangleShapeTest.cpp
+³   ³   ³       ScaledTriangleShapeTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄShapes
+³   ³   ³       BoxShapeTest.cpp
+³   ³   ³       BoxShapeTest.h
+³   ³   ³       CapsuleShapeTest.cpp
+³   ³   ³       CapsuleShapeTest.h
+³   ³   ³       ConvexHullShapeTest.cpp
+³   ³   ³       ConvexHullShapeTest.h
+³   ³   ³       CylinderShapeTest.cpp
+³   ³   ³       CylinderShapeTest.h
+³   ³   ³       DeformedHeightFieldShapeTest.cpp
+³   ³   ³       DeformedHeightFieldShapeTest.h
+³   ³   ³       EmptyShapeTest.cpp
+³   ³   ³       EmptyShapeTest.h
+³   ³   ³       HeightFieldShapeTest.cpp
+³   ³   ³       HeightFieldShapeTest.h
+³   ³   ³       MeshShapeTest.cpp
+³   ³   ³       MeshShapeTest.h
+³   ³   ³       MeshShapeUserDataTest.cpp
+³   ³   ³       MeshShapeUserDataTest.h
+³   ³   ³       MutableCompoundShapeTest.cpp
+³   ³   ³       MutableCompoundShapeTest.h
+³   ³   ³       OffsetCenterOfMassShapeTest.cpp
+³   ³   ³       OffsetCenterOfMassShapeTest.h
+³   ³   ³       PlaneShapeTest.cpp
+³   ³   ³       PlaneShapeTest.h
+³   ³   ³       RotatedTranslatedShapeTest.cpp
+³   ³   ³       RotatedTranslatedShapeTest.h
+³   ³   ³       SphereShapeTest.cpp
+³   ³   ³       SphereShapeTest.h
+³   ³   ³       StaticCompoundShapeTest.cpp
+³   ³   ³       StaticCompoundShapeTest.h
+³   ³   ³       TaperedCapsuleShapeTest.cpp
+³   ³   ³       TaperedCapsuleShapeTest.h
+³   ³   ³       TaperedCylinderShapeTest.cpp
+³   ³   ³       TaperedCylinderShapeTest.h
+³   ³   ³       TriangleShapeTest.cpp
+³   ³   ³       TriangleShapeTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄSoftBody
+³   ³   ³       SoftBodyBendConstraintTest.cpp
+³   ³   ³       SoftBodyBendConstraintTest.h
+³   ³   ³       SoftBodyContactListenerTest.cpp
+³   ³   ³       SoftBodyContactListenerTest.h
+³   ³   ³       SoftBodyCosseratRodConstraintTest.cpp
+³   ³   ³       SoftBodyCosseratRodConstraintTest.h
+³   ³   ³       SoftBodyCustomUpdateTest.cpp
+³   ³   ³       SoftBodyCustomUpdateTest.h
+³   ³   ³       SoftBodyForceTest.cpp
+³   ³   ³       SoftBodyForceTest.h
+³   ³   ³       SoftBodyFrictionTest.cpp
+³   ³   ³       SoftBodyFrictionTest.h
+³   ³   ³       SoftBodyGravityFactorTest.cpp
+³   ³   ³       SoftBodyGravityFactorTest.h
+³   ³   ³       SoftBodyKinematicTest.cpp
+³   ³   ³       SoftBodyKinematicTest.h
+³   ³   ³       SoftBodyLRAConstraintTest.cpp
+³   ³   ³       SoftBodyLRAConstraintTest.h
+³   ³   ³       SoftBodyPressureTest.cpp
+³   ³   ³       SoftBodyPressureTest.h
+³   ³   ³       SoftBodyRestitutionTest.cpp
+³   ³   ³       SoftBodyRestitutionTest.h
+³   ³   ³       SoftBodySensorTest.cpp
+³   ³   ³       SoftBodySensorTest.h
+³   ³   ³       SoftBodyShapesTest.cpp
+³   ³   ³       SoftBodyShapesTest.h
+³   ³   ³       SoftBodySkinnedConstraintTest.cpp
+³   ³   ³       SoftBodySkinnedConstraintTest.h
+³   ³   ³       SoftBodyStressTest.cpp
+³   ³   ³       SoftBodyStressTest.h
+³   ³   ³       SoftBodyUpdatePositionTest.cpp
+³   ³   ³       SoftBodyUpdatePositionTest.h
+³   ³   ³       SoftBodyVertexRadiusTest.cpp
+³   ³   ³       SoftBodyVertexRadiusTest.h
+³   ³   ³       SoftBodyVsFastMovingTest.cpp
+³   ³   ³       SoftBodyVsFastMovingTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄTools
+³   ³   ³       LoadSnapshotTest.cpp
+³   ³   ³       LoadSnapshotTest.h
+³   ³   ³       
+³   ³   ÃÄÄÄVehicle
+³   ³   ³       MotorcycleTest.cpp
+³   ³   ³       MotorcycleTest.h
+³   ³   ³       TankTest.cpp
+³   ³   ³       TankTest.h
+³   ³   ³       VehicleConstraintTest.cpp
+³   ³   ³       VehicleConstraintTest.h
+³   ³   ³       VehicleSixDOFTest.cpp
+³   ³   ³       VehicleSixDOFTest.h
+³   ³   ³       VehicleStressTest.cpp
+³   ³   ³       VehicleStressTest.h
+³   ³   ³       VehicleTest.cpp
+³   ³   ³       VehicleTest.h
+³   ³   ³       
+³   ³   ÀÄÄÄWater
+³   ³           BoatTest.cpp
+³   ³           BoatTest.h
+³   ³           WaterShapeTest.cpp
+³   ³           WaterShapeTest.h
+³   ³           
+³   ÀÄÄÄUtils
+³           ContactListenerImpl.cpp
+³           ContactListenerImpl.h
+³           DebugRendererSP.h
+³           RagdollLoader.cpp
+³           RagdollLoader.h
+³           ShapeCreator.cpp
+³           ShapeCreator.h
+³           SoftBodyCreator.cpp
+³           SoftBodyCreator.h
+³           
+ÃÄÄÄTestFramework
+³   ³   TestFramework.cmake
+³   ³   TestFramework.h
+³   ³   
+³   ÃÄÄÄApplication
+³   ³       Application.cpp
+³   ³       Application.h
+³   ³       DebugUI.cpp
+³   ³       DebugUI.h
+³   ³       EntryPoint.h
+³   ³       
+³   ÃÄÄÄExternal
+³   ³       Perlin.cpp
+³   ³       Perlin.h
+³   ³       stb_truetype.h
+³   ³       
+³   ÃÄÄÄImage
+³   ³       BlitSurface.cpp
+³   ³       BlitSurface.h
+³   ³       LoadBMP.cpp
+³   ³       LoadBMP.h
+³   ³       LoadTGA.cpp
+³   ³       LoadTGA.h
+³   ³       Surface.cpp
+³   ³       Surface.h
+³   ³       ZoomImage.cpp
+³   ³       ZoomImage.h
+³   ³       
+³   ÃÄÄÄInput
+³   ³   ³   Keyboard.h
+³   ³   ³   Mouse.h
+³   ³   ³   
+³   ³   ÃÄÄÄLinux
+³   ³   ³       KeyboardLinux.cpp
+³   ³   ³       KeyboardLinux.h
+³   ³   ³       MouseLinux.cpp
+³   ³   ³       MouseLinux.h
+³   ³   ³       
+³   ³   ÃÄÄÄMacOS
+³   ³   ³       KeyboardMacOS.h
+³   ³   ³       KeyboardMacOS.mm
+³   ³   ³       MouseMacOS.h
+³   ³   ³       MouseMacOS.mm
+³   ³   ³       
+³   ³   ÀÄÄÄWin
+³   ³           KeyboardWin.cpp
+³   ³           KeyboardWin.h
+³   ³           MouseWin.cpp
+³   ³           MouseWin.h
+³   ³           
+³   ÃÄÄÄRenderer
+³   ³   ³   CameraState.h
+³   ³   ³   DebugRendererImp.cpp
+³   ³   ³   DebugRendererImp.h
+³   ³   ³   Font.cpp
+³   ³   ³   Font.h
+³   ³   ³   Frustum.h
+³   ³   ³   PipelineState.h
+³   ³   ³   PixelShader.h
+³   ³   ³   Renderer.cpp
+³   ³   ³   Renderer.h
+³   ³   ³   RenderInstances.h
+³   ³   ³   RenderPrimitive.cpp
+³   ³   ³   RenderPrimitive.h
+³   ³   ³   Texture.h
+³   ³   ³   VertexShader.h
+³   ³   ³   
+³   ³   ÃÄÄÄDX12
+³   ³   ³       DescriptorHeapDX12.h
+³   ³   ³       FatalErrorIfFailedDX12.cpp
+³   ³   ³       FatalErrorIfFailedDX12.h
+³   ³   ³       PipelineStateDX12.cpp
+³   ³   ³       PipelineStateDX12.h
+³   ³   ³       PixelShaderDX12.h
+³   ³   ³       RendererDX12.cpp
+³   ³   ³       RendererDX12.h
+³   ³   ³       RenderInstancesDX12.cpp
+³   ³   ³       RenderInstancesDX12.h
+³   ³   ³       RenderPrimitiveDX12.cpp
+³   ³   ³       RenderPrimitiveDX12.h
+³   ³   ³       TextureDX12.cpp
+³   ³   ³       TextureDX12.h
+³   ³   ³       VertexShaderDX12.h
+³   ³   ³       
+³   ³   ÃÄÄÄMTL
+³   ³   ³       FatalErrorIfFailedMTL.h
+³   ³   ³       FatalErrorIfFailedMTL.mm
+³   ³   ³       PipelineStateMTL.h
+³   ³   ³       PipelineStateMTL.mm
+³   ³   ³       PixelShaderMTL.h
+³   ³   ³       RendererMTL.h
+³   ³   ³       RendererMTL.mm
+³   ³   ³       RenderInstancesMTL.h
+³   ³   ³       RenderInstancesMTL.mm
+³   ³   ³       RenderPrimitiveMTL.h
+³   ³   ³       RenderPrimitiveMTL.mm
+³   ³   ³       TextureMTL.h
+³   ³   ³       TextureMTL.mm
+³   ³   ³       VertexShaderMTL.h
+³   ³   ³       
+³   ³   ÀÄÄÄVK
+³   ³           FatalErrorIfFailedVK.cpp
+³   ³           FatalErrorIfFailedVK.h
+³   ³           PipelineStateVK.cpp
+³   ³           PipelineStateVK.h
+³   ³           PixelShaderVK.h
+³   ³           RendererVK.cpp
+³   ³           RendererVK.h
+³   ³           RenderInstancesVK.cpp
+³   ³           RenderInstancesVK.h
+³   ³           RenderPrimitiveVK.cpp
+³   ³           RenderPrimitiveVK.h
+³   ³           TextureVK.cpp
+³   ³           TextureVK.h
+³   ³           VertexShaderVK.h
+³   ³           
+³   ÃÄÄÄUI
+³   ³       UIAnimation.cpp
+³   ³       UIAnimation.h
+³   ³       UIAnimationSlide.cpp
+³   ³       UIAnimationSlide.h
+³   ³       UIButton.cpp
+³   ³       UIButton.h
+³   ³       UICheckBox.cpp
+³   ³       UICheckBox.h
+³   ³       UIComboBox.cpp
+³   ³       UIComboBox.h
+³   ³       UIElement.cpp
+³   ³       UIElement.h
+³   ³       UIEventListener.h
+³   ³       UIHorizontalStack.cpp
+³   ³       UIHorizontalStack.h
+³   ³       UIImage.cpp
+³   ³       UIImage.h
+³   ³       UIManager.cpp
+³   ³       UIManager.h
+³   ³       UISlider.cpp
+³   ³       UISlider.h
+³   ³       UIStaticText.cpp
+³   ³       UIStaticText.h
+³   ³       UITextButton.cpp
+³   ³       UITextButton.h
+³   ³       UITexturedQuad.h
+³   ³       UIVerticalStack.cpp
+³   ³       UIVerticalStack.h
+³   ³       
+³   ÃÄÄÄUtils
+³   ³       AssetStream.cpp
+³   ³       AssetStream.h
+³   ³       AssetStream.mm
+³   ³       CustomMemoryHook.cpp
+³   ³       CustomMemoryHook.h
+³   ³       Log.cpp
+³   ³       Log.h
+³   ³       Log.mm
+³   ³       ReadData.cpp
+³   ³       ReadData.h
+³   ³       
+³   ÀÄÄÄWindow
+³           ApplicationWindow.h
+³           ApplicationWindowLinux.cpp
+³           ApplicationWindowLinux.h
+³           ApplicationWindowMacOS.h
+³           ApplicationWindowMacOS.mm
+³           ApplicationWindowWin.cpp
+³           ApplicationWindowWin.h
+³           
+ÀÄÄÄUnitTests
+    ³   doctest.h
+    ³   Layers.h
+    ³   LoggingBodyActivationListener.h
+    ³   LoggingCharacterContactListener.h
+    ³   LoggingContactListener.h
+    ³   PhysicsTestContext.cpp
+    ³   PhysicsTestContext.h
+    ³   UnitTestFramework.cpp
+    ³   UnitTestFramework.h
+    ³   UnitTests.cmake
+    ³   
+    ÃÄÄÄCompute
+    ³       ComputeTests.cpp
+    ³       
+    ÃÄÄÄCore
+    ³       ArrayTest.cpp
+    ³       BinaryHeapTest.cpp
+    ³       FPFlushDenormalsTest.cpp
+    ³       HashCombineTest.cpp
+    ³       InsertionSortTest.cpp
+    ³       JobSystemTest.cpp
+    ³       LinearCurveTest.cpp
+    ³       PreciseMathTest.cpp
+    ³       QuickSortTest.cpp
+    ³       ScopeExitTest.cpp
+    ³       STLLocalAllocatorTest.cpp
+    ³       StringToolsTest.cpp
+    ³       UnorderedMapTest.cpp
+    ³       UnorderedSetTest.cpp
+    ³       
+    ÃÄÄÄGeometry
+    ³       ClosestPointTests.cpp
+    ³       ConvexHullBuilderTest.cpp
+    ³       EllipseTest.cpp
+    ³       EPATests.cpp
+    ³       GJKTests.cpp
+    ³       PlaneTests.cpp
+    ³       RayAABoxTests.cpp
+    ³       
+    ÃÄÄÄMath
+    ³       BVec16Tests.cpp
+    ³       DMat44Tests.cpp
+    ³       DVec3Tests.cpp
+    ³       EigenValueSymmetricTests.cpp
+    ³       HalfFloatTests.cpp
+    ³       Mat44Tests.cpp
+    ³       MathTests.cpp
+    ³       MatrixTests.cpp
+    ³       QuatTests.cpp
+    ³       TrigonometryTests.cpp
+    ³       UVec4Tests.cpp
+    ³       Vec3Tests.cpp
+    ³       Vec4Tests.cpp
+    ³       VectorTests.cpp
+    ³       
+    ÃÄÄÄObjectStream
+    ³       ObjectStreamTest.cpp
+    ³       
+    ÀÄÄÄPhysics
+            ActiveEdgesTests.cpp
+            BroadPhaseTests.cpp
+            CastShapeTests.cpp
+            CharacterVirtualTests.cpp
+            CollidePointTests.cpp
+            CollideShapeTests.cpp
+            CollisionGroupTests.cpp
+            ContactListenerTests.cpp
+            ConvexVsTrianglesTest.cpp
+            DistanceConstraintTests.cpp
+            EstimateCollisionResponseTest.cpp
+            HeightFieldShapeTests.cpp
+            HingeConstraintTests.cpp
+            MotionQualityLinearCastTests.cpp
+            MutableCompoundShapeTests.cpp
+            ObjectLayerPairFilterMaskTests.cpp
+            ObjectLayerPairFilterTableTests.cpp
+            OffsetCenterOfMassShapeTests.cpp
+            PathConstraintTests.cpp
+            PhysicsDeterminismTests.cpp
+            PhysicsStepListenerTests.cpp
+            PhysicsTests.cpp
+            RayShapeTests.cpp
+            SensorTests.cpp
+            ShapeFilterTests.cpp
+            ShapeTests.cpp
+            SixDOFConstraintTests.cpp
+            SliderConstraintTests.cpp
+            SoftBodyTests.cpp
+            SubShapeIDTest.cpp
+            TaperedCylinderShapeTests.cpp
+            TransformedShapeTests.cpp
+            WheeledVehicleTests.cpp
+            

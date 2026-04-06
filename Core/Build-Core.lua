@@ -3,7 +3,15 @@ project "Core"
    language "C++"
    cppdialect "C++latest"
    targetdir "binaries/%{cfg.buildcfg}"
-   staticruntime "off"
+   staticruntime "On"
+   rtti "On"
+
+   defines {
+       "JPH_PROFILE_ENABLED",
+       "JPH_DEBUG_RENDERER",
+       "JPH_OBJECT_STREAM",
+       "JPH_FLOATING_POINT_EXCEPTIONS_ENABLED"
+    }
 
    files {
     "source/**.h",
@@ -42,18 +50,21 @@ project "Core"
 	  "../external/tinyfiledialogs",
 	  "../external/tinyobjloader",
 	  "../external/ufbx",
-	  "../external/miniaudio"
+	  "../external/miniaudio",
+	  "../external/JoltPhysics"
    }
 
    libdirs
    {
-      "../external/glfw/lib-vc2022"
+      "../external/glfw/lib-vc2022",
+	  "../external/JoltPhysics/Build/VS2022_CL/%{cfg.buildcfg}"
    }
    
    links
    {
       "glfw3_mt",
-      "opengl32" -- example, depending on platform
+      "opengl32", -- example, depending on platform
+	  "Jolt.lib"
    }
 
    targetdir ("../binaries/" .. OutputDir .. "/%{prj.name}")

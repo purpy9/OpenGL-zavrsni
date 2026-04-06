@@ -60,6 +60,8 @@ void MangoEditor::OnInit() {
     m_RenderProcess = std::make_unique<RenderProcess>();
     m_AudioProcess = std::make_unique<AudioProcess>();
     m_AudioProcess->Init();
+    m_PhysicsProcess = std::make_unique<PhysicsProcess>();
+    m_PhysicsProcess->Init();
 
     m_MainShader = std::make_shared<Shader>("resources/shaders/lit_vert.glsl", "resources/shaders/lit_frag.glsl");
     m_OutlineShader = std::make_shared<Shader>("resources/shaders/outline_vert.glsl", "resources/shaders/outline_frag.glsl");
@@ -115,6 +117,10 @@ void MangoEditor::OnUpdate(float deltaTime) {
         m_TransformProcess->Update(m_Stage, deltaTime);
         m_AudioProcess->Update(m_Stage, m_EditorCamera.GetPosition(), m_EditorCamera.GetFront(), m_EditorCamera.GetUp());
 
+        if (m_SceneState == SceneState::Play) {
+            m_PhysicsProcess->Update(m_Stage, deltaTime);
+        }
+
         bool canCameraUpdate = !ImGuizmo::IsUsing() && !ImGuizmo::IsOver();
         m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
 
@@ -138,6 +144,7 @@ void MangoEditor::OnShutdown() {
     // Cleanup any specific editor memory here if necessary
     m_ModelCache.clear();
     m_AudioProcess->Shutdown();
+    m_PhysicsProcess->Shutdown();
 }
 
 void MangoEditor::InitScene() {
@@ -154,6 +161,32 @@ void MangoEditor::InitScene() {
 
     auto* lightTransform = defaultLight->GetModule<TransformModule>();
     lightTransform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
+
+
+    Entity* floor = m_Stage.CreateEntity("Floor");
+
+    auto& rigidBodyModule = floor->AddModule<RigidBodyModule>();
+    rigidBodyModule.motionType = MotionType::Static;
+
+    auto& boxColliderModule = floor->AddModule<BoxColliderModule>();
+    boxColliderModule.halfExtents = glm::vec3(1.0f, 1.0f, 1.0f);
+
+    auto& renderModule = floor->AddModule<RenderModule>();
+
+    floor->GetModule<TransformModule>()->SetPosition(glm::vec3(0.0f, 0.0f, -5.0f));
+
+
+    Entity* cube = m_Stage.CreateEntity("Cube");
+
+    auto& cubeRigidBodyModule = cube->AddModule<RigidBodyModule>();
+    cubeRigidBodyModule.motionType = MotionType::Dynamic;
+
+    auto& cubeBoxColliderModule = cube->AddModule<BoxColliderModule>();
+    cubeBoxColliderModule.halfExtents = glm::vec3(1.0f, 1.0f, 1.0f);
+
+    auto& cubeRenderModule = cube->AddModule<RenderModule>();
+
+    cube->GetModule<TransformModule>()->SetPosition(glm::vec3(0.0f, 0.0f, 10.0f));
 }
 
 // ==============================================================================

@@ -4,6 +4,8 @@
 #include "Types.h"
 #include "Module.h"
 #include "TransformModule.h"
+#include "RigidBodyModule.h"
+#include "ColliderModule.h"
 #include <string>
 #include <vector>
 #include <memory>

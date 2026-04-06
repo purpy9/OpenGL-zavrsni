@@ -12,6 +12,7 @@
 #include "Core/ModelAsset.h"
 #include "Core/AssetEvents.h"
 #include "Core/AudioProcess.h"
+#include "Core/PhysicsProcess.h"
 
 class TransformProcess;
 class RenderProcess;
@@ -19,6 +20,11 @@ class GridRenderer;
 class Framebuffer;
 class Shader;
 class Model;
+
+enum class SceneState {
+	Edit,
+	Play
+};
 
 class MangoEditor : public Mango::Application {
 public:
@@ -45,7 +51,6 @@ private:
 	void ProcessToolShortcuts();
 	void ProcessClipboardShortcuts();
 
-private:
 	EventBus m_EventBus;
 	AssetManager m_AssetManager;
 	PanelManager m_PanelManager;
@@ -56,11 +61,14 @@ private:
 	std::unique_ptr<TransformProcess> m_TransformProcess;
 	std::unique_ptr<RenderProcess> m_RenderProcess;
 	std::unique_ptr<AudioProcess> m_AudioProcess;
+	std::unique_ptr<PhysicsProcess> m_PhysicsProcess;
 	std::unique_ptr<GridRenderer> m_GridRenderer;
 	std::unique_ptr<Framebuffer> m_ViewportFBO;
 	std::shared_ptr<Shader> m_MainShader;
 	std::shared_ptr<Shader> m_OutlineShader;
 	std::shared_ptr<Shader> m_PickingShader;
+
+	SceneState m_SceneState = SceneState::Edit;
 
 	Tool m_CurrentTool = Tool::Move;
 	bool m_ShowGrid = true;
