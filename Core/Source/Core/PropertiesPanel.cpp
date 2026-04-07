@@ -87,6 +87,44 @@ void PropertiesPanel::initializeModuleOptions() {
         [](Entity* entity) { entity->RemoveModule<CameraModule>(); },
         true
         });
+
+    m_availableModules.push_back({
+        "Rigidbody Module",
+        [](Entity* entity) {
+            entity->AddModule<RigidBodyModule>();
+            if (!entity->HasModule<BoxColliderModule>() &&
+                !entity->HasModule<SphereColliderModule>() &&
+                !entity->HasModule<CapsuleColliderModule>())
+                entity->AddModule<BoxColliderModule>();
+        },
+        [](Entity* entity) -> bool { return entity->HasModule<RigidBodyModule>(); },
+        [](Entity* entity) { entity->RemoveModule<RigidBodyModule>(); },
+        true
+        });
+
+    m_availableModules.push_back({
+        "Box Collider Module",
+        [](Entity* entity) { entity->AddModule<BoxColliderModule>(); },
+        [](Entity* entity) -> bool { return entity->HasModule<BoxColliderModule>(); },
+        [](Entity* entity) { entity->RemoveModule<BoxColliderModule>(); },
+        true
+        });
+
+    m_availableModules.push_back({
+        "Sphere Collider",
+        [](Entity* e) { e->AddModule<SphereColliderModule>(); },
+        [](Entity* e) { return e->HasModule<SphereColliderModule>(); },
+        [](Entity* e) { e->RemoveModule<SphereColliderModule>(); },
+        true
+        });
+
+    m_availableModules.push_back({
+        "Capsule Collider",
+        [](Entity* e) { e->AddModule<CapsuleColliderModule>(); },
+        [](Entity* e) { return e->HasModule<CapsuleColliderModule>(); },
+        [](Entity* e) { e->RemoveModule<CapsuleColliderModule>(); },
+        true
+        });
 }
 
 void PropertiesPanel::Draw() {
@@ -279,6 +317,7 @@ void PropertiesPanel::Draw() {
                 if (auto* cameraModule = entity->GetModule<CameraModule>()) {
                     bool shouldRemove = false;
                     drawModuleHeader(entity, "Camera Module", true, [&]() { shouldRemove = true; });
+
                     if (!shouldRemove) {
                         if (ImGui::CollapsingHeader("##CameraSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
                             ImGui::Checkbox("Primary Camera", &cameraModule->isPrimary);
@@ -289,6 +328,77 @@ void PropertiesPanel::Draw() {
                         }
                     }
                     else entity->RemoveModule<CameraModule>();
+                }
+
+                // ==========================================
+                                // RIGIDBODY MODULE
+                                // ==========================================
+                if (auto* rigidBodyModule = entity->GetModule<RigidBodyModule>()) {
+                    bool shouldRemove = false;
+                    drawModuleHeader(entity, "Rigidbody Module", true, [&]() { shouldRemove = true; });
+
+                    if (!shouldRemove) {
+                        if (ImGui::CollapsingHeader("##RigidbodySettings", ImGuiTreeNodeFlags_DefaultOpen)) {
+
+                            const char* motionTypes[] = { "Static", "Kinematic", "Dynamic" };
+                            int currentType = static_cast<int>(rigidBodyModule->motionType);
+                            if (ImGui::Combo("Motion Type", &currentType, motionTypes, IM_ARRAYSIZE(motionTypes))) {
+                                rigidBodyModule->motionType = static_cast<MotionType>(currentType);
+                            }
+
+                            ImGui::DragFloat("Mass", &rigidBodyModule->mass, 0.1f, 0.0f, 1000.0f);
+                            ImGui::DragFloat("Friction", &rigidBodyModule->friction, 0.01f, 0.0f, 1.0f);
+                            ImGui::DragFloat("Bounciness", &rigidBodyModule->restitution, 0.01f, 0.0f, 1.0f);
+                        }
+                    }
+                    else entity->RemoveModule<RigidBodyModule>();
+                }
+
+                // ==========================================
+                // BOX COLLIDER MODULE
+                // ==========================================
+                if (auto* boxColliderModule = entity->GetModule<BoxColliderModule>()) {
+                    bool shouldRemove = false;
+                    drawModuleHeader(entity, "Box Collider", true, [&]() { shouldRemove = true; });
+
+                    if (!shouldRemove) {
+                        if (ImGui::CollapsingHeader("##BoxColliderSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
+                            ImGui::DragFloat3("Half Extents", glm::value_ptr(boxColliderModule->halfExtents), 0.1f, 0.01f, 100.0f);
+                        }
+                    }
+                    else entity->RemoveModule<BoxColliderModule>();
+                }
+
+                // ==========================================
+                // SPHERE COLLIDER MODULE
+                // ==========================================
+                if (auto* sphereCollider = entity->GetModule<SphereColliderModule>()) {
+                    bool shouldRemove = false;
+                    drawModuleHeader(entity, "Sphere Collider", true, [&]() { shouldRemove = true; });
+
+                    if (!shouldRemove) {
+                        if (ImGui::CollapsingHeader("##SphereColliderSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
+                            ImGui::DragFloat("Radius", &sphereCollider->radius, 0.1f, 0.01f, 100.0f);
+                        }
+                    }
+                    else entity->RemoveModule<SphereColliderModule>();
+                }
+
+                // ==========================================
+                // CAPSULE COLLIDER MODULE
+                // ==========================================
+                if (auto* capsuleCollider = entity->GetModule<CapsuleColliderModule>()) {
+                    bool shouldRemove = false;
+                    drawModuleHeader(entity, "Capsule Collider", true, [&]() { shouldRemove = true; });
+
+                    if (!shouldRemove) {
+                        if (ImGui::CollapsingHeader("##CapsuleColliderSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
+                            ImGui::DragFloat("Radius", &capsuleCollider->radius, 0.1f, 0.01f, 100.0f);
+                            ImGui::DragFloat("Half Height", &capsuleCollider->halfHeight, 0.1f, 0.01f, 100.0f);
+                            ImGui::Checkbox("Horizontal", &capsuleCollider->isHorizontal);
+                        }
+                    }
+                    else entity->RemoveModule<CapsuleColliderModule>();
                 }
 
                 ImGui::Separator();

@@ -12,10 +12,10 @@
 #include "Core/ModelAsset.h"
 #include "Core/AssetEvents.h"
 #include "Core/AudioProcess.h"
-#include "Core/PhysicsProcess.h"
 
 class TransformProcess;
 class RenderProcess;
+class PhysicsProcess;
 class GridRenderer;
 class Framebuffer;
 class Shader;
@@ -23,7 +23,8 @@ class Model;
 
 enum class SceneState {
 	Edit,
-	Play
+	Play,
+	Pause
 };
 
 class MangoEditor : public Mango::Application {
@@ -47,6 +48,7 @@ private:
 	void DrawLoadingScreen();
 	void CreateDockspace();
 	void CreateMainMenuBar();
+	void CreateToolbar();
 
 	void ProcessToolShortcuts();
 	void ProcessClipboardShortcuts();

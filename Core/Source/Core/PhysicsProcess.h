@@ -1,7 +1,11 @@
 #ifndef PHYSICSPROCESS_H
-#define PHYSICSPROCES_H
+#define PHYSICSPROCESS_H
 
+#include "DebugRenderer.h"
 #include <memory>
+#include <unordered_map>
+#include "Types.h"
+#include <Jolt/Physics/Body/BodyID.h>
 
 namespace JPH {
 	class PhysicsSystem;
@@ -20,10 +24,12 @@ public:
 	~PhysicsProcess();
 
 	void Init();
-	void Update(Stage& stage, float deltaTime);
+	void Update(Stage& stage, float deltaTime, bool isPlaying);
 	void Shutdown();
 
 	JPH::PhysicsSystem* GetPhysicsSystem() const { return m_physicsSystem; }
+
+	Mango::DebugRenderer* GetDebugRenderer() const { return m_DebugRenderer; }
 
 private:
 	JPH::PhysicsSystem* m_physicsSystem = nullptr;
@@ -33,6 +39,10 @@ private:
 	BPLayerInterfaceImpl* m_bpLayerInterface = nullptr;
 	ObjectVsBroadPhaseLayerFilterImpl* m_objectVsBroadphaseFilter = nullptr;
 	ObjectLayerPairFilterImpl* m_objectLayerPairFilter = nullptr;
+
+	Mango::DebugRenderer* m_DebugRenderer = nullptr;
+
+	std::unordered_map<EntityID, JPH::BodyID> m_activeBodies;
 };
 
 #endif // !PHYSICSPROCESS_H

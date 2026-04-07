@@ -15,6 +15,7 @@ class Stage;
 class Entity;
 class Framebuffer;
 class RenderProcess;
+class PhysicsProcess;
 class GridRenderer;
 class EditorCamera;
 class Shader;
@@ -27,6 +28,7 @@ public:
     ViewportPanel(Stage& stage,
         Framebuffer& viewportFBO,
         RenderProcess& renderProcess,
+        PhysicsProcess& physicsProcess,
         GridRenderer& gridRenderer,
         EditorCamera& camera,
         std::shared_ptr<Shader> mainShader,
@@ -49,6 +51,7 @@ private:
     Stage& m_stage;
     Framebuffer& m_viewportFBO;
     RenderProcess& m_renderProcess;
+    PhysicsProcess& m_physicsProcess;
     GridRenderer& m_gridRenderer;
     EditorCamera& m_camera;
     std::shared_ptr<Shader> m_mainShader;

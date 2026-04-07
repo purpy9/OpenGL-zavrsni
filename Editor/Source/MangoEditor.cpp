@@ -19,6 +19,7 @@ namespace fs = std::filesystem;
 #include "Core/LightModule.h"
 #include "Core/TransformProcess.h"
 #include "Core/RenderProcess.h"
+#include "Core/PhysicsProcess.h"
 #include "Core/ModelLoader.h"
 #include "Core/ImageLoader.h"
 #include "Core/AudioLoader.h"
@@ -83,9 +84,13 @@ void MangoEditor::OnInit() {
     if (!m_AssetsPreloaded) {
         m_IsLoadingAssets = true;
         std::cout << "--- Collecting Assets ---" << std::endl;
+
         CollectAssetsRecursive("assets");
+        CollectAssetsRecursive("resources/models");
+
         m_TotalAssetsToLoad = m_LoadingState.assetsToLoad.size();
         m_AssetsLoaded = 0;
+
         std::cout << "--- Found " << m_TotalAssetsToLoad << " assets to load ---" << std::endl;
     }
 }
@@ -99,11 +104,11 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
             // Register Panels only after assets are loaded
             m_PanelManager.RegisterPanel("hierarchy",
-                std::make_unique<HierarchyPanel>(m_Stage, m_SelectedEntities));
+                std::make_unique<HierarchyPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad));
             m_PanelManager.RegisterPanel("properties",
                 std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad));
             m_PanelManager.RegisterPanel("viewport",
-                std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_GridRenderer, m_EditorCamera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager, m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness));
+                std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_PhysicsProcess, *m_GridRenderer, m_EditorCamera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager, m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness));
             m_PanelManager.RegisterPanel("assetBrowser",
                 std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
 
@@ -117,9 +122,11 @@ void MangoEditor::OnUpdate(float deltaTime) {
         m_TransformProcess->Update(m_Stage, deltaTime);
         m_AudioProcess->Update(m_Stage, m_EditorCamera.GetPosition(), m_EditorCamera.GetFront(), m_EditorCamera.GetUp());
 
-        if (m_SceneState == SceneState::Play) {
-            m_PhysicsProcess->Update(m_Stage, deltaTime);
-        }
+        m_PhysicsProcess->Update(m_Stage, deltaTime, m_SceneState == SceneState::Play);
+
+        //if (m_SceneState == SceneState::Play) {
+        //    m_PhysicsProcess->Update(m_Stage, deltaTime);
+        //}
 
         bool canCameraUpdate = !ImGuizmo::IsUsing() && !ImGuizmo::IsOver();
         m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
@@ -136,6 +143,7 @@ void MangoEditor::OnUIRender() {
     else {
         CreateDockspace();
         CreateMainMenuBar();
+        CreateToolbar();
         m_PanelManager.DrawAllPanels();
     }
 }
@@ -161,32 +169,6 @@ void MangoEditor::InitScene() {
 
     auto* lightTransform = defaultLight->GetModule<TransformModule>();
     lightTransform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
-
-
-    Entity* floor = m_Stage.CreateEntity("Floor");
-
-    auto& rigidBodyModule = floor->AddModule<RigidBodyModule>();
-    rigidBodyModule.motionType = MotionType::Static;
-
-    auto& boxColliderModule = floor->AddModule<BoxColliderModule>();
-    boxColliderModule.halfExtents = glm::vec3(1.0f, 1.0f, 1.0f);
-
-    auto& renderModule = floor->AddModule<RenderModule>();
-
-    floor->GetModule<TransformModule>()->SetPosition(glm::vec3(0.0f, 0.0f, -5.0f));
-
-
-    Entity* cube = m_Stage.CreateEntity("Cube");
-
-    auto& cubeRigidBodyModule = cube->AddModule<RigidBodyModule>();
-    cubeRigidBodyModule.motionType = MotionType::Dynamic;
-
-    auto& cubeBoxColliderModule = cube->AddModule<BoxColliderModule>();
-    cubeBoxColliderModule.halfExtents = glm::vec3(1.0f, 1.0f, 1.0f);
-
-    auto& cubeRenderModule = cube->AddModule<RenderModule>();
-
-    cube->GetModule<TransformModule>()->SetPosition(glm::vec3(0.0f, 0.0f, 10.0f));
 }
 
 // ==============================================================================
@@ -426,4 +408,41 @@ void MangoEditor::CreateMainMenuBar() {
         }
         ImGui::EndMainMenuBar();
     }
+}
+
+void MangoEditor::CreateToolbar() {
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 4));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(8, 0));
+
+    ImGui::Begin("##Toolbar", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+    float buttonSize = ImGui::GetWindowHeight() - 8.0f;
+    ImGui::SetCursorPosX((ImGui::GetWindowContentRegionMax().x * 0.5f) - (buttonSize * 2.0f));
+
+    // Play / Stop Logic
+    if (m_SceneState == SceneState::Edit) {
+        if (ImGui::Button("PLAY", ImVec2(buttonSize * 2.0f, buttonSize))) {
+            m_SceneState = SceneState::Play;
+            // TODO: In the future, save a copy of m_Stage here!
+        }
+    }
+    else {
+        if (ImGui::Button("STOP", ImVec2(buttonSize * 2.0f, buttonSize))) {
+            m_SceneState = SceneState::Edit;
+            // TODO: In the future, restore the copy of m_Stage here!
+        }
+    }
+
+    ImGui::SameLine();
+
+    // Pause / Resume Logic
+    if (m_SceneState == SceneState::Play) {
+        if (ImGui::Button("PAUSE", ImVec2(buttonSize * 2.0f, buttonSize))) m_SceneState = SceneState::Pause;
+    }
+    else if (m_SceneState == SceneState::Pause) {
+        if (ImGui::Button("RESUME", ImVec2(buttonSize * 2.0f, buttonSize))) m_SceneState = SceneState::Play;
+    }
+
+    ImGui::End();
+    ImGui::PopStyleVar(2);
 }

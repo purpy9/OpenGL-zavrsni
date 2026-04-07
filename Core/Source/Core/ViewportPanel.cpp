@@ -3,6 +3,7 @@
 #include "Core/Entity.h"
 #include "Core/Framebuffer.h"
 #include "Core/RenderProcess.h"
+#include "Core/PhysicsProcess.h"
 #include "Core/GridRenderer.h"
 #include "Core/EditorCamera.h"
 #include "Core/Shader.h"
@@ -34,6 +35,7 @@ namespace fs = std::filesystem;
 ViewportPanel::ViewportPanel(Stage& stage,
     Framebuffer& viewportFBO,
     RenderProcess& renderProcess,
+    PhysicsProcess& physicsProcess,
     GridRenderer& gridRenderer,
     EditorCamera& camera,
     std::shared_ptr<Shader> mainShader,
@@ -48,6 +50,7 @@ ViewportPanel::ViewportPanel(Stage& stage,
     : m_stage(stage)
     , m_viewportFBO(viewportFBO)
     , m_renderProcess(renderProcess)
+    , m_physicsProcess(physicsProcess)
     , m_gridRenderer(gridRenderer)
     , m_camera(camera)
     , m_mainShader(mainShader)
@@ -93,6 +96,62 @@ void ViewportPanel::Draw() {
 
             // Render entities
             m_renderProcess.Draw(m_stage, viewM, projM, m_camera.GetPosition());
+
+            if (Mango::DebugRenderer* debugRenderer = m_physicsProcess.GetDebugRenderer())
+                m_renderProcess.DrawDebugGraphics(viewM, projM, m_physicsProcess.GetDebugRenderer());
+
+            // ==========================================
+            // NEW: STENCIL BUFFER OUTLINE PASS
+            // ==========================================
+            if (!m_selectedEntities.empty()) {
+                glEnable(GL_STENCIL_TEST);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+
+                // Pass 1: Draw the "mask" (Invisible, but writes '1' to stencil)
+                glStencilFunc(GL_ALWAYS, 1, 0xFF);
+                glStencilMask(0xFF);
+                glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+                glDepthMask(GL_FALSE);
+
+                m_outlineShader->Use();
+                for (EntityID id : m_selectedEntities) {
+                    Entity* entity = m_stage.GetEntity(id);
+                    if (!entity) continue;
+                    if (auto render = entity->GetModule<RenderModule>(); render && render->model) {
+                        auto transform = entity->GetModule<TransformModule>();
+                        glm::mat4 mvp = projM * viewM * transform->WorldMatrix;
+                        m_outlineShader->SetMat4("uMVP", mvp);
+                        render->model->Draw(*m_outlineShader);
+                    }
+                }
+
+                // Pass 2: Draw the scaled-up outline (Only where Stencil != 1)
+                glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+                glStencilMask(0x00); // Don't modify stencil anymore
+                glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+                glDepthMask(GL_TRUE);
+                glDisable(GL_DEPTH_TEST); // Draw outline ON TOP of everything
+
+                for (EntityID id : m_selectedEntities) {
+                    Entity* entity = m_stage.GetEntity(id);
+                    if (!entity) continue;
+                    if (auto render = entity->GetModule<RenderModule>(); render && render->model) {
+                        auto transform = entity->GetModule<TransformModule>();
+
+                        // Scale the matrix up slightly to create the border
+                        glm::mat4 scaledMatrix = glm::scale(transform->WorldMatrix, glm::vec3(1.03f));
+                        glm::mat4 mvp = projM * viewM * scaledMatrix;
+
+                        m_outlineShader->SetMat4("uMVP", mvp);
+                        render->model->Draw(*m_outlineShader);
+                    }
+                }
+
+                // Reset OpenGL State
+                glEnable(GL_DEPTH_TEST);
+                glDisable(GL_STENCIL_TEST);
+            }
+            // ==========================================
 
             // Render grid
             if (m_showGrid) {

@@ -5,12 +5,16 @@
 #include "Types.h"
 #include <vector>
 #include <cstring>
+#include <memory>
 
 class Stage;
+class Shader;
+class AssetManager;
 
 class HierarchyPanel : public Panel {
 public:
-    HierarchyPanel(Stage& stage, std::vector<EntityID>& selectedEntities);
+    HierarchyPanel(Stage& stage, std::vector<EntityID>& selectedEntities,
+        std::shared_ptr<Shader> mainShader, AssetManager& assetManager, EntityID& entityPendingModelLoad);
     ~HierarchyPanel() = default;
 
     void Draw() override;
@@ -19,6 +23,9 @@ public:
 private:
     Stage& m_stage;
     std::vector<EntityID>& m_selectedEntities;
+    std::shared_ptr<Shader> m_mainShader;
+    AssetManager& m_assetManager;
+    EntityID& m_entityPendingModelLoad;
 
     // Rename state
     struct RenameBuffer {
@@ -32,6 +39,7 @@ private:
 
     // Helper methods
     void drawEntityNode(EntityID entityId);
+    void CreatePrimitive(const std::string& type);
 };
 
 #endif // HIERARCHYPANEL_H

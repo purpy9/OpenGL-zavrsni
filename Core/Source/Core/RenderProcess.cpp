@@ -10,11 +10,16 @@
 #include <glad/glad.h>
 #include <gtc/matrix_transform.hpp>
 #include <string>
+#include <cstddef>
 
 RenderProcess::RenderProcess() {
     InitShadowMap();
+
     m_shadowShader = std::make_shared<Shader>("resources/shaders/shadow_vert.glsl", "resources/shaders/shadow_frag.glsl");
     m_pointShadowShader = std::make_shared<Shader>("resources/shaders/shadow_point_vert.glsl", "resources/shaders/shadow_point_frag.glsl", "resources/shaders/shadow_point_geom.glsl");
+    m_DebugLineShader = std::make_shared<Shader>("resources/shaders/debug_line_vert.glsl", "resources/shaders/debug_line_frag.glsl");
+
+    InitDebug();
 }
 
 RenderProcess::~RenderProcess() {
@@ -22,6 +27,10 @@ RenderProcess::~RenderProcess() {
     glDeleteTextures(1, &m_depthMapArray);
     glDeleteFramebuffers(1, &m_pointDepthMapFBO);
     glDeleteTextures(4, m_pointDepthMaps);
+
+    // --- DEBUG CLEANUP ---
+    glDeleteVertexArrays(1, &m_DebugVAO);
+    glDeleteBuffers(1, &m_DebugVBO);
 }
 
 void RenderProcess::InitShadowMap() {
@@ -63,6 +72,24 @@ void RenderProcess::InitShadowMap() {
     glReadBuffer(GL_NONE);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+void RenderProcess::InitDebug() {
+    glGenVertexArrays(1, &m_DebugVAO);
+    glGenBuffers(1, &m_DebugVBO);
+
+    glBindVertexArray(m_DebugVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, m_DebugVBO);
+
+    // Position attribute
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Mango::DebugLineVertex), (void*)0);
+
+    // Color attribute
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Mango::DebugLineVertex), (void*)offsetof(Mango::DebugLineVertex, Color));
+
+    glBindVertexArray(0);
 }
 
 void RenderProcess::GetLights(Stage& stage, std::vector<LightData>& outLights) {
@@ -262,4 +289,28 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
         material->Bind();
         model->Draw(*shader);
     }
+}
+
+void RenderProcess::DrawDebugGraphics(const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix, Mango::DebugRenderer* debugRenderer) {
+    if (!debugRenderer) return;
+
+    const auto& lines = debugRenderer->GetLineVertices();
+    if (lines.empty()) return;
+
+    glDisable(GL_DEPTH_TEST); // Draw on top of models
+    glLineWidth(2.0f);        // Optional: make the lines thicker/cleaner
+
+    m_DebugLineShader->Use();
+    m_DebugLineShader->SetMat4("u_ViewProjection", projectionMatrix * viewMatrix);
+
+    glBindVertexArray(m_DebugVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, m_DebugVBO);
+
+    // Upload only the lines Jolt sent to DrawLine
+    glBufferData(GL_ARRAY_BUFFER, lines.size() * sizeof(Mango::DebugLineVertex), lines.data(), GL_DYNAMIC_DRAW);
+
+    glDrawArrays(GL_LINES, 0, (GLsizei)lines.size());
+
+    glBindVertexArray(0);
+    glEnable(GL_DEPTH_TEST);
 }

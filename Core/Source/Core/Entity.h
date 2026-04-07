@@ -16,7 +16,8 @@
 
 class Entity {
 public:
-	Entity(EntityID id, const std::string& name);
+	Entity(EntityID id, const std::string& name)
+		: m_ID(id), m_Name(name) {}
 
 	Entity(const Entity&) = delete;
 	Entity& operator=(const Entity&) = delete;
@@ -41,17 +42,17 @@ public:
 	template<typename T>
 	void RemoveModule();
 
-	EntityID GetId() const { return mID; }
-	const std::string& GetName() const { return mName; }
-	void SetName(std::string name);
+	EntityID GetId() const { return m_ID; }
+	const std::string& GetName() const { return m_Name; }
+	void SetName(std::string name) { m_Name = name; }
 
 
 private:
-	EntityID mID;
-	std::string mName;
+	EntityID m_ID;
+	std::string m_Name;
 
-	std::vector<std::unique_ptr<Module>> mModules;
-	std::unordered_map<std::type_index, Module*> mModuleMap;
+	std::vector<std::unique_ptr<Module>> m_Modules;
+	std::unordered_map<std::type_index, Module*> m_ModuleMap;
 };
 
 
@@ -64,48 +65,48 @@ T& Entity::AddModule(Args&&... args) {
 	std::unique_ptr<T> newModule = std::make_unique<T>(std::forward<Args>(args)...);
 	newModule->entity = this;
 
-	mModuleMap[std::type_index(typeid(T))] = newModule.get();
-	mModules.push_back(std::move(newModule));
+	m_ModuleMap[std::type_index(typeid(T))] = newModule.get();
+	m_Modules.push_back(std::move(newModule));
 
-	return static_cast<T&>(*mModules.back());
+	return static_cast<T&>(*m_Modules.back());
 }
 
 template<typename T>
 T* Entity::GetModule() {
-	auto it = mModuleMap.find(std::type_index(typeid(T)));
-	if (it != mModuleMap.end()) { return static_cast<T*>(it->second); }
+	auto it = m_ModuleMap.find(std::type_index(typeid(T)));
+	if (it != m_ModuleMap.end()) { return static_cast<T*>(it->second); }
 	return nullptr;
 }
 
 template<typename T>
 const T* Entity::GetModule() const {
-	auto it = mModuleMap.find(std::type_index(typeid(T)));
-	if (it != mModuleMap.end()) { return static_cast<const T*>(it->second); }
+	auto it = m_ModuleMap.find(std::type_index(typeid(T)));
+	if (it != m_ModuleMap.end()) { return static_cast<const T*>(it->second); }
 	return nullptr;
 }
 
 template<typename T>
-bool Entity::HasModule() const { return mModuleMap.count(std::type_index(typeid(T))); }
+bool Entity::HasModule() const { return m_ModuleMap.count(std::type_index(typeid(T))); }
 
 template<typename T>
 void Entity::RemoveModule() {
-	auto mapIt = mModuleMap.find(std::type_index(typeid(T)));
-	if (mapIt == mModuleMap.end()) {
+	auto mapIt = m_ModuleMap.find(std::type_index(typeid(T)));
+	if (mapIt == m_ModuleMap.end()) {
 		return; // Module doesn't exist, nothing to remove
 	}
 
 	Module* modulePtr = mapIt->second;
 
 	// Remove from map
-	mModuleMap.erase(mapIt);
+	m_ModuleMap.erase(mapIt);
 
 	// Remove from vector
-	mModules.erase(
-		std::remove_if(mModules.begin(), mModules.end(),
+	m_Modules.erase(
+		std::remove_if(m_Modules.begin(), m_Modules.end(),
 			[modulePtr](const std::unique_ptr<Module>& mod) {
 				return mod.get() == modulePtr;
 			}),
-		mModules.end()
+		m_Modules.end()
 	);
 }
 

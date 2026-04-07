@@ -5,6 +5,7 @@
 #include <vector>
 #include <memory>
 #include "LightModule.h"
+#include "DebugRenderer.h"
 
 class Stage;
 class Shader;
@@ -30,9 +31,11 @@ public:
     ~RenderProcess();
 
     void Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix, const glm::vec3& cameraPos);
+    void DrawDebugGraphics(const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix, Mango::DebugRenderer* debugRenderer);
 
 private:
     void InitShadowMap();
+    void InitDebug();
     void GetLights(Stage& stage, std::vector<LightData>& outLights);
 
     glm::mat4 mViewMatrix = glm::mat4(1.0f);
@@ -51,6 +54,10 @@ private:
 
     std::shared_ptr<Shader> m_shadowShader;
     std::shared_ptr<Shader> m_pointShadowShader;
+
+    unsigned int m_DebugVAO = 0;
+    unsigned int m_DebugVBO = 0;
+    std::shared_ptr<Shader> m_DebugLineShader;
 };
 
 #endif
