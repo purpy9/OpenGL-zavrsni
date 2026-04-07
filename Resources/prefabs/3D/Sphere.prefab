@@ -1,0 +1,38 @@
+{
+   "Name": "Sphere",
+   "Transform": {
+      "Position": [
+         0,
+         0,
+         0
+      ],
+      "Rotation": [
+         0,
+         0,
+         0,
+         1
+      ],
+      "Scale": [
+         1,
+         1,
+         1
+      ]
+   },
+   "Render": {
+      "ModelPath": "assets\\Sphere.glb"
+   },
+   "RigidBody": {
+      "MotionType": 2,
+      "Mass": 1,
+      "Friction": 0.2,
+      "Restitution": 0
+   },
+   "SphereCollider": {
+      "Radius": 1,
+      "Offset": [
+         0,
+         0,
+         0
+      ]
+   }
+}

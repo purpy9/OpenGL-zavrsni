@@ -1,0 +1,38 @@
+{
+   "Name": "Directional Light",
+   "Transform": {
+      "Position": [
+         0.5,
+         0.5,
+         0.5
+      ],
+      "Rotation": [
+         0,
+         0,
+         0,
+         1
+      ],
+      "Scale": [
+         1,
+         1,
+         1
+      ]
+   },
+   "Light": {
+      "Type": 0,
+      "Enabled": true,
+      "Color": [
+         1,
+         1,
+         1
+      ],
+      "Intensity": 1,
+      "CastShadows": true,
+      "Radius": 10,
+      "Constant": 1,
+      "Linear": 0.09,
+      "Quadratic": 0.032,
+      "CutOff": 12.5,
+      "OuterCutOff": 15
+   }
+}

@@ -1,0 +1,39 @@
+{
+   "Name": "Capsule",
+   "Transform": {
+      "Position": [
+         0,
+         0,
+         0
+      ],
+      "Rotation": [
+         0,
+         0,
+         0,
+         1
+      ],
+      "Scale": [
+         1,
+         1,
+         1
+      ]
+   },
+   "Render": {
+      "ModelPath": "assets\\Capsule.glb"
+   },
+   "RigidBody": {
+      "MotionType": 2,
+      "Mass": 1,
+      "Friction": 0.2,
+      "Restitution": 0
+   },
+   "CapsuleCollider": {
+      "Radius": 0.375,
+      "HalfHeight": 0.375,
+      "Offset": [
+         0,
+         0,
+         0
+      ]
+   }
+}

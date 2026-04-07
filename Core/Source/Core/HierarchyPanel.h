@@ -39,7 +39,6 @@ private:
 
     // Helper methods
     void drawEntityNode(EntityID entityId);
-    void CreatePrimitive(const std::string& type);
 };
 
 #endif // HIERARCHYPANEL_H

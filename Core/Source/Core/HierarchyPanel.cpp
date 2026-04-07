@@ -7,8 +7,10 @@
 #include "Core/RigidBodyModule.h"
 #include "Core/ColliderModule.h"
 #include "Core/Material.h"
+#include "Core/PrefabSerializer.h"
 #include "imgui.h"
 #include <algorithm>
+#include <filesystem>
 
 HierarchyPanel::HierarchyPanel(Stage& stage, std::vector<EntityID>& selectedEntities,
     std::shared_ptr<Shader> mainShader, AssetManager& assetManager, EntityID& entityPendingModelLoad)
@@ -50,7 +52,7 @@ void HierarchyPanel::Draw() {
         }
 
         // ==========================================
-        // RIGHT CLICK CONTEXT MENU
+        // RIGHT CLICK CONTEXT MENU (SMART FOLDERS)
         // ==========================================
         if (ImGui::BeginPopupContextWindow("HierarchyContextWindow", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
 
@@ -62,12 +64,56 @@ void HierarchyPanel::Draw() {
 
             ImGui::Separator();
 
-            if (ImGui::BeginMenu("3D Object")) {
-                if (ImGui::MenuItem("Cube"))    CreatePrimitive("Cube");
-                if (ImGui::MenuItem("Sphere"))  CreatePrimitive("Sphere");
-                if (ImGui::MenuItem("Capsule")) CreatePrimitive("Capsule");
-                if (ImGui::MenuItem("Cone"))    CreatePrimitive("Cone");
-                ImGui::EndMenu();
+            // Check if the base prefab folder exists
+            if (std::filesystem::exists("resources/prefabs")) {
+
+                // Iterate through everything inside resources/prefabs/
+                for (const auto& entry : std::filesystem::directory_iterator("resources/prefabs")) {
+
+                    // IF IT IS A FOLDER: Create a Sub-Menu!
+                    if (entry.is_directory()) {
+                        std::string folderName = entry.path().filename().string();
+
+                        if (ImGui::BeginMenu(folderName.c_str())) {
+                            // Look inside this folder for prefabs
+                            for (const auto& subEntry : std::filesystem::directory_iterator(entry.path())) {
+                                if (subEntry.is_regular_file() && subEntry.path().extension() == ".prefab") {
+                                    std::string prefabName = subEntry.path().stem().string();
+
+                                    if (ImGui::MenuItem(prefabName.c_str())) {
+                                        EntityID spawnedObject = PrefabSerializer::Load(
+                                            m_stage, m_assetManager, m_mainShader, subEntry.path().string(), m_entityPendingModelLoad
+                                        );
+
+                                        if (spawnedObject != INVALID_ENTITY_ID) {
+                                            m_selectedEntities.clear();
+                                            m_selectedEntities.push_back(spawnedObject);
+                                        }
+                                    }
+                                }
+                            }
+                            ImGui::EndMenu();
+                        }
+                    }
+                    // IF IT IS A LOOSE FILE in the root directory: Just make a normal button
+                    else if (entry.is_regular_file() && entry.path().extension() == ".prefab") {
+                        std::string prefabName = entry.path().stem().string();
+
+                        if (ImGui::MenuItem(prefabName.c_str())) {
+                            EntityID spawnedObject = PrefabSerializer::Load(
+                                m_stage, m_assetManager, m_mainShader, entry.path().string(), m_entityPendingModelLoad
+                            );
+
+                            if (spawnedObject != INVALID_ENTITY_ID) {
+                                m_selectedEntities.clear();
+                                m_selectedEntities.push_back(spawnedObject);
+                            }
+                        }
+                    }
+                }
+            }
+            else {
+                ImGui::MenuItem("resources/prefabs/ folder missing", nullptr, false, false);
             }
 
             ImGui::EndPopup();
@@ -84,53 +130,6 @@ void HierarchyPanel::Draw() {
         );
         m_entityToDelete = INVALID_ENTITY_ID;
     }
-}
-
-void HierarchyPanel::CreatePrimitive(const std::string& type) {
-    // 1. Create the Entity
-    EntityID newEntityID = m_stage.CreateEntity()->GetId();
-    Entity* entity = m_stage.GetEntity(newEntityID);
-    entity->SetName(type);
-
-    // 2. Setup the Render Module & Material
-    auto& renderModule = entity->AddModule<RenderModule>();
-    renderModule.material = std::make_shared<Material>();
-    renderModule.material->shader = m_mainShader;
-    renderModule.material->data.albedoColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-
-    // 3. Load the 3D Model
-    std::string modelName = type;
-    std::transform(modelName.begin(), modelName.end(), modelName.begin(), ::tolower);
-    std::string assetPath = "resources/models/" + modelName + ".glb"; // Note: change to .glb if you use glb!
-
-    m_entityPendingModelLoad = newEntityID;
-    m_assetManager.loadAssetAsync(assetPath);
-
-    // 4. Setup Physics
-    auto& rb = entity->AddModule<RigidBodyModule>();
-    rb.motionType = MotionType::Dynamic;
-
-    if (type == "Cube") {
-        entity->AddModule<BoxColliderModule>();
-    }
-    else if (type == "Sphere") {
-        auto& sphereCollider = entity->AddModule<SphereColliderModule>();
-        sphereCollider.radius = 1.0f;
-
-    }
-    else if (type == "Capsule") {
-        auto& capsuleCollider = entity->AddModule<CapsuleColliderModule>();
-        capsuleCollider.halfHeight = 0.375f;
-        capsuleCollider.radius = 0.375f;
-    }
-    else if (type == "Cone") {
-        // Fallback: We don't have a ConeColliderModule yet, so use a Box for now
-        entity->AddModule<BoxColliderModule>();
-    }
-
-    // 5. Auto-select the new object in the Editor
-    m_selectedEntities.clear();
-    m_selectedEntities.push_back(newEntityID);
 }
 
 // ... Keep your existing drawEntityNode function down here exactly as it is ...
@@ -237,6 +236,20 @@ void HierarchyPanel::drawEntityNode(EntityID entityId) {
             if (ImGui::MenuItem("Delete Entity")) {
                 m_entityToDelete = entityId;
             }
+
+            ImGui::Separator();
+
+            // ==========================================
+            // NEW: SAVE PREFAB BUTTON
+            // ==========================================
+            if (ImGui::MenuItem("Save as Prefab")) {
+                // 1. Ensure the folder actually exists on the hard drive
+                std::filesystem::create_directories("assets/prefabs");
+
+                // 2. Call our Glaze Serializer!
+                PrefabSerializer::Save(entity, "assets/prefabs/" + entity->GetName() + ".prefab");
+            }
+
             ImGui::EndPopup();
         }
 

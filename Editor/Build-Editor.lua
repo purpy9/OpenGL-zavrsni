@@ -51,7 +51,8 @@ project "Editor"
 	  "../external/tinyobjloader",
 	  "../external/ufbx",
 	  "../external/miniaudio",
-	  "../external/JoltPhysics"
+	  "../external/JoltPhysics",
+	  "../external/glaze/include"
    }
 
    libdirs
