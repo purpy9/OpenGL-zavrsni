@@ -256,6 +256,7 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 				BodyCreationSettings settings(joltShape, RVec3(pos.x, pos.y, pos.z), Quat(rot.x, rot.y, rot.z, rot.w), joltMotionType, joltLayer);
 				settings.mFriction = rigidBody->friction;
 				settings.mRestitution = rigidBody->restitution;
+				settings.mAllowDynamicOrKinematic = true;
 
 				Body* body = bodyInterface.CreateBody(settings);
 				bodyInterface.AddBody(body->GetID(), JPH::EActivation::Activate);
@@ -273,6 +274,9 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 				// Sync the physics material in case you drag the friction/bounciness sliders!
 				bodyInterface.SetFriction(rigidBody->bodyID, rigidBody->friction);
 				bodyInterface.SetRestitution(rigidBody->bodyID, rigidBody->restitution);
+
+				bodyInterface.SetMotionType(rigidBody->bodyID, joltMotionType, JPH::EActivation::Activate);
+				bodyInterface.SetObjectLayer(rigidBody->bodyID, joltLayer);
 
 				// NEW: TWO-WAY SYNC! Force the Jolt Body to follow the Gizmo while editing!
 				glm::vec3 pos = transform->GetPosition();

@@ -229,7 +229,7 @@ void ViewportPanel::drawToolbar(const ImVec2& viewportTopLeft) {
 
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     ImVec2 controls_start_pos = ImGui::GetCursorScreenPos();
-    draw_list->AddRectFilled(controls_start_pos, ImVec2(controls_start_pos.x + 378, controls_start_pos.y + 38),
+    draw_list->AddRectFilled(controls_start_pos, ImVec2(controls_start_pos.x + 428, controls_start_pos.y + 38),
         IM_COL32(41, 41, 41, 180), 5.0f);
 
     ImGui::SetCursorScreenPos(ImVec2(viewportTopLeft.x + 15, viewportTopLeft.y + 15));
