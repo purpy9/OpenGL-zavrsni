@@ -1,6 +1,7 @@
 project "Editor"
    kind "ConsoleApp"
    language "C++"
+   toolset "v145"
    cppdialect "C++latest"
    targetdir "binaries/%{cfg.buildcfg}"
    staticruntime "On"
@@ -10,7 +11,8 @@ project "Editor"
        "JPH_PROFILE_ENABLED",
        "JPH_DEBUG_RENDERER",
        "JPH_OBJECT_STREAM",
-       "JPH_FLOATING_POINT_EXCEPTIONS_ENABLED"
+       "JPH_FLOATING_POINT_EXCEPTIONS_ENABLED",
+       "_CRT_SECURE_NO_WARNINGS"
     }
 
    files {
@@ -57,15 +59,13 @@ project "Editor"
 
    libdirs
    {
-      "../external/glfw/lib-vc2022"
+      "../external/glfw/lib-vc2026" -- UPDATED to 2026
    }
-
    links
    {
       "Core",
-   
       "glfw3_mt",
-      "opengl32" -- example, depending on platform
+      "opengl32"
    }
 
    targetdir ("../binaries/" .. OutputDir .. "/%{prj.name}")

@@ -1,16 +1,18 @@
 project "Core"
    kind "StaticLib"
    language "C++"
+   toolset "v145"
    cppdialect "C++latest"
    targetdir "binaries/%{cfg.buildcfg}"
    staticruntime "On"
    rtti "On"
-
+   
    defines {
        "JPH_PROFILE_ENABLED",
        "JPH_DEBUG_RENDERER",
        "JPH_OBJECT_STREAM",
-       "JPH_FLOATING_POINT_EXCEPTIONS_ENABLED"
+       "JPH_FLOATING_POINT_EXCEPTIONS_ENABLED",
+       "_CRT_SECURE_NO_WARNINGS"
     }
 
    files {
@@ -57,15 +59,15 @@ project "Core"
 
    libdirs
    {
-      "../external/glfw/lib-vc2022",
-	  "../external/JoltPhysics/Build/VS2022_CL/%{cfg.buildcfg}"
+      "../external/glfw/lib-vc2026", -- UPDATED to 2026
+      "../external/JoltPhysics/Build/VS2026_CL/%{cfg.buildcfg}"
    }
    
    links
    {
       "glfw3_mt",
-      "opengl32", -- example, depending on platform
-	  "Jolt.lib"
+      "opengl32",
+      "Jolt.lib"
    }
 
    targetdir ("../binaries/" .. OutputDir .. "/%{prj.name}")
