@@ -20,6 +20,7 @@ struct RigidBodyModule : public Module {
 	float restitution = 0.0f; // Bounciness (0.0 = thud, 1.0 = superball)
 
 	// Flag to tell our PhysicsProcess if we need to create this body in Jolt next frame
+	bool useCCD = false;
 	bool isInitialized = false;
 };
 

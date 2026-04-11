@@ -161,6 +161,7 @@ void PropertiesPanel::Draw() {
         ImGui::DragFloat("Mass", &rb->mass, 0.1f, 0.0f);
         ImGui::DragFloat("Friction", &rb->friction, 0.05f, 0.0f, 1.0f);
         ImGui::DragFloat("Restitution", &rb->restitution, 0.05f, 0.0f, 1.0f);
+        ImGui::Checkbox("Use Continuous Collision (CCD)", &rb->useCCD);
     }
 
     // Render

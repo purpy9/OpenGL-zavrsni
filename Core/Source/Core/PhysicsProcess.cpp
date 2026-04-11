@@ -160,7 +160,7 @@ void PhysicsProcess::Init() {
 	std::cout << "Jolt Physics System Initialized Successfully!" << std::endl;
 }
 
-void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
+void PhysicsProcess::Update(Stage& stage, float deltaTime, int collisionSteps, bool isPlaying) {
 	if (!m_physicsSystem) return;
 
 	// The Body Interface is how we talk to Jolt to create and move things
@@ -268,6 +268,13 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 				settings.mRestitution = rigidBody->restitution;
 				settings.mAllowDynamicOrKinematic = true;
 
+				if (rigidBody->useCCD) {
+					settings.mMotionQuality = JPH::EMotionQuality::LinearCast;
+				}
+				else {
+					settings.mMotionQuality = JPH::EMotionQuality::Discrete;
+				}
+
 				Body* body = bodyInterface.CreateBody(settings);
 				bodyInterface.AddBody(body->GetID(), JPH::EActivation::Activate);
 
@@ -278,6 +285,7 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 			else if (!isPlaying) {
 				// Editor update (Gizmo tracking)
 				bodyInterface.SetShape(rigidBody->bodyID, joltShape, false, JPH::EActivation::DontActivate);
+				bodyInterface.SetMotionQuality(rigidBody->bodyID, rigidBody->useCCD ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete);
 				bodyInterface.SetFriction(rigidBody->bodyID, rigidBody->friction);
 				bodyInterface.SetRestitution(rigidBody->bodyID, rigidBody->restitution);
 				bodyInterface.SetMotionType(rigidBody->bodyID, joltMotionType, JPH::EActivation::Activate);
@@ -298,8 +306,8 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 	// PHASE 2: STEP THE SIMULATION (ONLY IF PLAYING)
 	// ==========================================
 	if (isPlaying) {
-		const int cCollisionSteps = 1;
-		m_physicsSystem->Update(deltaTime, cCollisionSteps, m_tempAllocator, m_jobSystem);
+		const int cCollisionSteps = 3;
+		m_physicsSystem->Update(deltaTime, collisionSteps, m_tempAllocator, m_jobSystem);
 
 		// ==========================================
 		// PHASE 3: SYNC JOLT BACK TO THE ENGINE

@@ -422,17 +422,17 @@ void RenderProcess::InitSkybox() {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glBindVertexArray(0);
 
-    // Provide paths to your 6 skybox textures (Right, Left, Top, Bottom, Front, Back)
-    // IMPORTANT: Make sure these paths actually point to images in your project folder!
-    std::vector<std::string> faces = {
-        "resources/textures/skybox/right.jpg",
-        "resources/textures/skybox/left.jpg",
-        "resources/textures/skybox/top.jpg",
-        "resources/textures/skybox/bottom.jpg",
-        "resources/textures/skybox/front.jpg",
-        "resources/textures/skybox/back.jpg"
-    };
-    m_SkyboxTexture = LoadCubemap(faces);
+    //// Provide paths to your 6 skybox textures (Right, Left, Top, Bottom, Front, Back)
+    //// IMPORTANT: Make sure these paths actually point to images in your project folder!
+    //std::vector<std::string> faces = {
+    //    "resources/textures/skybox/right.jpg",
+    //    "resources/textures/skybox/left.jpg",
+    //    "resources/textures/skybox/top.jpg",
+    //    "resources/textures/skybox/bottom.jpg",
+    //    "resources/textures/skybox/front.jpg",
+    //    "resources/textures/skybox/back.jpg"
+    //};
+    //m_SkyboxTexture = LoadCubemap(faces);
 }
 
 unsigned int RenderProcess::LoadCubemap(const std::vector<std::string>& faces) {

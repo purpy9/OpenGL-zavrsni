@@ -8,6 +8,7 @@
 struct PhysicsSettings {
 	float fixedTimeStep = 1.0f / 60.0f;
 	int maxSubSteps = 4;
+	int collisionSteps = 1;
 	glm::vec3 gravity = glm::vec3(0.0f, 0.0f, -9.81f);
 };
 
@@ -33,6 +34,7 @@ struct glz::meta<PhysicsSettings> {
 	static constexpr auto value = object(
 		"fixedTimeStep", &T::fixedTimeStep,
 		"maxSubSteps", &T::maxSubSteps,
+		"collisionSteps", &T::collisionSteps,
 		"gravity", &T::gravity
 	);
 };

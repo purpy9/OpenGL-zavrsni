@@ -3,6 +3,7 @@
 #include <iostream>
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <glaze/glaze.hpp>
 namespace fs = std::filesystem;
 
@@ -32,6 +33,7 @@ namespace fs = std::filesystem;
 #include "Core/PropertiesPanel.h"
 #include "Core/ViewportPanel.h"
 #include "Core/AssetBrowserPanel.h"
+#include "Core/ConsolePanel.h"
 
 // Static instance pointer for the EventBus callbacks
 static MangoEditor* s_Instance = nullptr;
@@ -68,6 +70,12 @@ void MangoEditor::OnInit() {
     m_MainShader = std::make_shared<Shader>("resources/shaders/lit_vert.glsl", "resources/shaders/lit_frag.glsl");
     m_OutlineShader = std::make_shared<Shader>("resources/shaders/outline_vert.glsl", "resources/shaders/outline_frag.glsl");
     m_PickingShader = std::make_shared<Shader>("resources/shaders/picking_vert.glsl", "resources/shaders/picking_frag.glsl");
+
+    if (std::filesystem::exists("projectsettings.json")) {
+        std::string buffer;
+        auto error = glz::read_file_json(m_ProjectSettings, "projectsettings.json", buffer);
+        if (!error) std::cout << "Project Settings loaded successfully!" << std::endl;
+    }
 
     // 2. Initialize Asset System
     std::cout << "--- Registering Asset Loaders ---" << std::endl;
@@ -114,8 +122,30 @@ void MangoEditor::OnUpdate(float deltaTime) {
                     m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness, m_ProjectSettings)); // <--- Added here
             m_PanelManager.RegisterPanel("assetBrowser",
                 std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
+            m_PanelManager.RegisterPanel("console", std::make_unique<ConsolePanel>());
 
             InitScene();
+
+            // Load Settings from JSON if it exists
+            if (std::filesystem::exists("projectsettings.json")) {
+                std::string buffer;
+                auto error = glz::read_file_json(m_ProjectSettings, "projectsettings.json", buffer);
+                if (!error) std::cout << "Project Settings loaded successfully!" << std::endl;
+            }
+
+            // ---> PASTE AUTOMATIC SUN LOCATOR HERE <---
+            // It will now only run EXACTLY ONCE when the engine starts!
+            if (m_ProjectSettings.graphics.sunEntityID == 0) {
+                for (auto& [id, entity] : m_Stage.GetEntities()) {
+                    if (auto* light = entity->GetModule<LightModule>()) {
+                        if (light->type == LightType::Directional) {
+                            m_ProjectSettings.graphics.sunEntityID = id;
+                            std::cout << "Auto-Assigned Sun to Entity " << id << std::endl;
+                            break;
+                        }
+                    }
+                }
+            }
         }
     }
     else {
@@ -130,8 +160,8 @@ void MangoEditor::OnUpdate(float deltaTime) {
             m_PhysicsProcess->SetGravity(m_ProjectSettings.physics.gravity);
 
             // Pass the FIXED step, NOT deltaTime
-            m_PhysicsProcess->Update(m_Stage, m_ProjectSettings.physics.fixedTimeStep, m_SceneState == SceneState::Play);
-
+            m_PhysicsProcess->Update(m_Stage, m_ProjectSettings.physics.fixedTimeStep,
+                m_ProjectSettings.physics.collisionSteps, m_SceneState == SceneState::Play);
             m_PhysicsAccumulator -= m_ProjectSettings.physics.fixedTimeStep;
         }
 
@@ -424,7 +454,8 @@ void MangoEditor::CreateMainMenuBar() {
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Window")) {
-            ImGui::MenuItem("Asset Browser");
+            m_PanelManager.DrawPanelMenu(); // Automatically creates a dropdown for ALL your panels!
+            ImGui::Separator();
             ImGui::MenuItem("Layouts");
             ImGui::EndMenu();
         }
@@ -475,7 +506,6 @@ void MangoEditor::DrawProjectSettingsWindow() {
     if (ImGui::Begin("Project Settings", &m_ShowProjectSettings)) {
 
         if (ImGui::CollapsingHeader("Physics", ImGuiTreeNodeFlags_DefaultOpen)) {
-            // Fixed timestep usually shouldn't be a slider, but a combo or drag float
             float hertz = 1.0f / m_ProjectSettings.physics.fixedTimeStep;
             if (ImGui::DragFloat("Physics Update Rate (Hz)", &hertz, 1.0f, 20.0f, 240.0f)) {
                 m_ProjectSettings.physics.fixedTimeStep = 1.0f / hertz;
@@ -483,9 +513,10 @@ void MangoEditor::DrawProjectSettingsWindow() {
 
             ImGui::DragInt("Max SubSteps", &m_ProjectSettings.physics.maxSubSteps, 1, 1, 10);
 
+            // ---> ADD THE SLIDER HERE <---
+            ImGui::DragInt("Collision Steps", &m_ProjectSettings.physics.collisionSteps, 1, 1, 10);
+
             if (ImGui::DragFloat3("Gravity", &m_ProjectSettings.physics.gravity[0], 0.1f)) {
-                // TODO: Apply this gravity to the Jolt Physics System!
-                // m_PhysicsProcess->GetPhysicsSystem()->SetGravity(JPH::Vec3(m_ProjectSettings.physics.gravity.x, ...));
             }
         }
 
@@ -542,11 +573,18 @@ void MangoEditor::DrawProjectSettingsWindow() {
         }
 
         ImGui::Separator();
+
         if (ImGui::Button("Save Settings")) {
-            // Because you set up Glaze Meta, saving is one line of code!
             std::string json;
             glz::write_json(m_ProjectSettings, json);
-            // TODO: Write 'json' string to "projectsettings.json" via std::ofstream
+
+            // Write the JSON to the disk!
+            std::ofstream file("projectsettings.json");
+            if (file.is_open()) {
+                file << json;
+                file.close();
+                std::cout << "Saved projectsettings.json!" << std::endl;
+            }
         }
     }
     ImGui::End();

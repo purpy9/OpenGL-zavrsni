@@ -1,11 +1,16 @@
 #include "MangoEditor.h"
+#include "Core/Logger.h" // Include your new logger!
 
 int main() {
-	MangoEditor* editor = new MangoEditor();
+    Logger::Init();
+    MANGO_CORE_INFO << "Starting Mango Engine...";
 
-	editor->Run();
+    MangoEditor* editor = new MangoEditor();
+    editor->Run();
+    delete editor;
 
-	delete editor;
-	
-	return 0;
+    MANGO_CORE_INFO << "Shutting down...";
+    Logger::Shutdown();
+
+    return 0;
 }

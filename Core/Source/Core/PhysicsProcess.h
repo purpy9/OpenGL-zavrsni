@@ -25,7 +25,7 @@ public:
 	~PhysicsProcess();
 
 	void Init();
-	void Update(Stage& stage, float deltaTime, bool isPlaying);
+	void Update(Stage& stage, float deltaTime, int collisionSteps, bool isPlaying);
 	void Shutdown();
 
 	void DrawDebugColliders(Stage& stage, const std::vector<EntityID>& selectedEntities);
