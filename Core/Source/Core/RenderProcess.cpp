@@ -11,6 +11,7 @@
 #include <gtc/matrix_transform.hpp>
 #include <string>
 #include <cstddef>
+#include <stb_image.h>
 
 RenderProcess::RenderProcess() {
     InitShadowMap();
@@ -20,6 +21,8 @@ RenderProcess::RenderProcess() {
     m_DebugLineShader = std::make_shared<Shader>("resources/shaders/debug_line_vert.glsl", "resources/shaders/debug_line_frag.glsl");
 
     InitDebug();
+
+    InitSkybox();
 }
 
 RenderProcess::~RenderProcess() {
@@ -103,8 +106,11 @@ void RenderProcess::GetLights(Stage& stage, std::vector<LightData>& outLights) {
         light.type = static_cast<int>(lightModule->type);
         light.position = glm::vec3(transform->WorldMatrix[3]);
 
-        glm::mat4 rotationMatrix = glm::mat4_cast(transform->GetRotation());
-        light.direction = glm::normalize(glm::vec3(rotationMatrix * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f)));
+        // 1. Extract WORLD rotation so it doesn't break if the light is a child of another object!
+        glm::quat worldRot = glm::normalize(glm::quat_cast(transform->WorldMatrix));
+
+        // 2. Shoot the light down +Y Forward (This perfectly matches the Gizmo!)
+        light.direction = worldRot * glm::vec3(0.0f, 1.0f, 0.0f);
 
         light.color = lightModule->color;
         light.intensity = lightModule->intensity;
@@ -121,7 +127,8 @@ void RenderProcess::GetLights(Stage& stage, std::vector<LightData>& outLights) {
     }
 }
 
-void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix, const glm::vec3& cameraPos) {
+void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix,
+    const glm::vec3& cameraPos, const GraphicsSettings& settings) {
     mViewMatrix = viewMatrix;
     mProjectionMatrix = projectionMatrix;
 
@@ -156,8 +163,13 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
                 lightProjection = glm::perspective(fov, (float)SHADOW_WIDTH / (float)SHADOW_HEIGHT, 0.1f, lights[i].radius);
             }
 
-            glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
-            if (std::abs(glm::dot(lights[i].direction, up)) > 0.999f) up = glm::vec3(0.0f, 0.0f, 1.0f);
+            // Your engine is Z-Up!
+            glm::vec3 up = glm::vec3(0.0f, 0.0f, 1.0f);
+
+            // If the light aims straight down (-Z) or straight up (+Z), switch 'up' to +Y
+            if (std::abs(glm::dot(lights[i].direction, up)) > 0.999f) {
+                up = glm::vec3(0.0f, 1.0f, 0.0f);
+            }
 
             lightView = glm::lookAt(lightCamPos, lightCamPos + lights[i].direction, up);
             lightSpaceMatrices[i] = lightProjection * lightView;
@@ -289,6 +301,43 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
         material->Bind();
         model->Draw(*shader);
     }
+
+    // ==========================================
+        // PASS 3: DRAW SKYBOX
+        // ==========================================
+    glDepthFunc(GL_LEQUAL);
+
+    m_SkyboxShader->Use();
+
+    // Calculate Sun Direction from the attached Entity!
+    glm::vec3 sunDir = glm::vec3(0.0f, 0.0f, -1.0f); // Default straight down
+    if (settings.sunEntityID != 0) {
+        Entity* sun = stage.GetEntity(settings.sunEntityID);
+        if (sun) {
+            if (auto* transform = sun->GetModule<TransformModule>()) {
+                glm::quat rot = glm::normalize(glm::quat_cast(transform->WorldMatrix));
+                // Extract Forward vector (+Y in your Z-Up engine!)
+                sunDir = rot * glm::vec3(0.0f, 1.0f, 0.0f);
+            }
+        }
+    }
+
+    // Send uniforms
+    m_SkyboxShader->SetInt("uSkyboxType", settings.skyboxType);
+    m_SkyboxShader->SetVec3("uSunDirection", sunDir);
+
+    glm::mat4 skyboxView = glm::mat4(glm::mat3(mViewMatrix));
+    m_SkyboxShader->SetMat4("uView", skyboxView);
+    m_SkyboxShader->SetMat4("uProjection", mProjectionMatrix);
+
+    glBindVertexArray(m_SkyboxVAO);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_SkyboxTexture);
+    m_SkyboxShader->SetInt("uSkybox", 0);
+
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+    glBindVertexArray(0);
+    glDepthFunc(GL_LESS);
 }
 
 void RenderProcess::DrawDebugGraphics(const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix, Mango::DebugRenderer* debugRenderer) {
@@ -313,4 +362,108 @@ void RenderProcess::DrawDebugGraphics(const glm::mat4& viewMatrix, const glm::ma
 
     glBindVertexArray(0);
     glEnable(GL_DEPTH_TEST);
+}
+
+void RenderProcess::InitSkybox() {
+    m_SkyboxShader = std::make_shared<Shader>("resources/shaders/skybox_vert.glsl", "resources/shaders/skybox_frag.glsl");
+
+    // A standard 1x1x1 cube, perfectly centered
+    float skyboxVertices[] = {
+        // positions          
+        -1.0f,  1.0f, -1.0f,
+        -1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+
+        -1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f,  1.0f,
+        -1.0f, -1.0f,  1.0f,
+
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+
+        (-1.0f), -1.0f,  1.0f,
+        (-1.0f),  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f, -1.0f,  1.0f,
+        (-1.0f), -1.0f,  1.0f,
+
+        (-1.0f),  1.0f, -1.0f,
+         1.0f,  1.0f, -1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+        (-1.0f),  1.0f,  1.0f,
+        (-1.0f),  1.0f, -1.0f,
+
+        (-1.0f), -1.0f, -1.0f,
+        (-1.0f), -1.0f,  1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+        (-1.0f), -1.0f,  1.0f,
+         1.0f, -1.0f,  1.0f
+    };
+
+    glGenVertexArrays(1, &m_SkyboxVAO);
+    glGenBuffers(1, &m_SkyboxVBO);
+    glBindVertexArray(m_SkyboxVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, m_SkyboxVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(skyboxVertices), &skyboxVertices, GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glBindVertexArray(0);
+
+    // Provide paths to your 6 skybox textures (Right, Left, Top, Bottom, Front, Back)
+    // IMPORTANT: Make sure these paths actually point to images in your project folder!
+    std::vector<std::string> faces = {
+        "resources/textures/skybox/right.jpg",
+        "resources/textures/skybox/left.jpg",
+        "resources/textures/skybox/top.jpg",
+        "resources/textures/skybox/bottom.jpg",
+        "resources/textures/skybox/front.jpg",
+        "resources/textures/skybox/back.jpg"
+    };
+    m_SkyboxTexture = LoadCubemap(faces);
+}
+
+unsigned int RenderProcess::LoadCubemap(const std::vector<std::string>& faces) {
+    unsigned int textureID;
+    glGenTextures(1, &textureID);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
+
+    int width, height, nrChannels;
+    // We don't want STB to flip cubemap images vertically!
+    stbi_set_flip_vertically_on_load(false);
+
+    for (unsigned int i = 0; i < faces.size(); i++) {
+        unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
+        if (data) {
+            GLenum format = (nrChannels == 4) ? GL_RGBA : GL_RGB;
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+            stbi_image_free(data);
+        }
+        else {
+            std::cout << "Cubemap texture failed to load at path: " << faces[i] << std::endl;
+            stbi_image_free(data);
+        }
+    }
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+
+    // Re-enable flipping for your standard 2D textures!
+    stbi_set_flip_vertically_on_load(true);
+
+    return textureID;
 }

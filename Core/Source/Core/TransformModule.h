@@ -29,8 +29,20 @@ public:
     // --- SETTERS (These automatically trigger the update!) ---
     void SetPosition(const glm::vec3& pos) { m_LocalPosition = pos; isDirty = true; }
     void SetRotation(const glm::quat& rot) { m_LocalRotation = rot; isDirty = true; }
-    void SetScale(const glm::vec3& scale) { m_LocalScale = scale; isDirty = true; }
+    void SetRotation(const glm::vec3& eulerDegrees) { m_LocalRotation = glm::quat(glm::radians(eulerDegrees)); isDirty = true; }
     void AddPosition(const glm::vec3& delta) { m_LocalPosition += delta; isDirty = true; }
+    void SetScale(const glm::vec3& scale) {
+        glm::vec3 safeScale = scale;
+        const float MIN_SCALE = 0.0001f;
+
+        // Prevent any axis from hitting exactly 0.0f to stop Jolt from crashing
+        if (std::abs(safeScale.x) < MIN_SCALE) safeScale.x = (safeScale.x < 0.0f) ? -MIN_SCALE : MIN_SCALE;
+        if (std::abs(safeScale.y) < MIN_SCALE) safeScale.y = (safeScale.y < 0.0f) ? -MIN_SCALE : MIN_SCALE;
+        if (std::abs(safeScale.z) < MIN_SCALE) safeScale.z = (safeScale.z < 0.0f) ? -MIN_SCALE : MIN_SCALE;
+
+        m_LocalScale = safeScale;
+        isDirty = true;
+    }
 
 private:
     // LOCAL coordinates (Relative to parent)

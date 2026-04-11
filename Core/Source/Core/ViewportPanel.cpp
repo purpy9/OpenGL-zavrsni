@@ -46,7 +46,8 @@ ViewportPanel::ViewportPanel(Stage& stage,
     EntityID& entityPendingModelLoad,
     Tool& currentTool,
     bool& showGrid,
-    float& gridThickness)
+    float& gridThickness,
+    ProjectSettings& projectSettings)
     : m_stage(stage)
     , m_viewportFBO(viewportFBO)
     , m_renderProcess(renderProcess)
@@ -62,6 +63,7 @@ ViewportPanel::ViewportPanel(Stage& stage,
     , m_currentTool(currentTool)
     , m_showGrid(showGrid)
     , m_gridThickness(gridThickness)
+    , m_projectSettings(projectSettings)
     , m_pickingFBO(1, 1) {
 }
 
@@ -95,7 +97,7 @@ void ViewportPanel::Draw() {
             glm::mat4 viewM = m_camera.GetViewMatrix();
 
             // Render entities
-            m_renderProcess.Draw(m_stage, viewM, projM, m_camera.GetPosition());
+            m_renderProcess.Draw(m_stage, viewM, projM, m_camera.GetPosition(), m_projectSettings.graphics);
 
             if (Mango::DebugRenderer* debugRenderer = m_physicsProcess.GetDebugRenderer())
                 m_renderProcess.DrawDebugGraphics(viewM, projM, m_physicsProcess.GetDebugRenderer());

@@ -1,0 +1,38 @@
+{
+   "Name": "Spot Light",
+   "Transform": {
+      "Position": [
+         0,
+         0,
+         0
+      ],
+      "Rotation": [
+         0.70710695,
+         -0.70710665,
+         -0,
+         0
+      ],
+      "Scale": [
+         1,
+         0.9999998,
+         0.9999998
+      ]
+   },
+   "Light": {
+      "Type": 2,
+      "Enabled": true,
+      "Color": [
+         1,
+         1,
+         1
+      ],
+      "Intensity": 1,
+      "CastShadows": true,
+      "Radius": 10,
+      "Constant": 1,
+      "Linear": 0.09,
+      "Quadratic": 0.032,
+      "CutOff": 0,
+      "OuterCutOff": 10
+   }
+}

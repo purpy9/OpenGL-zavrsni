@@ -164,14 +164,39 @@ void PropertiesPanel::Draw() {
     }
 
     // Render
+// Render
     if (auto* render = entity->GetModule<RenderModule>()) {
         drawModuleHeader(entity, "Render", true, [entity, render]() { entity->RemoveModuleInstance(render); });
+
+        // INSTANT MATERIAL FIX: 
+        // Force the material to initialize instantly so the model isn't invisible!
+        if (!render->material) {
+            render->material = std::make_shared<Material>();
+            render->material->shader = m_mainShader;
+            render->material->data.albedoColor = glm::vec4(1.0f); // Default white
+        }
 
         ImGui::Checkbox("Visible", &render->visible);
         ImGui::Checkbox("Casts Shadows", &render->castsShadows);
         ImGui::Checkbox("Receives Shadows", &render->receivesShadows);
 
-        // Note: Call your custom material/model asset slot functions here if you have them!
+        std::string modelPath = render->model ? render->model->GetPath() : "";
+
+        // Listen for "MODEL_ASSET"
+        if (DrawAssetSlot("Model", "Model", "MODEL_ASSET", modelPath)) {
+            if (!modelPath.empty()) {
+                m_entityPendingModelLoad = entity->GetId();
+                m_assetManager.loadAsset(modelPath);
+            }
+            else {
+                render->model = nullptr; // Allow clearing the model
+            }
+        }
+
+        if (ImGui::TreeNode("Material")) {
+            drawMaterialEditor(render);
+            ImGui::TreePop();
+        }
     }
 
     // Camera
@@ -183,13 +208,6 @@ void PropertiesPanel::Draw() {
         ImGui::DragFloat("Near Plane", &cam->nearPlane, 0.1f);
         ImGui::DragFloat("Far Plane", &cam->farPlane, 1.0f);
     }
-
-    // Audio Receiver (Ears)
-    if (auto* receiver = entity->GetModule<AudioReceiverModule>()) {
-        drawModuleHeader(entity, "Audio Receiver", true, [entity, receiver]() { entity->RemoveModuleInstance(receiver); });
-        ImGui::Checkbox("Is Active", &receiver->isActive);
-    }
-
 
     // ==========================================
     // 2. MULTIPLE MODULES (Uses GetModules<T>)
@@ -213,9 +231,6 @@ void PropertiesPanel::Draw() {
         ImGui::Checkbox("Cast Shadows", &light->castShadows);
 
         if (light->type == LightType::Point || light->type == LightType::Spot) {
-            ImGui::DragFloat("Constant", &light->constant, 0.01f);
-            ImGui::DragFloat("Linear", &light->linear, 0.01f);
-            ImGui::DragFloat("Quadratic", &light->quadratic, 0.001f);
             ImGui::DragFloat("Radius", &light->radius, 0.5f);
         }
 
@@ -267,7 +282,9 @@ void PropertiesPanel::Draw() {
         ImGui::PushID(audioIndex++);
         drawModuleHeader(entity, "Audio Source", true, [entity, source]() { entity->RemoveModuleInstance(source); });
 
-        // Note: Add your custom DrawAssetSlot for audioFilePath here if applicable!
+        if (DrawAssetSlot("Audio File", "Audio", "SOUND_ASSET", source->audioFilePath)) {
+            m_assetManager.loadAsset(source->audioFilePath);
+        }
 
         ImGui::DragFloat("Volume", &source->volume, 0.05f, 0.0f, 5.0f);
         ImGui::DragFloat("Pitch", &source->pitch, 0.05f, 0.1f, 3.0f);
@@ -285,61 +302,83 @@ void PropertiesPanel::Draw() {
     ImGui::End();
 }
 
-bool PropertiesPanel::DrawAssetSlot(const char* label, const char* assetType, std::string& currentPath) {
+bool PropertiesPanel::DrawAssetSlot(const char* label, const char* displayType, const char* payloadID, std::string& assetPath) {
     bool valueChanged = false;
 
-    ImGui::PushID(label);
     ImGui::Text("%s", label);
+    ImGui::SameLine(100.0f);
 
-    std::string displayPath = currentPath.empty() ? "None (Click or Drag)" : fs::path(currentPath).filename().string();
+    std::string displayPath = assetPath.empty() ? std::string("[ Drop / Click for ") + displayType + " ]" : assetPath;
 
-    if (ImGui::Button(displayPath.c_str(), ImVec2(ImGui::GetContentRegionAvail().x - 60.0f, 0))) {
-        ImGui::OpenPopup("AssetPickerPopup");
+    char dummyBuffer[256];
+    strncpy(dummyBuffer, displayPath.c_str(), sizeof(dummyBuffer));
+
+    ImGui::PushItemWidth(-1);
+    ImGui::InputText((std::string("##") + label).c_str(), dummyBuffer, sizeof(dummyBuffer), ImGuiInputTextFlags_ReadOnly);
+    ImGui::PopItemWidth();
+
+    // ---> NEW: Click the text box to open the popup list! <---
+    if (ImGui::IsItemClicked()) {
+        ImGui::OpenPopup((std::string("SelectAsset_") + label).c_str());
     }
 
     if (ImGui::BeginDragDropTarget()) {
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(assetType)) {
-            currentPath = static_cast<const char*>(payload->Data);
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(payloadID)) {
+            assetPath = (const char*)payload->Data;
             valueChanged = true;
         }
         ImGui::EndDragDropTarget();
     }
 
-    ImGui::SameLine();
-    if (ImGui::Button("Clear")) {
-        currentPath = "";
-        valueChanged = true;
-    }
-
-    if (ImGui::BeginPopup("AssetPickerPopup")) {
-        ImGui::TextDisabled("Select %s", label);
+    // ---> NEW: The File Scanner Popup Menu <---
+    if (ImGui::BeginPopup((std::string("SelectAsset_") + label).c_str())) {
+        ImGui::TextDisabled("Select %s", displayType);
         ImGui::Separator();
 
-        std::vector<std::string> validExts;
-        if (strcmp(assetType, "SOUND_ASSET") == 0) validExts = { ".wav", ".mp3", ".ogg" };
-        else if (strcmp(assetType, "TEXTURE_ASSET") == 0) validExts = { ".png", ".jpg", ".jpeg", ".tga", ".bmp" };
-        else if (strcmp(assetType, "MODEL_ASSET") == 0) validExts = { ".glb", ".gltf", ".obj", ".fbx" };
-
-        if (fs::exists("assets")) {
-            for (const auto& entry : fs::recursive_directory_iterator("assets")) {
+        auto scanDir = [&](const std::string& dir) {
+            if (!std::filesystem::exists(dir)) return;
+            for (const auto& entry : std::filesystem::recursive_directory_iterator(dir)) {
                 if (entry.is_regular_file()) {
                     std::string ext = entry.path().extension().string();
+                    if (!ext.empty()) ext = ext.substr(1);
                     std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-                    if (std::find(validExts.begin(), validExts.end(), ext) != validExts.end()) {
-                        if (ImGui::Selectable(entry.path().filename().string().c_str())) {
-                            std::string cleanPath = entry.path().string();
-                            std::replace(cleanPath.begin(), cleanPath.end(), '\\', '/');
-                            currentPath = cleanPath;
+                    std::string pid(payloadID);
+                    bool match = false;
+                    if (pid == "MODEL_ASSET") match = (ext == "gltf" || ext == "glb" || ext == "obj" || ext == "fbx");
+                    else if (pid == "TEXTURE_ASSET") match = (ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "bmp" || ext == "tga");
+                    else if (pid == "SOUND_ASSET") match = (ext == "wav" || ext == "mp3" || ext == "ogg");
+                    else if (pid == "MATERIAL_ASSET") match = (ext == "mat" || ext == "material" || ext == "json");
+
+                    if (match) {
+                        std::string p = entry.path().string();
+                        std::replace(p.begin(), p.end(), '\\', '/'); // Standardize slashes
+
+                        // THE FIX: Combine the Filename (visible) with the Full Path (hidden ID)
+                        std::string uniqueLabel = entry.path().filename().string() + "##" + p;
+
+                        if (ImGui::Selectable(uniqueLabel.c_str())) {
+                            assetPath = p;
                             valueChanged = true;
                         }
+                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", p.c_str());
                     }
                 }
             }
+            };
+
+        // Scan both standard folders
+        scanDir("assets");
+
+        ImGui::Separator();
+        if (ImGui::Selectable("None / Clear")) {
+            assetPath = "";
+            valueChanged = true;
         }
+
         ImGui::EndPopup();
     }
-    ImGui::PopID();
+
     return valueChanged;
 }
 
@@ -426,41 +465,20 @@ void PropertiesPanel::drawMaterialEditor(RenderModule* renderModule) {
 }
 
 void PropertiesPanel::drawTextureSlot(const char* label, std::string& texturePath, std::shared_ptr<Texture>& texture, bool& useTexture, TextureType type) {
-    ImGui::PushID(label);
-    const char* displayText = texture ? texture->GetPath().c_str() : "None";
-    ImGui::Text("  %s: %s", label, displayText);
-
-    if (ImGui::Button("Load...##Texture")) {
-        std::string path;
-        if (FileDialog::getPath(path)) {
+    // Route it straight through our Universal Asset Slot!
+    if (DrawAssetSlot(label, "Texture", "TEXTURE_ASSET", texturePath)) {
+        if (texturePath.empty()) {
+            texture.reset();
+            useTexture = false;
+        }
+        else {
             try {
-                texture = std::make_shared<Texture>(path, type);
-                texturePath = path;
+                texture = std::make_shared<Texture>(texturePath, type);
                 useTexture = true;
             }
             catch (...) {}
         }
     }
-    ImGui::SameLine();
-    if (ImGui::Button("Clear##Texture")) {
-        texture.reset();
-        texturePath.clear();
-        useTexture = false;
-    }
-
-    if (ImGui::BeginDragDropTarget()) {
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("TEXTURE_ASSET")) {
-            std::string path = static_cast<const char*>(payload->Data);
-            try {
-                texture = std::make_shared<Texture>(path, type);
-                texturePath = path;
-                useTexture = true;
-            }
-            catch (...) {}
-        }
-        ImGui::EndDragDropTarget();
-    }
-    ImGui::PopID();
 }
 
 void PropertiesPanel::drawAddModuleMenu(Entity* entity) {

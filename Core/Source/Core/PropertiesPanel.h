@@ -58,7 +58,7 @@ private:
     void drawModuleHeader(Entity* entity, const std::string& moduleName, bool canRemove, std::function<void()> removeFunction);
 
     // NEW: Universal Asset Slot
-    bool DrawAssetSlot(const char* label, const char* assetType, std::string& currentPath);
+    bool DrawAssetSlot(const char* label, const char* displayType, const char* payloadID, std::string& currentPath);
 
     // Material editor
     void drawMaterialEditor(RenderModule* renderModule);

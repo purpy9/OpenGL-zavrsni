@@ -190,8 +190,10 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 	}
 
 	// ==========================================
-		// PHASE 1: CREATE OR UPDATE BODIES
-		// ==========================================
+	// PHASE 1: CREATE OR UPDATE BODIES
+	// ==========================================
+	const float MIN_JOLT_SIZE = 0.051f; // Prevents the Convex Radius crash
+
 	for (auto& [id, entity] : stage.GetEntities()) {
 		auto* rigidBody = entity->GetModule<RigidBodyModule>();
 		auto* transform = entity->GetModule<TransformModule>();
@@ -199,65 +201,40 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 		if (rigidBody && transform) {
 
 			JPH::Ref<JPH::Shape> joltShape = nullptr;
+			glm::vec3 scale = glm::max(glm::abs(transform->GetScale()), glm::vec3(0.001f));
 
-			// 1. Build the Shape
-			//if (auto* box = entity->GetModule<BoxColliderModule>()) {
-			//	glm::vec3 finalSize = box->halfExtents * transform->GetScale();
-			//	joltShape = BoxShapeSettings(Vec3(finalSize.x, finalSize.y, finalSize.z)).Create().Get();
-			//}
-
+			// 1. Build the Shape safely
 			for (auto* box : entity->GetModules<BoxColliderModule>()) {
-				glm::vec3 finalSize = box->halfExtents * transform->GetScale();
-				joltShape = BoxShapeSettings(Vec3(finalSize.x, finalSize.y, finalSize.z)).Create().Get();
-			}
+				glm::vec3 finalSize = glm::max(box->halfExtents * scale, glm::vec3(MIN_JOLT_SIZE));
 
-			//else if (auto* sphere = entity->GetModule<SphereColliderModule>()) {
-			//	float scale = std::max({ transform->GetScale().x, transform->GetScale().y, transform->GetScale().z });
-			//	joltShape = SphereShapeSettings(sphere->radius * scale).Create().Get();
-			//}
+				auto result = BoxShapeSettings(Vec3(finalSize.x, finalSize.y, finalSize.z)).Create();
+				if (!result.HasError()) joltShape = result.Get();
+			}
 
 			for (auto* sphere : entity->GetModules<SphereColliderModule>()) {
-				float scale = std::max({ transform->GetScale().x, transform->GetScale().y, transform->GetScale().z });
-				joltShape = SphereShapeSettings(sphere->radius * scale).Create().Get();
+				float maxScale = std::max({ scale.x, scale.y, scale.z });
+				float finalRadius = std::max(sphere->radius * maxScale, MIN_JOLT_SIZE);
+
+				auto result = SphereShapeSettings(finalRadius).Create();
+				if (!result.HasError()) joltShape = result.Get();
 			}
 
-			//else if (auto* capsule = entity->GetModule<CapsuleColliderModule>()) {
-			//	// Calculate correct scaling depending on orientation
-			//	float heightScale = capsule->isHorizontal ? transform->GetScale().y : transform->GetScale().z;
-			//	float radiusScale = capsule->isHorizontal ?
-			//		std::max(transform->GetScale().x, transform->GetScale().z) :
-			//		std::max(transform->GetScale().x, transform->GetScale().y);
-
-			//	// Build the base Y-aligned Capsule
-			//	JPH::Ref<JPH::ShapeSettings> capSettings = new JPH::CapsuleShapeSettings(capsule->halfHeight * heightScale, capsule->radius * radiusScale);
-
-			//	if (!capsule->isHorizontal) {
-			//		// WAKE UP VERTICAL: Rotate it 90 degrees around the X-axis so it stands up on the Z-axis!
-			//		joltShape = JPH::RotatedTranslatedShapeSettings(JPH::Vec3::sZero(), JPH::Quat::sRotation(JPH::Vec3::sAxisX(), JPH_PI / 2.0f), capSettings).Create().Get();
-			//	}
-			//	else {
-			//		// SLEEP HORIZONTAL: Leave it Y-aligned
-			//		joltShape = capSettings->Create().Get();
-			//	}
-			//}
-
 			for (auto* capsule : entity->GetModules<CapsuleColliderModule>()) {
-				// Calculate correct scaling depending on orientation
-				float heightScale = capsule->isHorizontal ? transform->GetScale().y : transform->GetScale().z;
-				float radiusScale = capsule->isHorizontal ?
-					std::max(transform->GetScale().x, transform->GetScale().z) :
-					std::max(transform->GetScale().x, transform->GetScale().y);
-				
-				// Build the base Y-aligned Capsule
-				JPH::Ref<JPH::ShapeSettings> capSettings = new JPH::CapsuleShapeSettings(capsule->halfHeight * heightScale, capsule->radius * radiusScale);
-				
+				float heightScale = capsule->isHorizontal ? scale.y : scale.z;
+				float radiusScale = capsule->isHorizontal ? std::max(scale.x, scale.z) : std::max(scale.x, scale.y);
+
+				float finalRadius = std::max(capsule->radius * radiusScale, MIN_JOLT_SIZE);
+				float finalHalfHeight = std::max(capsule->halfHeight * heightScale, MIN_JOLT_SIZE);
+
+				JPH::Ref<JPH::ShapeSettings> capSettings = new JPH::CapsuleShapeSettings(finalHalfHeight, finalRadius);
+
 				if (!capsule->isHorizontal) {
-					// WAKE UP VERTICAL: Rotate it 90 degrees around the X-axis so it stands up on the Z-axis!
-					joltShape = JPH::RotatedTranslatedShapeSettings(JPH::Vec3::sZero(), JPH::Quat::sRotation(JPH::Vec3::sAxisX(), JPH_PI / 2.0f), capSettings).Create().Get();
+					auto result = JPH::RotatedTranslatedShapeSettings(JPH::Vec3::sZero(), JPH::Quat::sRotation(JPH::Vec3::sAxisX(), JPH_PI / 2.0f), capSettings).Create();
+					if (!result.HasError()) joltShape = result.Get();
 				}
 				else {
-					// SLEEP HORIZONTAL: Leave it Y-aligned
-					joltShape = capSettings->Create().Get();
+					auto result = capSettings->Create();
+					if (!result.HasError()) joltShape = result.Get();
 				}
 			}
 
@@ -280,12 +257,13 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 				joltLayer = Layers::MOVING;
 			}
 
+			// Extract WORLD position and NORMALIZED WORLD rotation for Jolt
+			glm::vec3 worldPos(transform->WorldMatrix[3]);
+			glm::quat worldRot = glm::normalize(glm::quat_cast(transform->WorldMatrix));
+
 			// 3. Create or Update the Jolt Body!
 			if (!rigidBody->isInitialized) {
-				glm::vec3 pos = transform->GetPosition();
-				glm::quat rot = transform->GetRotation();
-
-				BodyCreationSettings settings(joltShape, RVec3(pos.x, pos.y, pos.z), Quat(rot.x, rot.y, rot.z, rot.w), joltMotionType, joltLayer);
+				BodyCreationSettings settings(joltShape, RVec3(worldPos.x, worldPos.y, worldPos.z), Quat(worldRot.x, worldRot.y, worldRot.z, worldRot.w), joltMotionType, joltLayer);
 				settings.mFriction = rigidBody->friction;
 				settings.mRestitution = rigidBody->restitution;
 				settings.mAllowDynamicOrKinematic = true;
@@ -295,33 +273,22 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 
 				rigidBody->bodyID = body->GetID();
 				rigidBody->isInitialized = true;
-
-				// NEW: Register the body in our map so Phase 0 can track it!
 				m_activeBodies[id] = body->GetID();
 			}
 			else if (!isPlaying) {
-				// EDITOR MAGIC: Instantly update the Jolt shape if you swap components or drag sliders!
+				// Editor update (Gizmo tracking)
 				bodyInterface.SetShape(rigidBody->bodyID, joltShape, false, JPH::EActivation::DontActivate);
-
-				// Sync the physics material in case you drag the friction/bounciness sliders!
 				bodyInterface.SetFriction(rigidBody->bodyID, rigidBody->friction);
 				bodyInterface.SetRestitution(rigidBody->bodyID, rigidBody->restitution);
-
 				bodyInterface.SetMotionType(rigidBody->bodyID, joltMotionType, JPH::EActivation::Activate);
 				bodyInterface.SetObjectLayer(rigidBody->bodyID, joltLayer);
 
-				// NEW: TWO-WAY SYNC! Force the Jolt Body to follow the Gizmo while editing!
-				glm::vec3 pos = transform->GetPosition();
-				glm::quat rot = transform->GetRotation();
-
 				bodyInterface.SetPositionAndRotation(
 					rigidBody->bodyID,
-					JPH::RVec3(pos.x, pos.y, pos.z),
-					JPH::Quat(rot.x, rot.y, rot.z, rot.w),
+					JPH::RVec3(worldPos.x, worldPos.y, worldPos.z),
+					JPH::Quat(worldRot.x, worldRot.y, worldRot.z, worldRot.w),
 					JPH::EActivation::Activate
 				);
-
-				// Also reset the velocity so it doesn't carry over leftover momentum from a previous Play session
 				bodyInterface.SetLinearAndAngularVelocity(rigidBody->bodyID, JPH::Vec3::sZero(), JPH::Vec3::sZero());
 			}
 		}
@@ -358,20 +325,20 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 		}
 	}
 
-	// ==========================================
-// PHASE 4: GENERATE DEBUG GRAPHICS
-// ==========================================
-	if (m_DebugRenderer) {
-		m_DebugRenderer->Clear();					// Clear the lines from the previous frame
-
-		JPH::BodyManager::DrawSettings drawSettings;
-		drawSettings.mDrawBoundingBox = false;
-		drawSettings.mDrawShape = true;            // <--- MASTER SWITCH: Must be true!
-		drawSettings.mDrawShapeWireframe = true;   // <--- STYLE: Tells the shape to draw as a clean wireframe
-
-		// Hand our renderer to Jolt, and it will fill our vector with lines!
-		m_physicsSystem->DrawBodies(drawSettings, m_DebugRenderer);
-	}
+//// ==========================================
+//// PHASE 4: GENERATE DEBUG GRAPHICS
+//// ==========================================
+//	if (m_DebugRenderer) {
+//		m_DebugRenderer->Clear();					// Clear the lines from the previous frame
+//
+//		JPH::BodyManager::DrawSettings drawSettings;
+//		drawSettings.mDrawBoundingBox = false;
+//		drawSettings.mDrawShape = true;            // <--- MASTER SWITCH: Must be true!
+//		drawSettings.mDrawShapeWireframe = true;   // <--- STYLE: Tells the shape to draw as a clean wireframe
+//
+//		// Hand our renderer to Jolt, and it will fill our vector with lines!
+//		m_physicsSystem->DrawBodies(drawSettings, m_DebugRenderer);
+//	}
 }
 
 void PhysicsProcess::Shutdown() {
@@ -391,5 +358,91 @@ void PhysicsProcess::Shutdown() {
 		UnregisterTypes();
 		delete Factory::sInstance;
 		Factory::sInstance = nullptr;
+	}
+}
+
+void PhysicsProcess::DrawDebugColliders(Stage& stage, const std::vector<EntityID>& selectedEntities) {
+	if (!m_DebugRenderer) return;
+
+	m_DebugRenderer->Clear(); // Clear old lines
+
+	for (EntityID id : selectedEntities) {
+		Entity* entity = stage.GetEntity(id);
+		if (!entity) continue;
+
+		auto* transform = entity->GetModule<TransformModule>();
+		if (!transform) continue;
+
+		glm::mat4 worldMatrix = transform->WorldMatrix;
+		glm::vec3 scale = transform->GetScale();
+		glm::vec3 safeScale = glm::max(glm::abs(scale), glm::vec3(0.001f));
+
+		// Get absolute world positions for Jolt
+		glm::vec3 worldPos(worldMatrix[3]);
+		//glm::quat worldRot = glm::quat_cast(worldMatrix);
+		glm::quat worldRot = glm::normalize(glm::quat_cast(worldMatrix));
+
+		JPH::Vec3 joltPos(worldPos.x, worldPos.y, worldPos.z);
+		JPH::Quat joltRot(worldRot.x, worldRot.y, worldRot.z, worldRot.w);
+
+		// Corrected: Using RMat44
+		JPH::RMat44 joltTransform = JPH::RMat44::sRotationTranslation(joltRot, joltPos);
+
+		// 1. Draw ALL Box Colliders
+		for (auto* box : entity->GetModules<BoxColliderModule>()) {
+			JPH::Vec3 hExt(box->halfExtents.x * safeScale.x,
+				box->halfExtents.y * safeScale.y,
+				box->halfExtents.z * safeScale.z);
+
+			JPH::BoxShapeSettings settings(hExt);
+			if (auto result = settings.Create(); !result.HasError()) {
+				JPH::Vec3 offset(box->offset.x * safeScale.x, box->offset.y * safeScale.y, box->offset.z * safeScale.z);
+
+				// Corrected: Using Mat44 for local translation
+				JPH::RMat44 finalTransform = joltTransform * JPH::Mat44::sTranslation(offset);
+
+				result.Get()->Draw(m_DebugRenderer, finalTransform, JPH::Vec3::sReplicate(1.0f), JPH::Color::sGreen, false, true);
+			}
+		}
+
+		// 2. Draw ALL Sphere Colliders
+		for (auto* sphere : entity->GetModules<SphereColliderModule>()) {
+			float maxScale = glm::max(safeScale.x, glm::max(safeScale.y, safeScale.z));
+			JPH::SphereShapeSettings settings(sphere->radius * maxScale);
+
+			if (auto result = settings.Create(); !result.HasError()) {
+				JPH::Vec3 offset(sphere->offset.x * safeScale.x, sphere->offset.y * safeScale.y, sphere->offset.z * safeScale.z);
+
+				JPH::RMat44 finalTransform = joltTransform * JPH::Mat44::sTranslation(offset);
+
+				result.Get()->Draw(m_DebugRenderer, finalTransform, JPH::Vec3::sReplicate(1.0f), JPH::Color::sGreen, false, true);
+			}
+		}
+
+		// 3. Draw ALL Capsule Colliders
+		for (auto* capsule : entity->GetModules<CapsuleColliderModule>()) {
+			float maxScaleXZ = glm::max(safeScale.x, safeScale.z);
+			JPH::CapsuleShapeSettings settings(capsule->halfHeight * safeScale.y, capsule->radius * maxScaleXZ);
+
+			if (auto result = settings.Create(); !result.HasError()) {
+				JPH::Vec3 offset(capsule->offset.x * safeScale.x, capsule->offset.y * safeScale.y, capsule->offset.z * safeScale.z);
+
+				JPH::Mat44 localOffset = JPH::Mat44::sTranslation(offset);
+
+				if (capsule->isHorizontal) {
+					// Corrected: Using Quat::sRotation for the 90 degree flip
+					localOffset = localOffset * JPH::Mat44::sRotation(JPH::Quat::sRotation(JPH::Vec3::sAxisZ(), 1.5707963f));
+				}
+
+				JPH::RMat44 finalTransform = joltTransform * localOffset;
+				result.Get()->Draw(m_DebugRenderer, finalTransform, JPH::Vec3::sReplicate(1.0f), JPH::Color::sGreen, false, true);
+			}
+		}
+	}
+}
+
+void PhysicsProcess::SetGravity(const glm::vec3& gravity) {
+	if (m_physicsSystem) {
+		m_physicsSystem->SetGravity(JPH::Vec3(gravity.x, gravity.y, gravity.z));
 	}
 }

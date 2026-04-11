@@ -109,7 +109,9 @@ void MangoEditor::OnUpdate(float deltaTime) {
             m_PanelManager.RegisterPanel("properties",
                 std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad));
             m_PanelManager.RegisterPanel("viewport",
-                std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_PhysicsProcess, *m_GridRenderer, m_EditorCamera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager, m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness));
+                std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_PhysicsProcess,
+                    *m_GridRenderer, m_EditorCamera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager,
+                    m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness, m_ProjectSettings)); // <--- Added here
             m_PanelManager.RegisterPanel("assetBrowser",
                 std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
 
@@ -119,11 +121,26 @@ void MangoEditor::OnUpdate(float deltaTime) {
     else {
         m_AssetManager.Update();
 
+        m_PhysicsAccumulator += deltaTime;
+        if (m_PhysicsAccumulator > 0.25f) m_PhysicsAccumulator = 0.25f;
+
+        while (m_PhysicsAccumulator >= m_ProjectSettings.physics.fixedTimeStep) {
+
+            // Clean, encapsulated gravity update!
+            m_PhysicsProcess->SetGravity(m_ProjectSettings.physics.gravity);
+
+            // Pass the FIXED step, NOT deltaTime
+            m_PhysicsProcess->Update(m_Stage, m_ProjectSettings.physics.fixedTimeStep, m_SceneState == SceneState::Play);
+
+            m_PhysicsAccumulator -= m_ProjectSettings.physics.fixedTimeStep;
+        }
+
         // Normal Editor Loop
         m_TransformProcess->Update(m_Stage, deltaTime);
         m_AudioProcess->Update(m_Stage, m_EditorCamera.GetPosition(), m_EditorCamera.GetFront(), m_EditorCamera.GetUp());
 
-        m_PhysicsProcess->Update(m_Stage, deltaTime, m_SceneState == SceneState::Play);
+        m_PhysicsProcess->DrawDebugColliders(m_Stage, m_SelectedEntities);
+        DrawLightGizmos(m_Stage, m_SelectedEntities, m_PhysicsProcess->GetDebugRenderer());
 
         bool canCameraUpdate = !ImGuizmo::IsUsing() && !ImGuizmo::IsOver();
         m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
@@ -141,6 +158,7 @@ void MangoEditor::OnUIRender() {
         CreateDockspace();
         CreateMainMenuBar();
         CreateToolbar();
+        DrawProjectSettingsWindow();
         m_PanelManager.DrawAllPanels();
     }
 }
@@ -156,7 +174,7 @@ void MangoEditor::InitScene() {
     Entity* defaultLight = m_Stage.CreateEntity("Default Light");
 
     auto& lightModule = defaultLight->AddModule<LightModule>();
-    lightModule.type = LightType::Point;
+    lightModule.type = LightType::Directional;
     lightModule.color = glm::vec3(1.0f, 1.0f, 1.0f);
     lightModule.intensity = 1.0f;
     lightModule.constant = 1.0f;
@@ -166,6 +184,7 @@ void MangoEditor::InitScene() {
 
     auto* lightTransform = defaultLight->GetModule<TransformModule>();
     lightTransform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
+    lightTransform->SetRotation(glm::vec3(-90.0f, 0.0f, 0.0f));
 }
 
 // ==============================================================================
@@ -377,6 +396,7 @@ void MangoEditor::CreateMainMenuBar() {
         if (ImGui::BeginMenu("Edit")) {
             ImGui::MenuItem("Undo", "Ctrl+Z");
             ImGui::MenuItem("Redo", "Ctrl+Y");
+
             ImGui::Separator();
 
             bool hasSelection = !m_SelectedEntities.empty();
@@ -386,6 +406,11 @@ void MangoEditor::CreateMainMenuBar() {
                 auto newEntities = m_ClipboardManager.Paste(m_Stage, m_ModelCache, m_MainShader);
                 if (!newEntities.empty()) m_SelectedEntities = newEntities;
             }
+
+            ImGui::Separator();
+
+            if (ImGui::MenuItem("ProjectSettings")) m_ShowProjectSettings = true;
+
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Entity")) {
@@ -442,4 +467,120 @@ void MangoEditor::CreateToolbar() {
 
     ImGui::End();
     ImGui::PopStyleVar(2);
+}
+
+void MangoEditor::DrawProjectSettingsWindow() {
+    if (!m_ShowProjectSettings) return;
+
+    if (ImGui::Begin("Project Settings", &m_ShowProjectSettings)) {
+
+        if (ImGui::CollapsingHeader("Physics", ImGuiTreeNodeFlags_DefaultOpen)) {
+            // Fixed timestep usually shouldn't be a slider, but a combo or drag float
+            float hertz = 1.0f / m_ProjectSettings.physics.fixedTimeStep;
+            if (ImGui::DragFloat("Physics Update Rate (Hz)", &hertz, 1.0f, 20.0f, 240.0f)) {
+                m_ProjectSettings.physics.fixedTimeStep = 1.0f / hertz;
+            }
+
+            ImGui::DragInt("Max SubSteps", &m_ProjectSettings.physics.maxSubSteps, 1, 1, 10);
+
+            if (ImGui::DragFloat3("Gravity", &m_ProjectSettings.physics.gravity[0], 0.1f)) {
+                // TODO: Apply this gravity to the Jolt Physics System!
+                // m_PhysicsProcess->GetPhysicsSystem()->SetGravity(JPH::Vec3(m_ProjectSettings.physics.gravity.x, ...));
+            }
+        }
+
+        if (ImGui::CollapsingHeader("Graphics & Lighting", ImGuiTreeNodeFlags_DefaultOpen)) {
+            ImGui::ColorEdit3("Ambient Light", &m_ProjectSettings.graphics.ambientLight[0]);
+            ImGui::ColorEdit3("Clear Color", &m_ProjectSettings.graphics.clearColor[0]);
+            ImGui::Checkbox("Enable Shadows", &m_ProjectSettings.graphics.enableShadows);
+        }
+
+        if (ImGui::CollapsingHeader("Skybox", ImGuiTreeNodeFlags_DefaultOpen)) {
+            const char* skyboxTypes[] = { "Procedural Atmospheric", "Custom Cubemap" };
+            ImGui::Combo("Skybox Type", &m_ProjectSettings.graphics.skyboxType, skyboxTypes, 2);
+
+            ImGui::Spacing();
+
+            if (m_ProjectSettings.graphics.skyboxType == 0) {
+                // PROCEDURAL SETTINGS
+                ImGui::Text("Procedural Sun Source:");
+
+                // Create a visible drop zone box
+                ImGui::Button(m_ProjectSettings.graphics.sunEntityID == 0 ?
+                    " [ Drag & Drop Directional Light Here ] " :
+                    (" Sun Assigned: Entity " + std::to_string(m_ProjectSettings.graphics.sunEntityID)).c_str(),
+                    ImVec2(-1, 30));
+
+                if (ImGui::BeginDragDropTarget()) {
+                    // Assuming your HierarchyPanel sends entities using a payload named "ENTITY"
+                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("HIERARCHY_ENTITY")) {
+                        EntityID droppedID = *(const EntityID*)payload->Data;
+
+                        // Optional: Verify the entity actually has a LightModule before accepting!
+                        Entity* droppedEnt = m_Stage.GetEntity(droppedID);
+                        if (droppedEnt && droppedEnt->HasModule<LightModule>()) {
+                            m_ProjectSettings.graphics.sunEntityID = droppedID;
+                        }
+                    }
+                    ImGui::EndDragDropTarget();
+                }
+
+                if (m_ProjectSettings.graphics.sunEntityID != 0) {
+                    if (ImGui::Button("Clear Sun")) m_ProjectSettings.graphics.sunEntityID = 0;
+                }
+            }
+            else {
+                // CUBEMAP SETTINGS
+                ImGui::Text("Cubemap Asset:");
+                ImGui::Button(m_ProjectSettings.graphics.cubemapAssetPath.empty() ?
+                    " [ Drag & Drop Folder/Asset Here ] " :
+                    m_ProjectSettings.graphics.cubemapAssetPath.c_str(),
+                    ImVec2(-1, 30));
+
+                // TODO: Add DragDropTarget for "ASSET_BROWSER_ITEM" here later!
+            }
+        }
+
+        ImGui::Separator();
+        if (ImGui::Button("Save Settings")) {
+            // Because you set up Glaze Meta, saving is one line of code!
+            std::string json;
+            glz::write_json(m_ProjectSettings, json);
+            // TODO: Write 'json' string to "projectsettings.json" via std::ofstream
+        }
+    }
+    ImGui::End();
+}
+
+void MangoEditor::DrawLightGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer) {
+    if (!debugRenderer) return;
+
+    for (EntityID id : selectedEntities) {
+        Entity* entity = stage.GetEntity(id);
+        if (!entity) continue;
+
+        auto* transform = entity->GetModule<TransformModule>();
+        if (!transform) continue;
+
+        glm::vec3 worldPos(transform->WorldMatrix[3]);
+        glm::quat worldRot = glm::normalize(glm::quat_cast(transform->WorldMatrix));
+
+        for (auto* light : entity->GetModules<LightModule>()) {
+            // Draw Point Lights
+            if (light->type == LightType::Point) {
+                debugRenderer->DrawWireSphere(worldPos, light->radius, light->color);
+            }
+            // Draw Spot Lights
+            else if (light->type == LightType::Spot) {
+                debugRenderer->DrawSpotlightGizmo(
+                    worldPos,
+                    worldRot,
+                    light->radius,      // How far the light reaches
+                    light->cutOff,      // Inner cone
+                    light->outerCutOff, // Outer cone
+                    light->color        // Color-match the gizmo to the light!
+                );
+            }
+        }
+    }
 }

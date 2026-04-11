@@ -5,6 +5,7 @@
 #include "Types.h"
 #include "imgui.h"
 #include "Framebuffer.h"
+#include "ProjectSettings.h"
 #include <glm.hpp>
 #include <gtc/quaternion.hpp>
 #include <vector>
@@ -39,7 +40,8 @@ public:
         EntityID& entityPendingModelLoad,
         Tool& currentTool,
         bool& showGrid,
-        float& gridThickness);
+        float& gridThickness,
+        ProjectSettings& projectSettings);
 
     ~ViewportPanel() = default;
 
@@ -63,6 +65,7 @@ private:
     Tool& m_currentTool;
     bool& m_showGrid;
     float& m_gridThickness;
+    ProjectSettings& m_projectSettings;
 
     bool m_isDraggingSelection = false;
     ImVec2 m_selectionStartPos;

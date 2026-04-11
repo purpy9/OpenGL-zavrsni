@@ -6,6 +6,7 @@
 #include <memory>
 #include "LightModule.h"
 #include "DebugRenderer.h"
+#include "ProjectSettings.h"
 
 class Stage;
 class Shader;
@@ -19,7 +20,7 @@ struct LightData {
     float constant;
     float linear;
     float quadratic;
-    float radius; // IMPORTANT: Prevents light bleeding through walls
+    float radius;
     float cutOff;
     float outerCutOff;
     int castShadows;
@@ -30,7 +31,9 @@ public:
     RenderProcess();
     ~RenderProcess();
 
-    void Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix, const glm::vec3& cameraPos);
+    // Change this line in RenderProcess.h:
+    void Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix,
+        const glm::vec3& cameraPos, const GraphicsSettings& settings);
     void DrawDebugGraphics(const glm::mat4& viewMatrix, const glm::mat4& projectionMatrix, Mango::DebugRenderer* debugRenderer);
 
 private:
@@ -58,6 +61,15 @@ private:
     unsigned int m_DebugVAO = 0;
     unsigned int m_DebugVBO = 0;
     std::shared_ptr<Shader> m_DebugLineShader;
+
+    // --- SKYBOX ---
+    unsigned int m_SkyboxVAO = 0;
+    unsigned int m_SkyboxVBO = 0;
+    unsigned int m_SkyboxTexture = 0;
+    std::shared_ptr<Shader> m_SkyboxShader;
+
+    void InitSkybox();
+    unsigned int LoadCubemap(const std::vector<std::string>& faces);
 };
 
 #endif

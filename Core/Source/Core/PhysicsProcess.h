@@ -2,9 +2,10 @@
 #define PHYSICSPROCESS_H
 
 #include "DebugRenderer.h"
+#include "Types.h"
 #include <memory>
 #include <unordered_map>
-#include "Types.h"
+#include <vector>
 #include <Jolt/Physics/Body/BodyID.h>
 
 namespace JPH {
@@ -27,8 +28,11 @@ public:
 	void Update(Stage& stage, float deltaTime, bool isPlaying);
 	void Shutdown();
 
-	JPH::PhysicsSystem* GetPhysicsSystem() const { return m_physicsSystem; }
+	void DrawDebugColliders(Stage& stage, const std::vector<EntityID>& selectedEntities);
 
+	void SetGravity(const glm::vec3& gravity);
+
+	JPH::PhysicsSystem* GetPhysicsSystem() const { return m_physicsSystem; }
 	Mango::DebugRenderer* GetDebugRenderer() const { return m_DebugRenderer; }
 
 private:

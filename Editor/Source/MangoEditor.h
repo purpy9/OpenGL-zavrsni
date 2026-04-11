@@ -14,6 +14,7 @@
 #include "Core/ModelAsset.h"
 #include "Core/AssetEvents.h"
 #include "Core/AudioProcess.h"
+#include "Core/ProjectSettings.h"
 
 class TransformProcess;
 class RenderProcess;
@@ -22,6 +23,8 @@ class GridRenderer;
 class Framebuffer;
 class Shader;
 class Model;
+
+namespace Mango { class DebugRenderer; }
 
 enum class SceneState {
 	Edit,
@@ -51,9 +54,12 @@ private:
 	void CreateDockspace();
 	void CreateMainMenuBar();
 	void CreateToolbar();
+	void DrawProjectSettingsWindow();
 
 	void ProcessToolShortcuts();
 	void ProcessClipboardShortcuts();
+
+	void DrawLightGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer);
 
 	EventBus m_EventBus;
 	AssetManager m_AssetManager;
@@ -61,6 +67,7 @@ private:
 	ClipboardManager m_ClipboardManager;
 	Stage m_Stage;
 	EditorCamera m_EditorCamera;
+	ProjectSettings m_ProjectSettings;
 
 	std::unique_ptr<TransformProcess> m_TransformProcess;
 	std::unique_ptr<RenderProcess> m_RenderProcess;
@@ -80,6 +87,9 @@ private:
 	std::vector<EntityID> m_SelectedEntities;
 	EntityID m_EntityPendingModelLoad = INVALID_ENTITY_ID;
 	std::unordered_map<std::string, std::shared_ptr<Model>> m_ModelCache;
+
+	float m_PhysicsAccumulator = 0.0f;
+	bool m_ShowProjectSettings = false;
 
 	bool m_AssetsPreloaded = false;
 	bool m_IsLoadingAssets = false;

@@ -30,6 +30,14 @@ namespace Mango {
 		const std::vector<DebugLineVertex>& GetLineVertices() const { return m_LineVertices; }
 		const std::vector<DebugLineVertex>& GetTriangleVertices() const { return m_TriangleVertices; }
 
+		// NEW: Standard GLM Line Drawing
+		void DrawEngineLine(const glm::vec3& from, const glm::vec3& to, const glm::vec3& color);
+
+		// NEW: Gizmo Math Generators
+		void DrawWireSphere(const glm::vec3& center, float radius, const glm::vec3& color);
+		void DrawSpotlightGizmo(const glm::vec3& pos, const glm::quat& rot, float length,
+			float innerCutOffDeg, float outerCutOffDeg, const glm::vec3& color);
+
 	private:
 		std::vector<DebugLineVertex> m_LineVertices;
 		std::vector<DebugLineVertex> m_TriangleVertices;
