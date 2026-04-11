@@ -12,25 +12,8 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
-
-// Include the Glaze Library
 #include <glaze/glaze.hpp>
-
-// ==========================================
-// 1. TEACH GLAZE TO UNDERSTAND GLM MATH
-// ==========================================
-template <>
-struct glz::meta<glm::vec3> {
-    using T = glm::vec3;
-    static constexpr auto value = array(&T::x, &T::y, &T::z);
-};
-
-template <>
-struct glz::meta<glm::quat> {
-    using T = glm::quat;
-    static constexpr auto value = array(&T::x, &T::y, &T::z, &T::w);
-};
-
+#include "TypeMeta.h"
 
 // ==========================================
 // 2. TEACH GLAZE WHICH COMPONENTS TO SAVE

@@ -125,10 +125,6 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
         m_PhysicsProcess->Update(m_Stage, deltaTime, m_SceneState == SceneState::Play);
 
-        //if (m_SceneState == SceneState::Play) {
-        //    m_PhysicsProcess->Update(m_Stage, deltaTime);
-        //}
-
         bool canCameraUpdate = !ImGuizmo::IsUsing() && !ImGuizmo::IsOver();
         m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
 

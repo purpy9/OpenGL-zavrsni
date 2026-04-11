@@ -36,380 +36,252 @@ PropertiesPanel::PropertiesPanel(Stage& stage,
 }
 
 void PropertiesPanel::initializeModuleOptions() {
-    m_availableModules.push_back({
-        "Transform Module",
-        [](Entity* entity) {},
-        [](Entity* entity) { return entity->HasModule<TransformModule>(); },
-        [](Entity* entity) {},
-        false
-        });
+    m_availableModules.clear();
 
+    // 1. SINGLETONS (Hide themselves from the menu once added)
     m_availableModules.push_back({
-        "Render Module",
-        [this](Entity* entity) {
-            auto& render = entity->AddModule<RenderModule>();
-            render.material = std::make_shared<Material>();
-            render.material->shader = m_mainShader;
-        },
-        [](Entity* entity) { return entity->HasModule<RenderModule>(); },
-        [](Entity* entity) { entity->RemoveModule<RenderModule>(); },
+        "RigidBody",
+        [](Entity* e) { e->AddModule<RigidBodyModule>(); },
+        [](Entity* e) { return e->HasModule<RigidBodyModule>(); }, // Returns true if it exists, hiding it
+        [](Entity* e) {}, // Specific removal is handled in Draw() now
         true
         });
 
     m_availableModules.push_back({
-        "Light Module",
-        [](Entity* entity) { entity->AddModule<LightModule>(); },
-        [](Entity* entity) -> bool { return entity->HasModule<LightModule>(); },
-        [](Entity* entity) { entity->RemoveModule<LightModule>(); },
+        "Render",
+        [](Entity* e) { e->AddModule<RenderModule>(); },
+        [](Entity* e) { return e->HasModule<RenderModule>(); },
+        [](Entity* e) {},
         true
         });
 
     m_availableModules.push_back({
         "Audio Receiver",
-        [](Entity* entity) { entity->AddModule<AudioReceiverModule>(); },
-        [](Entity* entity) -> bool { return entity->HasModule<AudioReceiverModule>(); },
-        [](Entity* entity) { entity->RemoveModule<AudioReceiverModule>(); },
+        [](Entity* e) { e->AddModule<AudioReceiverModule>(); },
+        [](Entity* e) { return e->HasModule<AudioReceiverModule>(); }, // Usually only 1 pair of ears per entity
+        [](Entity* e) {},
+        true
+        });
+
+    // 2. MULTIPLES ALLOWED (Always return false so they NEVER hide from the menu)
+    m_availableModules.push_back({
+        "Light",
+        [](Entity* e) { e->AddModule<LightModule>(); },
+        [](Entity* e) { return false; }, // Always false -> Can add infinitely!
+        [](Entity* e) {},
         true
         });
 
     m_availableModules.push_back({
-        "Audio Source",
-        [](Entity* entity) { entity->AddModule<AudioSourceModule>(); },
-        [](Entity* entity) -> bool { return entity->HasModule<AudioSourceModule>(); },
-        [](Entity* entity) { entity->RemoveModule<AudioSourceModule>(); },
-        true
-        });
-
-    m_availableModules.push_back({
-        "Camera Module",
-        [](Entity* entity) { entity->AddModule<CameraModule>(); },
-        [](Entity* entity) -> bool { return entity->HasModule<CameraModule>(); },
-        [](Entity* entity) { entity->RemoveModule<CameraModule>(); },
-        true
-        });
-
-    m_availableModules.push_back({
-        "Rigidbody Module",
-        [](Entity* entity) {
-            entity->AddModule<RigidBodyModule>();
-            if (!entity->HasModule<BoxColliderModule>() &&
-                !entity->HasModule<SphereColliderModule>() &&
-                !entity->HasModule<CapsuleColliderModule>())
-                entity->AddModule<BoxColliderModule>();
-        },
-        [](Entity* entity) -> bool { return entity->HasModule<RigidBodyModule>(); },
-        [](Entity* entity) { entity->RemoveModule<RigidBodyModule>(); },
-        true
-        });
-
-    m_availableModules.push_back({
-        "Box Collider Module",
-        [](Entity* entity) { entity->AddModule<BoxColliderModule>(); },
-        [](Entity* entity) -> bool { return entity->HasModule<BoxColliderModule>(); },
-        [](Entity* entity) { entity->RemoveModule<BoxColliderModule>(); },
+        "Box Collider",
+        [](Entity* e) { e->AddModule<BoxColliderModule>(); },
+        [](Entity* e) { return false; },
+        [](Entity* e) {},
         true
         });
 
     m_availableModules.push_back({
         "Sphere Collider",
         [](Entity* e) { e->AddModule<SphereColliderModule>(); },
-        [](Entity* e) { return e->HasModule<SphereColliderModule>(); },
-        [](Entity* e) { e->RemoveModule<SphereColliderModule>(); },
+        [](Entity* e) { return false; },
+        [](Entity* e) {},
         true
         });
 
     m_availableModules.push_back({
         "Capsule Collider",
         [](Entity* e) { e->AddModule<CapsuleColliderModule>(); },
-        [](Entity* e) { return e->HasModule<CapsuleColliderModule>(); },
-        [](Entity* e) { e->RemoveModule<CapsuleColliderModule>(); },
+        [](Entity* e) { return false; },
+        [](Entity* e) {},
+        true
+        });
+
+    m_availableModules.push_back({
+        "Audio Source",
+        [](Entity* e) { e->AddModule<AudioSourceModule>(); },
+        [](Entity* e) { return false; },
+        [](Entity* e) {},
         true
         });
 }
 
 void PropertiesPanel::Draw() {
     ImGui::Begin(GetPanelName());
-    {
-        if (!m_selectedEntities.empty()) {
-            Entity* entity = m_stage.GetEntity(m_selectedEntities.back());
-            if (entity) {
-                if (m_selectedEntities.size() > 1) ImGui::Text("%zu entities selected", m_selectedEntities.size());
 
-                if (m_lastSelectedEntity != m_selectedEntities.back() || entity->GetName() != std::string(m_entityNameBuffer)) {
-                    updateEntityNameBuffer(entity);
-                    m_lastSelectedEntity = m_selectedEntities.back();
-                }
-
-                ImGui::AlignTextToFramePadding();
-                ImGui::Text("Name:");
-                ImGui::SameLine();
-                ImGui::PushItemWidth(-1);
-                if (ImGui::InputText("##EntityName", m_entityNameBuffer, sizeof(m_entityNameBuffer), ImGuiInputTextFlags_EnterReturnsTrue)) {
-                    entity->SetName(std::string(m_entityNameBuffer));
-                }
-                if (ImGui::IsItemDeactivatedAfterEdit()) entity->SetName(std::string(m_entityNameBuffer));
-                ImGui::PopItemWidth();
-
-                ImGui::Separator();
-
-                // ==========================================
-                // TRANSFORM MODULE
-                // ==========================================
-                if (auto transformModule = entity->GetModule<TransformModule>()) {
-                    drawModuleHeader(entity, "Transform Module", false, nullptr);
-                    if (ImGui::CollapsingHeader("##TransformModule", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        glm::vec3 pos = transformModule->GetPosition();
-                        if (ImGui::DragFloat3("Position", &pos[0], 0.1f)) transformModule->SetPosition(pos);
-
-                        glm::vec3 eulerRot = glm::degrees(glm::eulerAngles(transformModule->GetRotation()));
-                        if (ImGui::DragFloat3("Rotation", &eulerRot[0], 1.0f)) transformModule->SetRotation(glm::quat(glm::radians(eulerRot)));
-
-                        glm::vec3 scale = transformModule->GetScale();
-                        if (ImGui::DragFloat3("Scale", &scale[0], 0.1f)) transformModule->SetScale(scale);
-                    }
-                }
-
-                // ==========================================
-                // RENDER MODULE
-                // ==========================================
-                if (auto* renderModule = entity->GetModule<RenderModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Render Module", true, [&shouldRemove]() { shouldRemove = true; });
-
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##RenderModule", ImGuiTreeNodeFlags_DefaultOpen)) {
-                            ImGui::Checkbox("Visible", &renderModule->visible);
-                            ImGui::Separator();
-
-                            // 1. Get the current model's path (if one is loaded)
-                            std::string currentModelPath = renderModule->model ? renderModule->model->GetPath() : "";
-
-                            // 2. The Universal Asset Slot!
-                            if (DrawAssetSlot("3D Model", "MODEL_ASSET", currentModelPath)) {
-                                if (currentModelPath.empty()) {
-                                    // User clicked 'Clear', so we delete the model reference
-                                    renderModule->model.reset();
-                                }
-                                else {
-                                    // User dropped a new model or picked one from the popup!
-                                    m_entityPendingModelLoad = entity->GetId();
-                                    m_assetManager.loadAssetAsync(currentModelPath);
-                                }
-                            }
-
-                            ImGui::Separator();
-                            drawMaterialEditor(renderModule);
-                        }
-                    }
-                    else {
-                        entity->RemoveModule<RenderModule>();
-                    }
-                }
-
-                // ==========================================
-                // LIGHT MODULE
-                // ==========================================
-                if (auto* lightModule = entity->GetModule<LightModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Light Module", true, [&]() { shouldRemove = true; });
-
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##LightSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
-                            ImGui::Checkbox("Enabled", &lightModule->enabled);
-                            ImGui::Checkbox("Cast Shadows", &lightModule->castShadows);
-
-                            const char* lightTypes[] = { "Directional", "Point", "Spot" };
-                            int currentType = static_cast<int>(lightModule->type);
-                            if (ImGui::Combo("Type", &currentType, lightTypes, IM_ARRAYSIZE(lightTypes))) {
-                                lightModule->type = static_cast<LightType>(currentType);
-                            }
-
-                            ImGui::ColorEdit3("Color", glm::value_ptr(lightModule->color));
-                            ImGui::DragFloat("Intensity", &lightModule->intensity, 0.05f, 0.0f, 100.0f);
-
-                            if (lightModule->type == LightType::Point || lightModule->type == LightType::Spot) {
-                                ImGui::Separator();
-                                ImGui::Text("Attenuation");
-                                ImGui::DragFloat("Constant", &lightModule->constant, 0.01f, 0.0f, 1.0f);
-                                ImGui::DragFloat("Linear", &lightModule->linear, 0.001f, 0.0f, 1.0f);
-                                ImGui::DragFloat("Quadratic", &lightModule->quadratic, 0.0001f, 0.0f, 1.0f);
-                                ImGui::DragFloat("Radius", &lightModule->radius, 0.5f, 0.1f, 500.0f);
-                            }
-
-                            if (lightModule->type == LightType::Spot) {
-                                ImGui::Separator();
-                                ImGui::Text("Spot Cone");
-                                ImGui::DragFloat("Inner Angle", &lightModule->cutOff, 0.5f, 0.0f, lightModule->outerCutOff);
-                                ImGui::DragFloat("Outer Angle", &lightModule->outerCutOff, 0.5f, lightModule->cutOff, 90.0f);
-                            }
-                            ImGui::Spacing();
-                        }
-                    }
-                    else {
-                        entity->RemoveModule<LightModule>();
-                    }
-                }
-
-                // ==========================================
-                // AUDIO RECEIVER MODULE
-                // ==========================================
-                if (auto* receiverModule = entity->GetModule<AudioReceiverModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Audio Receiver", true, [&]() { shouldRemove = true; });
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##AudioReceiverSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
-                            ImGui::Checkbox("Active Listener", &receiverModule->isActive);
-                            ImGui::TextDisabled("Only one entity should be the active listener (usually camera).");
-                            ImGui::Spacing();
-                        }
-                    }
-                    else entity->RemoveModule<AudioReceiverModule>();
-                }
-
-                // ==========================================
-                // AUDIO SOURCE MODULE
-                // ==========================================
-                if (auto* sourceModule = entity->GetModule<AudioSourceModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Audio Source", true, [&]() { shouldRemove = true; });
-
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##AudioSourceSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
-
-                            // MAGIC: The universal asset slot picker!
-                            if (DrawAssetSlot("Audio Clip", "SOUND_ASSET", sourceModule->audioFilePath)) {
-                                if (sourceModule->_soundHandle) {
-                                    ma_sound_uninit((ma_sound*)sourceModule->_soundHandle);
-                                    delete (ma_sound*)sourceModule->_soundHandle;
-                                    sourceModule->_soundHandle = nullptr;
-                                }
-                                sourceModule->_isPlaying = false;
-                            }
-
-                            ImGui::Spacing();
-                            ImGui::Checkbox("Play On Awake", &sourceModule->playOnAwake);
-                            ImGui::Checkbox("Loop", &sourceModule->loop);
-                            ImGui::Checkbox("Spatial (3D)", &sourceModule->isSpatial);
-
-                            ImGui::SliderFloat("Volume", &sourceModule->volume, 0.0f, 2.0f);
-                            ImGui::SliderFloat("Pitch", &sourceModule->pitch, 0.1f, 3.0f);
-
-                            if (sourceModule->isSpatial) {
-                                ImGui::DragFloat("Min Distance", &sourceModule->minDistance, 0.5f, 0.0f, sourceModule->maxDistance);
-                                ImGui::DragFloat("Max Distance", &sourceModule->maxDistance, 0.5f, sourceModule->minDistance, 1000.0f);
-                            }
-
-                            ImGui::Separator();
-                            if (ImGui::Button(sourceModule->_isPlaying ? "Stop" : "Play", ImVec2(-1, 0))) {
-                                if (!sourceModule->audioFilePath.empty()) {
-                                    sourceModule->_isPlaying = !sourceModule->_isPlaying;
-                                }
-                            }
-                            ImGui::Spacing();
-                        }
-                    }
-                    else entity->RemoveModule<AudioSourceModule>();
-                }
-
-                // ==========================================
-                // CAMERA MODULE
-                // ==========================================
-                if (auto* cameraModule = entity->GetModule<CameraModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Camera Module", true, [&]() { shouldRemove = true; });
-
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##CameraSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
-                            ImGui::Checkbox("Primary Camera", &cameraModule->isPrimary);
-                            ImGui::DragFloat("FOV", &cameraModule->fov, 0.5f, 10.0f, 120.0f);
-                            ImGui::DragFloat("Near Plane", &cameraModule->nearPlane, 0.1f, 0.01f, 10.0f);
-                            ImGui::DragFloat("Far Plane", &cameraModule->farPlane, 1.0f, 10.0f, 10000.0f);
-                            ImGui::Spacing();
-                        }
-                    }
-                    else entity->RemoveModule<CameraModule>();
-                }
-
-                // ==========================================
-                                // RIGIDBODY MODULE
-                                // ==========================================
-                if (auto* rigidBodyModule = entity->GetModule<RigidBodyModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Rigidbody Module", true, [&]() { shouldRemove = true; });
-
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##RigidbodySettings", ImGuiTreeNodeFlags_DefaultOpen)) {
-
-                            const char* motionTypes[] = { "Static", "Kinematic", "Dynamic" };
-                            int currentType = static_cast<int>(rigidBodyModule->motionType);
-                            if (ImGui::Combo("Motion Type", &currentType, motionTypes, IM_ARRAYSIZE(motionTypes))) {
-                                rigidBodyModule->motionType = static_cast<MotionType>(currentType);
-                            }
-
-                            ImGui::DragFloat("Mass", &rigidBodyModule->mass, 0.1f, 0.0f, 1000.0f);
-                            ImGui::DragFloat("Friction", &rigidBodyModule->friction, 0.01f, 0.0f, 1.0f);
-                            ImGui::DragFloat("Bounciness", &rigidBodyModule->restitution, 0.01f, 0.0f, 1.0f);
-                        }
-                    }
-                    else entity->RemoveModule<RigidBodyModule>();
-                }
-
-                // ==========================================
-                // BOX COLLIDER MODULE
-                // ==========================================
-                if (auto* boxColliderModule = entity->GetModule<BoxColliderModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Box Collider", true, [&]() { shouldRemove = true; });
-
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##BoxColliderSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
-                            ImGui::DragFloat3("Half Extents", glm::value_ptr(boxColliderModule->halfExtents), 0.1f, 0.01f, 100.0f);
-                        }
-                    }
-                    else entity->RemoveModule<BoxColliderModule>();
-                }
-
-                // ==========================================
-                // SPHERE COLLIDER MODULE
-                // ==========================================
-                if (auto* sphereCollider = entity->GetModule<SphereColliderModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Sphere Collider", true, [&]() { shouldRemove = true; });
-
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##SphereColliderSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
-                            ImGui::DragFloat("Radius", &sphereCollider->radius, 0.1f, 0.01f, 100.0f);
-                        }
-                    }
-                    else entity->RemoveModule<SphereColliderModule>();
-                }
-
-                // ==========================================
-                // CAPSULE COLLIDER MODULE
-                // ==========================================
-                if (auto* capsuleCollider = entity->GetModule<CapsuleColliderModule>()) {
-                    bool shouldRemove = false;
-                    drawModuleHeader(entity, "Capsule Collider", true, [&]() { shouldRemove = true; });
-
-                    if (!shouldRemove) {
-                        if (ImGui::CollapsingHeader("##CapsuleColliderSettings", ImGuiTreeNodeFlags_DefaultOpen)) {
-                            ImGui::DragFloat("Radius", &capsuleCollider->radius, 0.1f, 0.01f, 100.0f);
-                            ImGui::DragFloat("Half Height", &capsuleCollider->halfHeight, 0.1f, 0.01f, 100.0f);
-                            ImGui::Checkbox("Horizontal", &capsuleCollider->isHorizontal);
-                        }
-                    }
-                    else entity->RemoveModule<CapsuleColliderModule>();
-                }
-
-                ImGui::Separator();
-                drawAddModuleMenu(entity);
-            }
-        }
-        else {
-            ImGui::Text("No entity selected.");
-            m_lastSelectedEntity = INVALID_ENTITY_ID;
-        }
+    if (m_selectedEntities.empty()) {
+        ImGui::Text("No entity selected.");
+        ImGui::End();
+        return;
     }
+
+    Entity* entity = m_stage.GetEntity(m_selectedEntities[0]);
+    if (!entity) {
+        ImGui::End();
+        return;
+    }
+
+    // --- ENTITY HEADER & NAME ---
+    updateEntityNameBuffer(entity);
+    if (ImGui::InputText("Name", m_entityNameBuffer, sizeof(m_entityNameBuffer))) {
+        entity->SetName(m_entityNameBuffer);
+    }
+
+    drawAddModuleMenu(entity);
+    ImGui::Separator();
+
+
+    // ==========================================
+    // 1. SINGLETON MODULES (Uses GetModule<T>)
+    // ==========================================
+
+    // Transform (Cannot be removed)
+    if (auto* transform = entity->GetModule<TransformModule>()) {
+        drawModuleHeader(entity, "Transform", false, nullptr);
+
+        glm::vec3 pos = transform->GetPosition();
+        if (ImGui::DragFloat3("Position", &pos[0], 0.1f)) transform->SetPosition(pos);
+
+        glm::vec3 rotEuler = glm::degrees(glm::eulerAngles(transform->GetRotation()));
+        if (ImGui::DragFloat3("Rotation", &rotEuler[0], 0.1f)) transform->SetRotation(glm::quat(glm::radians(rotEuler)));
+
+        glm::vec3 scale = transform->GetScale();
+        if (ImGui::DragFloat3("Scale", &scale[0], 0.1f)) transform->SetScale(scale);
+    }
+
+    // RigidBody
+    if (auto* rb = entity->GetModule<RigidBodyModule>()) {
+        drawModuleHeader(entity, "RigidBody", true, [entity, rb]() { entity->RemoveModuleInstance(rb); });
+
+        const char* motionTypes[] = { "Static", "Kinematic", "Dynamic" };
+        int currentMotion = static_cast<int>(rb->motionType);
+        if (ImGui::Combo("Motion Type", &currentMotion, motionTypes, 3)) {
+            rb->motionType = static_cast<MotionType>(currentMotion);
+        }
+
+        ImGui::DragFloat("Mass", &rb->mass, 0.1f, 0.0f);
+        ImGui::DragFloat("Friction", &rb->friction, 0.05f, 0.0f, 1.0f);
+        ImGui::DragFloat("Restitution", &rb->restitution, 0.05f, 0.0f, 1.0f);
+    }
+
+    // Render
+    if (auto* render = entity->GetModule<RenderModule>()) {
+        drawModuleHeader(entity, "Render", true, [entity, render]() { entity->RemoveModuleInstance(render); });
+
+        ImGui::Checkbox("Visible", &render->visible);
+        ImGui::Checkbox("Casts Shadows", &render->castsShadows);
+        ImGui::Checkbox("Receives Shadows", &render->receivesShadows);
+
+        // Note: Call your custom material/model asset slot functions here if you have them!
+    }
+
+    // Camera
+    if (auto* cam = entity->GetModule<CameraModule>()) {
+        drawModuleHeader(entity, "Camera", true, [entity, cam]() { entity->RemoveModuleInstance(cam); });
+
+        ImGui::Checkbox("Is Primary", &cam->isPrimary);
+        ImGui::DragFloat("FOV", &cam->fov, 0.1f, 1.0f, 180.0f);
+        ImGui::DragFloat("Near Plane", &cam->nearPlane, 0.1f);
+        ImGui::DragFloat("Far Plane", &cam->farPlane, 1.0f);
+    }
+
+    // Audio Receiver (Ears)
+    if (auto* receiver = entity->GetModule<AudioReceiverModule>()) {
+        drawModuleHeader(entity, "Audio Receiver", true, [entity, receiver]() { entity->RemoveModuleInstance(receiver); });
+        ImGui::Checkbox("Is Active", &receiver->isActive);
+    }
+
+
+    // ==========================================
+    // 2. MULTIPLE MODULES (Uses GetModules<T>)
+    // ==========================================
+
+    // LIGHTS
+    int lightIndex = 0;
+    for (auto* light : entity->GetModules<LightModule>()) {
+        ImGui::PushID(lightIndex++); // Unique ID for ImGui
+        drawModuleHeader(entity, "Light", true, [entity, light]() { entity->RemoveModuleInstance(light); });
+
+        const char* lightTypes[] = { "Directional", "Point", "Spot" };
+        int currentType = static_cast<int>(light->type);
+        if (ImGui::Combo("Type", &currentType, lightTypes, 3)) {
+            light->type = static_cast<LightType>(currentType);
+        }
+
+        ImGui::ColorEdit3("Color", &light->color[0]);
+        ImGui::DragFloat("Intensity", &light->intensity, 0.1f, 0.0f);
+        ImGui::Checkbox("Enabled", &light->enabled);
+        ImGui::Checkbox("Cast Shadows", &light->castShadows);
+
+        if (light->type == LightType::Point || light->type == LightType::Spot) {
+            ImGui::DragFloat("Constant", &light->constant, 0.01f);
+            ImGui::DragFloat("Linear", &light->linear, 0.01f);
+            ImGui::DragFloat("Quadratic", &light->quadratic, 0.001f);
+            ImGui::DragFloat("Radius", &light->radius, 0.5f);
+        }
+
+        if (light->type == LightType::Spot) {
+            ImGui::DragFloat("CutOff", &light->cutOff, 0.5f, 0.0f, 90.0f);
+            ImGui::DragFloat("Outer CutOff", &light->outerCutOff, 0.5f, 0.0f, 90.0f);
+        }
+        ImGui::PopID();
+    }
+
+    // BOX COLLIDERS
+    int boxIndex = 0;
+    for (auto* box : entity->GetModules<BoxColliderModule>()) {
+        ImGui::PushID(boxIndex++);
+        drawModuleHeader(entity, "Box Collider", true, [entity, box]() { entity->RemoveModuleInstance(box); });
+
+        ImGui::DragFloat3("Half Extents", &box->halfExtents[0], 0.1f, 0.01f);
+        ImGui::DragFloat3("Offset", &box->offset[0], 0.1f);
+        ImGui::PopID();
+    }
+
+    // SPHERE COLLIDERS
+    int sphereIndex = 0;
+    for (auto* sphere : entity->GetModules<SphereColliderModule>()) {
+        ImGui::PushID(sphereIndex++);
+        drawModuleHeader(entity, "Sphere Collider", true, [entity, sphere]() { entity->RemoveModuleInstance(sphere); });
+
+        ImGui::DragFloat("Radius", &sphere->radius, 0.1f, 0.01f);
+        ImGui::DragFloat3("Offset", &sphere->offset[0], 0.1f);
+        ImGui::PopID();
+    }
+
+    // CAPSULE COLLIDERS
+    int capsuleIndex = 0;
+    for (auto* capsule : entity->GetModules<CapsuleColliderModule>()) {
+        ImGui::PushID(capsuleIndex++);
+        drawModuleHeader(entity, "Capsule Collider", true, [entity, capsule]() { entity->RemoveModuleInstance(capsule); });
+
+        ImGui::DragFloat("Radius", &capsule->radius, 0.1f, 0.01f);
+        ImGui::DragFloat("Half Height", &capsule->halfHeight, 0.1f, 0.01f);
+        ImGui::DragFloat3("Offset", &capsule->offset[0], 0.1f);
+        ImGui::Checkbox("Is Horizontal", &capsule->isHorizontal);
+        ImGui::PopID();
+    }
+
+    // AUDIO SOURCES
+    int audioIndex = 0;
+    for (auto* source : entity->GetModules<AudioSourceModule>()) {
+        ImGui::PushID(audioIndex++);
+        drawModuleHeader(entity, "Audio Source", true, [entity, source]() { entity->RemoveModuleInstance(source); });
+
+        // Note: Add your custom DrawAssetSlot for audioFilePath here if applicable!
+
+        ImGui::DragFloat("Volume", &source->volume, 0.05f, 0.0f, 5.0f);
+        ImGui::DragFloat("Pitch", &source->pitch, 0.05f, 0.1f, 3.0f);
+        ImGui::Checkbox("Loop", &source->loop);
+        ImGui::Checkbox("Play on Awake", &source->playOnAwake);
+
+        ImGui::Checkbox("Spatial Audio", &source->isSpatial);
+        if (source->isSpatial) {
+            ImGui::DragFloat("Min Distance", &source->minDistance, 0.1f, 0.0f);
+            ImGui::DragFloat("Max Distance", &source->maxDistance, 0.1f, 0.0f);
+        }
+        ImGui::PopID();
+    }
+
     ImGui::End();
 }
 

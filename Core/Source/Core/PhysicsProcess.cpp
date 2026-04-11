@@ -201,24 +201,56 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, bool isPlaying) {
 			JPH::Ref<JPH::Shape> joltShape = nullptr;
 
 			// 1. Build the Shape
-			if (auto* box = entity->GetModule<BoxColliderModule>()) {
+			//if (auto* box = entity->GetModule<BoxColliderModule>()) {
+			//	glm::vec3 finalSize = box->halfExtents * transform->GetScale();
+			//	joltShape = BoxShapeSettings(Vec3(finalSize.x, finalSize.y, finalSize.z)).Create().Get();
+			//}
+
+			for (auto* box : entity->GetModules<BoxColliderModule>()) {
 				glm::vec3 finalSize = box->halfExtents * transform->GetScale();
 				joltShape = BoxShapeSettings(Vec3(finalSize.x, finalSize.y, finalSize.z)).Create().Get();
 			}
-			else if (auto* sphere = entity->GetModule<SphereColliderModule>()) {
+
+			//else if (auto* sphere = entity->GetModule<SphereColliderModule>()) {
+			//	float scale = std::max({ transform->GetScale().x, transform->GetScale().y, transform->GetScale().z });
+			//	joltShape = SphereShapeSettings(sphere->radius * scale).Create().Get();
+			//}
+
+			for (auto* sphere : entity->GetModules<SphereColliderModule>()) {
 				float scale = std::max({ transform->GetScale().x, transform->GetScale().y, transform->GetScale().z });
 				joltShape = SphereShapeSettings(sphere->radius * scale).Create().Get();
 			}
-			else if (auto* capsule = entity->GetModule<CapsuleColliderModule>()) {
+
+			//else if (auto* capsule = entity->GetModule<CapsuleColliderModule>()) {
+			//	// Calculate correct scaling depending on orientation
+			//	float heightScale = capsule->isHorizontal ? transform->GetScale().y : transform->GetScale().z;
+			//	float radiusScale = capsule->isHorizontal ?
+			//		std::max(transform->GetScale().x, transform->GetScale().z) :
+			//		std::max(transform->GetScale().x, transform->GetScale().y);
+
+			//	// Build the base Y-aligned Capsule
+			//	JPH::Ref<JPH::ShapeSettings> capSettings = new JPH::CapsuleShapeSettings(capsule->halfHeight * heightScale, capsule->radius * radiusScale);
+
+			//	if (!capsule->isHorizontal) {
+			//		// WAKE UP VERTICAL: Rotate it 90 degrees around the X-axis so it stands up on the Z-axis!
+			//		joltShape = JPH::RotatedTranslatedShapeSettings(JPH::Vec3::sZero(), JPH::Quat::sRotation(JPH::Vec3::sAxisX(), JPH_PI / 2.0f), capSettings).Create().Get();
+			//	}
+			//	else {
+			//		// SLEEP HORIZONTAL: Leave it Y-aligned
+			//		joltShape = capSettings->Create().Get();
+			//	}
+			//}
+
+			for (auto* capsule : entity->GetModules<CapsuleColliderModule>()) {
 				// Calculate correct scaling depending on orientation
 				float heightScale = capsule->isHorizontal ? transform->GetScale().y : transform->GetScale().z;
 				float radiusScale = capsule->isHorizontal ?
 					std::max(transform->GetScale().x, transform->GetScale().z) :
 					std::max(transform->GetScale().x, transform->GetScale().y);
-
+				
 				// Build the base Y-aligned Capsule
 				JPH::Ref<JPH::ShapeSettings> capSettings = new JPH::CapsuleShapeSettings(capsule->halfHeight * heightScale, capsule->radius * radiusScale);
-
+				
 				if (!capsule->isHorizontal) {
 					// WAKE UP VERTICAL: Rotate it 90 degrees around the X-axis so it stands up on the Z-axis!
 					joltShape = JPH::RotatedTranslatedShapeSettings(JPH::Vec3::sZero(), JPH::Quat::sRotation(JPH::Vec3::sAxisX(), JPH_PI / 2.0f), capSettings).Create().Get();

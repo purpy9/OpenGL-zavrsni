@@ -1,6 +1,8 @@
 #ifndef MANGOEDITOR_H
 #define MANGOEDITOR_H
 
+#include <memory>
+
 #include "Core/Application.h"
 #include "Core/EventBus.h"
 #include "Core/AssetManager.h"
@@ -77,7 +79,7 @@ private:
 	float m_GridThickness = 1.0f;
 	std::vector<EntityID> m_SelectedEntities;
 	EntityID m_EntityPendingModelLoad = INVALID_ENTITY_ID;
-	std::unordered_map < std::string, std::shared_ptr<Model>> m_ModelCache;
+	std::unordered_map<std::string, std::shared_ptr<Model>> m_ModelCache;
 
 	bool m_AssetsPreloaded = false;
 	bool m_IsLoadingAssets = false;

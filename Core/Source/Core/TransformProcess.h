@@ -12,7 +12,7 @@ public:
 
 private:
     // Recursive function to update parents before children
-    void UpdateEntityTransform(Stage& stage, EntityID entityId, const glm::mat4& parentWorldMatrix, bool forceUpdate);
+    void UpdateHierarchyRecursively(Stage& stage, EntityID entityId, const glm::mat4& parentWorld, bool parentDirty);
 };
 
 #endif

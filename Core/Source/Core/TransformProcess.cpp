@@ -4,46 +4,41 @@
 #include "TransformModule.h"
 
 void TransformProcess::Update(Stage& stage, float deltaTime) {
-    // 1. Loop through all entities, but ONLY start the math for "Root" entities
-    for (auto& [id, entity] : stage.GetEntities()) {
-        auto* transform = entity->GetModule<TransformModule>();
+    // Only get the roots (entities with no parent)
+    std::vector<EntityID> roots = stage.GetRootEntities();
 
-        // If it has no parent, it is a Root!
-        if (transform && transform->Parent == INVALID_ENTITY_ID) {
-            // Give it an Identity Matrix (1.0) because it has no parent affecting it
-            UpdateEntityTransform(stage, id, glm::mat4(1.0f), false);
-        }
+    for (EntityID rootId : roots) {
+        UpdateHierarchyRecursively(stage, rootId, glm::mat4(1.0f), false);
     }
 }
 
-void TransformProcess::UpdateEntityTransform(Stage& stage, EntityID entityId, const glm::mat4& parentWorldMatrix, bool forceUpdate) {
+void TransformProcess::UpdateHierarchyRecursively(Stage& stage, EntityID entityId, const glm::mat4& parentWorld, bool parentDirty) {
     Entity* entity = stage.GetEntity(entityId);
     if (!entity) return;
 
     auto* transform = entity->GetModule<TransformModule>();
     if (!transform) return;
 
-    // If this object moved OR if its parent moved, we MUST recalculate!
-    bool isDirtyThisFrame = transform->isDirty || forceUpdate;
+    // If the parent moved, the child MUST be recalculated
+    bool isDirty = transform->isDirty || parentDirty;
 
-    if (isDirtyThisFrame) {
-        // A. Calculate Local Math
+    if (isDirty) {
+        // 1. REBUILD LOCAL MATRIX (This is what was missing!)
         glm::mat4 local = glm::mat4(1.0f);
         local = glm::translate(local, transform->GetPosition());
         local *= glm::mat4_cast(transform->GetRotation());
         local = glm::scale(local, transform->GetScale());
         transform->LocalMatrix = local;
 
-        // B. Apply Parent's Math to get the final World Position
-        transform->WorldMatrix = parentWorldMatrix * transform->LocalMatrix;
+        // 2. Calculate World Matrix: Parent World * Local
+        transform->WorldMatrix = parentWorld * transform->LocalMatrix;
 
-        // C. Clean the flag!
+        // 3. Clean the flag
         transform->isDirty = false;
     }
 
-    // 2. Now that this object is updated, cascade down to its children!
+    // Recursively update all children
     for (EntityID childId : transform->Children) {
-        // We pass 'isDirtyThisFrame' so the child knows if the parent forced an update
-        UpdateEntityTransform(stage, childId, transform->WorldMatrix, isDirtyThisFrame);
+        UpdateHierarchyRecursively(stage, childId, transform->WorldMatrix, isDirty);
     }
 }
