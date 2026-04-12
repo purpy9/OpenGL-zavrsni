@@ -41,6 +41,7 @@ ViewportPanel::ViewportPanel(Stage& stage,
     GridRenderer& gridRenderer,
     EditorCamera& camera,
     std::shared_ptr<Shader> mainShader,
+    std::shared_ptr<Shader> solidColorShader,
     std::shared_ptr<Shader> outlineShader,
     std::shared_ptr<Shader> pickingShader,
     AssetManager& assetManager,
@@ -58,6 +59,7 @@ ViewportPanel::ViewportPanel(Stage& stage,
     , m_gridRenderer(gridRenderer)
     , m_camera(camera)
     , m_mainShader(mainShader)
+    , m_solidColorShader(solidColorShader)
     , m_outlineShader(outlineShader)
     , m_pickingShader(pickingShader)
     , m_assetManager(assetManager)
@@ -107,55 +109,51 @@ void ViewportPanel::Draw() {
                 m_renderProcess.DrawDebugGraphics(viewM, projM, m_physicsProcess.GetDebugRenderer());
 
             // ==========================================
-            // NEW: STENCIL BUFFER OUTLINE PASS
-            // ==========================================
+                        // AAA POST-PROCESS MERGED OUTLINE PASS
+                        // ==========================================
             if (!m_selectedEntities.empty()) {
-                glEnable(GL_STENCIL_TEST);
-                glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+                // PASS 1: Render selected objects as pure white blobs into the hidden Mask FBO
+                m_selectionMaskFBO.resize((uint32_t)viewportPanelSize.x, (uint32_t)viewportPanelSize.y);
+                m_selectionMaskFBO.bind();
 
-                // Pass 1: Draw the "mask" (Invisible, but writes '1' to stencil)
-                glStencilFunc(GL_ALWAYS, 1, 0xFF);
-                glStencilMask(0xFF);
-                glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-                glDepthMask(GL_FALSE);
+                glClearColor(0.0f, 0.0f, 0.0f, 0.0f); // Clear to black
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                glEnable(GL_DEPTH_TEST);
 
-                m_outlineShader->Use();
+                m_solidColorShader->Use();
                 for (EntityID id : m_selectedEntities) {
                     Entity* entity = m_stage.GetEntity(id);
                     if (!entity) continue;
-                    if (auto render = entity->GetModule<RenderModule>(); render && render->model) {
+                    if (auto render = entity->GetModule<RenderModule>(); render && render->model && render->visible) {
                         auto transform = entity->GetModule<TransformModule>();
                         glm::mat4 mvp = projM * viewM * transform->WorldMatrix;
-                        m_outlineShader->SetMat4("uMVP", mvp);
-                        render->model->Draw(*m_outlineShader);
+                        m_solidColorShader->SetMat4("uMVP", mvp);
+                        render->model->Draw(*m_solidColorShader);
                     }
                 }
+                m_selectionMaskFBO.unbind();
 
-                // Pass 2: Draw the scaled-up outline (Only where Stencil != 1)
-                glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-                glStencilMask(0x00); // Don't modify stencil anymore
-                glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-                glDepthMask(GL_TRUE);
-                glDisable(GL_DEPTH_TEST); // Draw outline ON TOP of everything
+                // PASS 2: Composite the outline onto the main Viewport FBO
+                m_viewportFBO.bind();      // Re-bind the main camera screen
+                glDisable(GL_DEPTH_TEST);  // Outline draws ON TOP of everything (X-Ray vision!)
 
-                for (EntityID id : m_selectedEntities) {
-                    Entity* entity = m_stage.GetEntity(id);
-                    if (!entity) continue;
-                    if (auto render = entity->GetModule<RenderModule>(); render && render->model) {
-                        auto transform = entity->GetModule<TransformModule>();
+                m_outlineShader->Use();
+                m_outlineShader->SetVec3("u_OutlineColor", glm::vec3(1.0f, 0.55f, 0.0f)); // Classic Engine Orange
+                m_outlineShader->SetVec2("u_TexelSize", glm::vec2(1.0f / viewportPanelSize.x, 1.0f / viewportPanelSize.y));
 
-                        // Scale the matrix up slightly to create the border
-                        glm::mat4 scaledMatrix = glm::scale(transform->WorldMatrix, glm::vec3(1.03f));
-                        glm::mat4 mvp = projM * viewM * scaledMatrix;
+                // Bind the white mask texture we just drew
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, m_selectionMaskFBO.getColorAttachmentID());
+                m_outlineShader->SetInt("u_SelectionMask", 0);
 
-                        m_outlineShader->SetMat4("uMVP", mvp);
-                        render->model->Draw(*m_outlineShader);
-                    }
-                }
+                // Draw the Fullscreen Quad (using the empty VAO trick!)
+                static GLuint emptyVAO = 0;
+                if (emptyVAO == 0) glGenVertexArrays(1, &emptyVAO);
+                glBindVertexArray(emptyVAO);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                glBindVertexArray(0);
 
-                // Reset OpenGL State
-                glEnable(GL_DEPTH_TEST);
-                glDisable(GL_STENCIL_TEST);
+                glEnable(GL_DEPTH_TEST); // Reset for the next frame
             }
             // ==========================================
 

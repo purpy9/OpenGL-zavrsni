@@ -80,6 +80,7 @@ private:
 	std::unique_ptr<GridRenderer> m_GridRenderer;
 	std::unique_ptr<Framebuffer> m_ViewportFBO;
 	std::shared_ptr<Shader> m_MainShader;
+	std::shared_ptr<Shader> m_SolidColorShader;
 	std::shared_ptr<Shader> m_OutlineShader;
 	std::shared_ptr<Shader> m_PickingShader;
 

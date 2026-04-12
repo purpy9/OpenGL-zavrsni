@@ -37,6 +37,7 @@ public:
         GridRenderer& gridRenderer,
         EditorCamera& camera,
         std::shared_ptr<Shader> mainShader,
+        std::shared_ptr<Shader> solidColorShader,
         std::shared_ptr<Shader> outlineShader,
         std::shared_ptr<Shader> pickingShader,
         AssetManager& assetManager,
@@ -62,6 +63,7 @@ private:
     GridRenderer& m_gridRenderer;
     EditorCamera& m_camera;
     std::shared_ptr<Shader> m_mainShader;
+    std::shared_ptr<Shader> m_solidColorShader;
     std::shared_ptr<Shader> m_outlineShader;
     std::shared_ptr<Shader> m_pickingShader;
     AssetManager& m_assetManager;
@@ -77,6 +79,7 @@ private:
     bool m_isDraggingSelection = false;
     ImVec2 m_selectionStartPos;
     Framebuffer m_pickingFBO{ 1, 1 };
+    Framebuffer m_selectionMaskFBO{ 1,1 };
 
     // Gizmo state for cursor management
     bool m_wasUsingGizmo = false;

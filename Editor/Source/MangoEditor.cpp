@@ -63,7 +63,8 @@ void MangoEditor::OnInit() {
     m_PhysicsProcess->Init();
 
     m_MainShader = std::make_shared<Shader>("resources/shaders/lit_vert.glsl", "resources/shaders/lit_frag.glsl");
-    m_OutlineShader = std::make_shared<Shader>("resources/shaders/outline_vert.glsl", "resources/shaders/outline_frag.glsl");
+    m_SolidColorShader = std::make_shared<Shader>("resources/shaders/solid_vert.glsl", "resources/shaders/solid_frag.glsl");
+    m_OutlineShader = std::make_shared<Shader>("resources/shaders/outline_composite_vert.glsl", "resources/shaders/outline_composite_frag.glsl");
     m_PickingShader = std::make_shared<Shader>("resources/shaders/picking_vert.glsl", "resources/shaders/picking_frag.glsl");
 
     if (std::filesystem::exists("projectsettings.json")) {
@@ -113,8 +114,8 @@ void MangoEditor::OnUpdate(float deltaTime) {
                 std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad, m_CommandHistory));
             m_PanelManager.RegisterPanel("viewport",
                 std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_PhysicsProcess,
-                    *m_GridRenderer, m_EditorCamera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager,
-                    m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness, m_ProjectSettings, m_CommandHistory)); // <--- Added here
+                    *m_GridRenderer, m_EditorCamera, m_MainShader, m_SolidColorShader, m_OutlineShader, m_PickingShader, m_AssetManager,
+                    m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness, m_ProjectSettings, m_CommandHistory));
             m_PanelManager.RegisterPanel("assetBrowser",
                 std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
             m_PanelManager.RegisterPanel("console", std::make_unique<ConsolePanel>());
