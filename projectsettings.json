@@ -1,1 +1,1 @@
-{"physics":{"fixedTimeStep":0.0078125,"maxSubSteps":4,"collisionSteps":4,"gravity":[0,0,-9.81]},"graphics":{"ambientLight":[0.1,0.1,0.1],"clearColor":[0.2,0.2,0.2],"enableShadows":true,"skyboxType":0,"sunEntityID":1,"cubemapAssetPath":""}}
+{"physics":{"fixedTimeStep":0.0078125,"maxSubSteps":4,"collisionSteps":4,"gravity":[0,0,-9.81]},"graphics":{"ambientLight":[0.1,0.1,0.1],"clearColor":[0.2,0.2,0.2],"enableShadows":true,"skyboxType":0,"sunEntityID":10,"cubemapAssetPath":""}}

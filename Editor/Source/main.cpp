@@ -1,5 +1,5 @@
 #include "MangoEditor.h"
-#include "Core/Logger.h" // Include your new logger!
+#include "Core/Engine/Logger.h"
 
 int main() {
     Logger::Init();

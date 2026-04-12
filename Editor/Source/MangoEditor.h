@@ -1,20 +1,21 @@
 #ifndef MANGOEDITOR_H
 #define MANGOEDITOR_H
 
-#include <memory>
+#include "Core/Assets/AssetEvents.h"
+#include "Core/Assets/AssetManager.h"
+#include "Core/Assets/ModelAsset.h"
+#include "Core/Commands/CommandHistory.h"
+#include "Core/ECS/Stage.h"
+#include "Core/Editor/PanelManager.h"
+#include "Core/Editor/ClipboardManager.h"
+#include "Core/Editor/EditorCamera.h"
+#include "Core/Editor/ViewportPanel.h"
+#include "Core/Engine/Application.h"
+#include "Core/Engine/EventBus.h"
+#include "Core/Engine/ProjectSettings.h"
+#include "Core/System/AudioProcess.h"
 
-#include "Core/Application.h"
-#include "Core/EventBus.h"
-#include "Core/AssetManager.h"
-#include "Core/PanelManager.h"
-#include "Core/ClipboardManager.h"
-#include "Core/Stage.h"
-#include "Core/EditorCamera.h"
-#include "Core/ViewportPanel.h"
-#include "Core/ModelAsset.h"
-#include "Core/AssetEvents.h"
-#include "Core/AudioProcess.h"
-#include "Core/ProjectSettings.h"
+#include <memory>
 
 class TransformProcess;
 class RenderProcess;
@@ -61,10 +62,13 @@ private:
 
 	void DrawLightGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer);
 
+	void ProcessUndoRedoShortcuts();
+
 	EventBus m_EventBus;
 	AssetManager m_AssetManager;
 	PanelManager m_PanelManager;
 	ClipboardManager m_ClipboardManager;
+	CommandHistory m_CommandHistory;
 	Stage m_Stage;
 	EditorCamera m_EditorCamera;
 	ProjectSettings m_ProjectSettings;

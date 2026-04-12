@@ -1,41 +1,36 @@
 #include "MangoEditor.h"
+#include "imgui.h"
+#include "imgui_internal.h"
+#include "ImGuizmo.h"
+
+#include "Core/Assets/ModelLoader.h"
+#include "Core/Assets/ImageLoader.h"
+#include "Core/Assets/AudioLoader.h"
+#include "Core/Assets/MaterialLoader.h"
+#include "Core/Assets/AssetEvents.h"
+#include "Core/Assets/AssetBrowserPanel.h"
+#include "Core/ECS/LightModule.h"
+#include "Core/ECS/RenderModule.h"
+#include "Core/Editor/ConsolePanel.h"
+#include "Core/Editor/HierarchyPanel.h"
+#include "Core/Editor/PropertiesPanel.h"
+#include "Core/Editor/ViewportPanel.h"
+#include "Core/Graphics/Shader.h"
+#include "Core/Graphics/Model.h"
+#include "Core/Graphics/Framebuffer.h"
+#include "Core/Graphics/GridRenderer.h"
+#include "Core/System/TransformProcess.h"
+#include "Core/System/RenderProcess.h"
+#include "Core/System/PhysicsProcess.h"
 
 #include <iostream>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <glaze/glaze.hpp>
+
 namespace fs = std::filesystem;
 
-// External UI
-#include "imgui.h"
-#include "imgui_internal.h"
-#include "ImGuizmo.h"
-
-// Core Engine Includes
-#include "Core/Shader.h"
-#include "Core/Model.h"
-#include "Core/Framebuffer.h"
-#include "Core/GridRenderer.h"
-#include "Core/RenderModule.h"
-#include "Core/LightModule.h"
-#include "Core/TransformProcess.h"
-#include "Core/RenderProcess.h"
-#include "Core/PhysicsProcess.h"
-#include "Core/ModelLoader.h"
-#include "Core/ImageLoader.h"
-#include "Core/AudioLoader.h"
-#include "Core/MaterialLoader.h"
-#include "Core/AssetEvents.h"
-
-// Editor Panel Includes
-#include "Core/HierarchyPanel.h"
-#include "Core/PropertiesPanel.h"
-#include "Core/ViewportPanel.h"
-#include "Core/AssetBrowserPanel.h"
-#include "Core/ConsolePanel.h"
-
-// Static instance pointer for the EventBus callbacks
 static MangoEditor* s_Instance = nullptr;
 
 static void StaticOnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
@@ -113,13 +108,13 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
             // Register Panels only after assets are loaded
             m_PanelManager.RegisterPanel("hierarchy",
-                std::make_unique<HierarchyPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad));
+                std::make_unique<HierarchyPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad, m_CommandHistory));
             m_PanelManager.RegisterPanel("properties",
-                std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad));
+                std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad, m_CommandHistory));
             m_PanelManager.RegisterPanel("viewport",
                 std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_PhysicsProcess,
                     *m_GridRenderer, m_EditorCamera, m_MainShader, m_OutlineShader, m_PickingShader, m_AssetManager,
-                    m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness, m_ProjectSettings)); // <--- Added here
+                    m_SelectedEntities, m_EntityPendingModelLoad, m_CurrentTool, m_ShowGrid, m_GridThickness, m_ProjectSettings, m_CommandHistory)); // <--- Added here
             m_PanelManager.RegisterPanel("assetBrowser",
                 std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
             m_PanelManager.RegisterPanel("console", std::make_unique<ConsolePanel>());
@@ -133,8 +128,6 @@ void MangoEditor::OnUpdate(float deltaTime) {
                 if (!error) std::cout << "Project Settings loaded successfully!" << std::endl;
             }
 
-            // ---> PASTE AUTOMATIC SUN LOCATOR HERE <---
-            // It will now only run EXACTLY ONCE when the engine starts!
             if (m_ProjectSettings.graphics.sunEntityID == 0) {
                 for (auto& [id, entity] : m_Stage.GetEntities()) {
                     if (auto* light = entity->GetModule<LightModule>()) {
@@ -155,11 +148,8 @@ void MangoEditor::OnUpdate(float deltaTime) {
         if (m_PhysicsAccumulator > 0.25f) m_PhysicsAccumulator = 0.25f;
 
         while (m_PhysicsAccumulator >= m_ProjectSettings.physics.fixedTimeStep) {
-
-            // Clean, encapsulated gravity update!
             m_PhysicsProcess->SetGravity(m_ProjectSettings.physics.gravity);
 
-            // Pass the FIXED step, NOT deltaTime
             m_PhysicsProcess->Update(m_Stage, m_ProjectSettings.physics.fixedTimeStep,
                 m_ProjectSettings.physics.collisionSteps, m_SceneState == SceneState::Play);
             m_PhysicsAccumulator -= m_ProjectSettings.physics.fixedTimeStep;
@@ -177,6 +167,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
         ProcessToolShortcuts();
         ProcessClipboardShortcuts();
+        ProcessUndoRedoShortcuts();
     }
 }
 
@@ -322,7 +313,7 @@ void MangoEditor::ProcessClipboardShortcuts() {
     }
     else if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_V)) {
         if (m_ClipboardManager.HasData()) {
-            auto newEntities = m_ClipboardManager.Paste(m_Stage, m_ModelCache, m_MainShader);
+            auto newEntities = m_ClipboardManager.Paste(m_Stage, m_AssetManager, m_EntityPendingModelLoad);
             if (!newEntities.empty()) m_SelectedEntities = newEntities;
         }
     }
@@ -433,7 +424,7 @@ void MangoEditor::CreateMainMenuBar() {
             if (ImGui::MenuItem("Copy", "Ctrl+C", false, hasSelection)) m_ClipboardManager.Copy(m_Stage, m_SelectedEntities);
             if (ImGui::MenuItem("Cut", "Ctrl+X", false, hasSelection)) m_ClipboardManager.Cut(m_Stage, m_SelectedEntities);
             if (ImGui::MenuItem("Paste", "Ctrl+V", false, m_ClipboardManager.HasData())) {
-                auto newEntities = m_ClipboardManager.Paste(m_Stage, m_ModelCache, m_MainShader);
+                auto newEntities = m_ClipboardManager.Paste(m_Stage, m_AssetManager, m_EntityPendingModelLoad);
                 if (!newEntities.empty()) m_SelectedEntities = newEntities;
             }
 
@@ -620,5 +611,26 @@ void MangoEditor::DrawLightGizmos(Stage& stage, const std::vector<EntityID>& sel
                 );
             }
         }
+    }
+}
+
+void MangoEditor::ProcessUndoRedoShortcuts() {
+    // Only trigger if we aren't typing in a text box
+    if (ImGui::GetIO().WantTextInput) return;
+
+    bool ctrlPressed = ImGui::IsKeyDown(ImGuiKey_LeftCtrl) || ImGui::IsKeyDown(ImGuiKey_RightCtrl);
+    bool shiftPressed = ImGui::IsKeyDown(ImGuiKey_LeftShift) || ImGui::IsKeyDown(ImGuiKey_RightShift);
+
+    if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
+        if (shiftPressed) {
+            m_CommandHistory.Redo(); // Ctrl+Shift+Z
+        }
+        else {
+            m_CommandHistory.Undo(); // Ctrl+Z
+        }
+    }
+
+    if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_Y, false)) {
+        m_CommandHistory.Redo(); // Ctrl+Y
     }
 }
