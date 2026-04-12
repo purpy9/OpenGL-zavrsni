@@ -27,7 +27,7 @@ class Model;
 
 namespace Mango { class DebugRenderer; }
 
-enum class SceneState {
+enum class StageState {
 	Edit,
 	Play,
 	Pause
@@ -46,7 +46,7 @@ public:
 	void OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event);
 
 private:
-	void InitScene();
+	void InitStage();
 
 	void CollectAssetsRecursive(const std::string& directory);
 	bool LoadAssetsIncremental();
@@ -59,10 +59,10 @@ private:
 
 	void ProcessToolShortcuts();
 	void ProcessClipboardShortcuts();
+	void ProcessUndoRedoShortcuts();
+	void ProcessSelectionShortcuts();
 
 	void DrawLightGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer);
-
-	void ProcessUndoRedoShortcuts();
 
 	EventBus m_EventBus;
 	AssetManager m_AssetManager;
@@ -84,7 +84,7 @@ private:
 	std::shared_ptr<Shader> m_OutlineShader;
 	std::shared_ptr<Shader> m_PickingShader;
 
-	SceneState m_SceneState = SceneState::Edit;
+	StageState m_StageName = StageState::Edit;
 
 	Tool m_CurrentTool = Tool::Move;
 	bool m_ShowGrid = true;

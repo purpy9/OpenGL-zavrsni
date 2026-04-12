@@ -22,7 +22,16 @@ void PrefabSerializer::Save(Entity* rootEntity, const std::string& filepath) {
     dto.name = rootEntity->GetName();
 
     if (auto* t = rootEntity->GetModule<TransformModule>()) dto.transform = TransformDTO{ t->GetPosition(), t->GetRotation(), t->GetScale(), INVALID_ENTITY_ID };
-    if (auto* r = rootEntity->GetModule<RenderModule>()) dto.render = RenderDTO{ r->model ? r->model->GetPath() : "", r->visible, r->castsShadows, r->receivesShadows };
+    if (auto* r = rootEntity->GetModule<RenderModule>()) {
+        std::string path = r->model ? r->model->GetPath() : "";
+        // THE FIX: Explicitly assign the DTO fields so materialPath isn't lost!
+        dto.render = RenderDTO();
+        dto.render->modelPath = path;
+        dto.render->materialPath = r->materialPath;
+        dto.render->visible = r->visible;
+        dto.render->castsShadows = r->castsShadows;
+        dto.render->receivesShadows = r->receivesShadows;
+    };
     if (auto* l = rootEntity->GetModule<LightModule>()) dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
     if (auto* rb = rootEntity->GetModule<RigidBodyModule>()) dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD };
     if (auto* bc = rootEntity->GetModule<BoxColliderModule>()) dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset };
@@ -60,8 +69,10 @@ EntityID PrefabSerializer::Load(Stage& stage, AssetManager& assetManager, const 
         r.visible = dto.render->visible;
         r.castsShadows = dto.render->castsShadows;
         r.receivesShadows = dto.render->receivesShadows;
+        r.materialPath = dto.render->materialPath; // <--- THE FIX: Load the material path!
+        r.modelPath = dto.render->modelPath;
+
         if (!dto.render->modelPath.empty()) {
-            pendingModelTracker = entity->GetId();
             assetManager.loadAsset(dto.render->modelPath);
         }
     }

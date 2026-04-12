@@ -26,22 +26,19 @@ void AssetManager::registerLoader(std::unique_ptr<IAssetLoader> loader) {
 }
 
 void AssetManager::loadAssetAsync(const std::string& path) {
-	std::string canonicalPath = path;
-	try {
-		if (fs::exists(path)) canonicalPath = fs::canonical(path).string();
-	}
-	catch (const fs::filesystem_error& e) {
-		MANGO_CORE_WARN << "Warning: Could not canonicalize path '" << path << "': " << e.what() << "\n";
-	}
+	std::string standardizedPath = path;
+	std::replace(standardizedPath.begin(), standardizedPath.end(), '\\', '/');
 
+	// 1. Lock the CACHE mutex (Not the queue mutex) to safely check if we have it
 	{
-		std::lock_guard<std::mutex> lock(mCacheMutex);
-		if (mAssetCache.count(canonicalPath)) {
-			// FIX: IT IS ALREADY IN THE CACHE! (e.g. from the startup preloader)
-			auto cachedAsset = mAssetCache[canonicalPath];
+		std::lock_guard<std::mutex> cacheLock(mCacheMutex);
+
+		if (mAssetCache.count(standardizedPath)) {
+			// IT IS ALREADY IN THE CACHE! (e.g. from the startup preloader or a previous load)
+			auto cachedAsset = mAssetCache[standardizedPath];
 
 			if (cachedAsset != nullptr) {
-				// Instantly fire the event so the Properties Panel receives the cached model!
+				// Instantly fire the event so the Properties Panel & Late-Bind Resolver receive the cached model!
 				if (auto model = std::dynamic_pointer_cast<ModelAsset>(cachedAsset)) {
 					mEventBus.Publish(AssetLoadedEvent<ModelAsset>{model});
 				}
@@ -52,31 +49,43 @@ void AssetManager::loadAssetAsync(const std::string& path) {
 					mEventBus.Publish(AssetLoadedEvent<SoundAsset>{sound});
 				}
 			}
-			// Stop here, we don't need to load it again. (If it's nullptr, it's currently loading on another thread).
+
+			// Stop here, we don't need to load it from the hard drive again. 
+			// (If it is nullptr, it means another thread is currently loading it, which is fine!)
 			return;
 		}
 
-		mAssetCache[canonicalPath] = nullptr; // Mark as "Currently Loading"
+		// 2. If it's NOT in the cache, immediately mark it as "Loading" (nullptr) 
+		// so other threads don't try to load the exact same file at the same time.
+		mAssetCache[standardizedPath] = nullptr;
 	}
 
+	// 3. Find the right loader
 	std::string extension = getFileExtension(path);
 	if (!mLoaders.count(extension)) {
 		MANGO_CORE_ERROR << "No loader registered for file type: '" << extension << "'\n";
+
+		// Clean up our fake "Loading" entry since we failed
+		std::lock_guard<std::mutex> cacheLock(mCacheMutex);
+		mAssetCache.erase(standardizedPath);
 		return;
 	}
 
-	Mango::JobSystem::Execute([this, canonicalPath, path, extension]() {
+	// 4. Send it to the Background Worker Thread
+	Mango::JobSystem::Execute([this, standardizedPath, path, extension]() {
 		std::shared_ptr<Asset> asset = mLoaders.at(extension)->load(path);
 
 		if (asset) {
-			std::lock_guard<std::mutex> lock(mQueueMutex);
-			mPendingFinalization.push(PendingAsset{ extension, canonicalPath, asset });
+			// Safely push to the finalization queue
+			std::lock_guard<std::mutex> queueLock(mQueueMutex);
+			mPendingFinalization.push(PendingAsset{ extension, standardizedPath, asset });
 		}
 		else {
 			MANGO_CORE_ERROR << "Loader failed to parse asset: " << path << "\n";
 
-			std::lock_guard<std::mutex> lock(mCacheMutex);
-			mAssetCache.erase(canonicalPath);
+			// Clean up our fake "Loading" entry since we failed
+			std::lock_guard<std::mutex> cacheLock(mCacheMutex);
+			mAssetCache.erase(standardizedPath);
 		}
 		});
 }
@@ -106,7 +115,7 @@ void AssetManager::Update() {
 			// Fully cache it
 			{
 				std::lock_guard<std::mutex> cacheLock(mCacheMutex);
-				mAssetCache[item.canonicalPath] = item.asset;
+				mAssetCache[item.standardizedPath] = item.asset;
 			}
 
 			// ---> MISSING EVENT PUBLISHING RESTORED HERE <---
@@ -128,10 +137,10 @@ void AssetManager::loadAsset(const std::string& path) {
 	loadAssetAsync(path);
 	/*
 	// Normalize path to canonical form for better caching
-	std::string canonicalPath = path;
+	std::string standardizedPath = path;
 	try {
 		if (fs::exists(path)) {
-			canonicalPath = fs::canonical(path).string();
+			standardizedPath = fs::canonical(path).string();
 		}
 	}
 	catch (const fs::filesystem_error& e) {
@@ -139,9 +148,9 @@ void AssetManager::loadAsset(const std::string& path) {
 	}
 
 	// Check cache using canonical path
-	if (mAssetCache.count(canonicalPath)) {
-		std::cout << "Asset '" << canonicalPath << "' found in cache. Publishing existing data." << "\n";
-		auto asset = mAssetCache[canonicalPath];
+	if (mAssetCache.count(standardizedPath)) {
+		std::cout << "Asset '" << standardizedPath << "' found in cache. Publishing existing data." << "\n";
+		auto asset = mAssetCache[standardizedPath];
 
 		if (auto model = std::dynamic_pointer_cast<ModelAsset>(asset)) {
 			mEventBus.Publish(AssetLoadedEvent<ModelAsset>{model});
@@ -160,7 +169,7 @@ void AssetManager::loadAsset(const std::string& path) {
 		std::shared_ptr<Asset> asset = mLoaders[extension]->load(path);
 		if (asset) {
 			// Cache with canonical path
-			mAssetCache[canonicalPath] = asset;
+			mAssetCache[standardizedPath] = asset;
 
 			if (auto model = std::dynamic_pointer_cast<ModelAsset>(asset)) {
 				mEventBus.Publish(AssetLoadedEvent<ModelAsset>{model});

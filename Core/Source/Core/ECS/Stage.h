@@ -14,6 +14,8 @@ public:
 
 	void DeleteEntity(EntityID id);
 
+	void Clear();
+
 	void SetParent(EntityID childId, EntityID parentId);
 
 	std::vector<EntityID> GetRootEntities() const;

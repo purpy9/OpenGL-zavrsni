@@ -18,6 +18,8 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
 
     // Loop through EVERY entity in the stage
     for (const auto& [id, entity] : stage.GetEntities()) {
+        if (!entity) continue;
+
         EntityDTO dto;
         dto.name = entity->GetName();
 
@@ -26,7 +28,13 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
         }
         if (auto* r = entity->GetModule<RenderModule>()) {
             std::string path = r->model ? r->model->GetPath() : "";
-            dto.render = RenderDTO{ path, r->visible, r->castsShadows, r->receivesShadows };
+            // THE FIX: Explicitly assign the DTO fields so materialPath isn't lost!
+            dto.render = RenderDTO();
+            dto.render->modelPath = path;
+            dto.render->materialPath = r->materialPath;
+            dto.render->visible = r->visible;
+            dto.render->castsShadows = r->castsShadows;
+            dto.render->receivesShadows = r->receivesShadows;
         }
         if (auto* l = entity->GetModule<LightModule>()) {
             dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
@@ -57,7 +65,7 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
     }
 }
 
-void StageSerializer::Load(Stage& stage, AssetManager& assetManager, std::string& filepath, EntityID& pendingModelTracker) {
+void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::string& filepath, EntityID& pendingModelTracker) {
     StageSaveData loadData;
 
     std::string buffer;
@@ -89,8 +97,10 @@ void StageSerializer::Load(Stage& stage, AssetManager& assetManager, std::string
             r.visible = dto.render->visible;
             r.castsShadows = dto.render->castsShadows;
             r.receivesShadows = dto.render->receivesShadows;
+            r.materialPath = dto.render->materialPath;
+            r.modelPath = dto.render->modelPath;
+
             if (!dto.render->modelPath.empty()) {
-                pendingModelTracker = entity->GetId();
                 assetManager.loadAsset(dto.render->modelPath);
             }
         }

@@ -27,6 +27,7 @@ class Shader;
 class AssetManager;
 
 enum class Tool { Move, Rotate, Scale };
+enum class PivotMode { Center, Pivot };
 
 class ViewportPanel : public Panel {
 public:
@@ -68,13 +69,15 @@ private:
     std::shared_ptr<Shader> m_pickingShader;
     AssetManager& m_assetManager;
     std::vector<EntityID>& m_selectedEntities;
+    std::unordered_map<EntityID, glm::mat4> m_initialWorldMatrices;
     EntityID& m_entityPendingModelLoad;
     Tool& m_currentTool;
+    PivotMode m_pivotMode = PivotMode::Center;
     bool& m_showGrid;
     float& m_gridThickness;
     ProjectSettings& m_projectSettings;
     CommandHistory& m_commandHistory;
-    TransformCommand::TransformData m_initialTransformData;
+    std::unordered_map<EntityID, TransformCommand::TransformData> m_initialTransforms;
 
     bool m_isDraggingSelection = false;
     ImVec2 m_selectionStartPos;
@@ -89,9 +92,8 @@ private:
 
     void processViewportSelection(const ImVec2& viewportContentStart,
         const ImVec2& viewportPanelSize,
-        const glm::mat4& projM,
-        const glm::mat4& viewM,
-        bool isOverGizmo);
+        const glm::mat4& projM, const glm::mat4& viewM,
+        bool isOverGizmo, int mouseX, int glMouseY);
 
     void processGizmo(const ImVec2& viewportContentStart,
         const ImVec2& viewportPanelSize,
@@ -101,11 +103,9 @@ private:
     bool toolbarButton(const char* label, Tool buttonTool);
 
     // GPU picking methods
-    EntityID pickEntityGPU(const ImVec2& mousePos,
-        const ImVec2& viewportContentStart,
-        const ImVec2& viewportPanelSize,
-        const glm::mat4& projM,
-        const glm::mat4& viewM);
+    EntityID pickEntityGPU(int mouseX, int glMouseY,
+        int viewportWidth, int viewportHeight,
+        const glm::mat4& projM, const glm::mat4& viewM);
 
     std::unordered_set<EntityID> pickEntitiesInBoxGPU(
         const ImVec2& startPos,

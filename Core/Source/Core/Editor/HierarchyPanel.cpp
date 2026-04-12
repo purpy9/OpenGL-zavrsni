@@ -28,6 +28,26 @@ void HierarchyPanel::Draw() {
     {
         ImGui::Separator();
 
+        // ==========================================
+        // NEW: GLOBAL F2 RENAME SHORTCUT
+        // ==========================================
+        if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F2, false)) {
+            // Only trigger if exactly ONE entity is selected
+            if (m_selectedEntities.size() == 1) {
+                EntityID selectedId = m_selectedEntities[0];
+                Entity* entity = m_stage.GetEntity(selectedId);
+
+                if (entity) {
+                    m_renameState.entityId = selectedId;
+                    m_renameState.isActive = true;
+                    m_renameState.focusRequested = true;
+                    strncpy(m_renameState.buffer, entity->GetName().c_str(), sizeof(m_renameState.buffer) - 1);
+                    m_renameState.buffer[sizeof(m_renameState.buffer) - 1] = '\0';
+                }
+            }
+        }
+        // ==========================================
+
         auto rootEntitiesCopy = m_stage.GetRootEntities();
         for (EntityID id : rootEntitiesCopy) {
             drawEntityNode(id);

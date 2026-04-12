@@ -1,0 +1,1 @@
+{"name":"Cube","transform":{"position":[0,0,0],"rotation":[1,0,0,0],"scale":[1,1,1],"parentID":0},"render":{"modelPath":"assets\\Cube.glb","visible":true,"castsShadows":true,"receivesShadows":true},"rigidBody":{"motionType":2,"mass":1,"friction":0.2,"restitution":0,"useCCD":false},"boxCollider":{"halfExtents":[1,1,1],"offset":[0,0,0]}}

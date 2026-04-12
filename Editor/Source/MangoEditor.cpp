@@ -9,6 +9,7 @@
 #include "Core/Assets/MaterialLoader.h"
 #include "Core/Assets/AssetEvents.h"
 #include "Core/Assets/AssetBrowserPanel.h"
+#include "Core/Assets/StageSerializer.h"
 #include "Core/ECS/LightModule.h"
 #include "Core/ECS/RenderModule.h"
 #include "Core/Editor/ConsolePanel.h"
@@ -120,7 +121,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
                 std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
             m_PanelManager.RegisterPanel("console", std::make_unique<ConsolePanel>());
 
-            InitScene();
+            InitStage();
 
             // Load Settings from JSON if it exists
             if (std::filesystem::exists("projectsettings.json")) {
@@ -131,11 +132,42 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
             if (m_ProjectSettings.graphics.sunEntityID == 0) {
                 for (auto& [id, entity] : m_Stage.GetEntities()) {
+                    if (!entity) continue;
                     if (auto* light = entity->GetModule<LightModule>()) {
                         if (light->type == LightType::Directional) {
                             m_ProjectSettings.graphics.sunEntityID = id;
                             std::cout << "Auto-Assigned Sun to Entity " << id << std::endl;
                             break;
+                        }
+                    }
+                }
+            }
+
+            for (auto& [id, entity] : m_Stage.GetEntities()) {
+                if (!entity) continue;
+
+                if (auto* render = entity->GetModule<RenderModule>()) {
+
+                    // 1. WIRE UP THE MODEL POINTER
+                    if (!render->modelPath.empty() && render->model == nullptr) {
+                        // If the editor already has this model in memory, hand it over!
+                        if (m_ModelCache.find(render->modelPath) != m_ModelCache.end()) {
+                            render->model = m_ModelCache[render->modelPath];
+                        }
+                    }
+
+                    // 2. WIRE UP THE MATERIAL POINTER
+                    if (render->material == nullptr) {
+                        render->material = std::make_shared<Material>();
+                        render->material->shader = m_MainShader;
+                        render->material->data.albedoColor = glm::vec4(1.0f); // Default white
+
+                        if (!render->materialPath.empty()) {
+                            auto matData = MaterialLoader::loadMaterialData(render->materialPath);
+                            if (matData.has_value()) {
+                                render->material->data = matData.value();
+                                render->material->LoadTextures();
+                            }
                         }
                     }
                 }
@@ -152,7 +184,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
             m_PhysicsProcess->SetGravity(m_ProjectSettings.physics.gravity);
 
             m_PhysicsProcess->Update(m_Stage, m_ProjectSettings.physics.fixedTimeStep,
-                m_ProjectSettings.physics.collisionSteps, m_SceneState == SceneState::Play);
+                m_ProjectSettings.physics.collisionSteps, m_StageName == StageState::Play);
             m_PhysicsAccumulator -= m_ProjectSettings.physics.fixedTimeStep;
         }
 
@@ -169,6 +201,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
         ProcessToolShortcuts();
         ProcessClipboardShortcuts();
         ProcessUndoRedoShortcuts();
+        ProcessSelectionShortcuts();
     }
 }
 
@@ -192,7 +225,7 @@ void MangoEditor::OnShutdown() {
     m_PhysicsProcess->Shutdown();
 }
 
-void MangoEditor::InitScene() {
+void MangoEditor::InitStage() {
     Entity* defaultLight = m_Stage.CreateEntity("Default Light");
 
     auto& lightModule = defaultLight->AddModule<LightModule>();
@@ -266,20 +299,30 @@ bool MangoEditor::LoadAssetsIncremental() {
 void MangoEditor::OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
     std::cout << "EVENT: Model data received for: " << event.asset->path << std::endl;
 
+    // 1. Ensure the model is generated and stored in the cache
     if (m_ModelCache.find(event.asset->path) == m_ModelCache.end()) {
         auto renderableModel = std::make_shared<Model>(event.asset);
         m_ModelCache[event.asset->path] = renderableModel;
     }
 
+    auto loadedModel = m_ModelCache[event.asset->path];
+
+    // 2. FALLBACK: For single drag-and-drops directly into the Viewport
     if (m_EntityPendingModelLoad != INVALID_ENTITY_ID) {
         Entity* entity = m_Stage.GetEntity(m_EntityPendingModelLoad);
         if (entity && entity->HasModule<RenderModule>()) {
-            entity->GetModule<RenderModule>()->model = m_ModelCache[event.asset->path];
+            auto* render = entity->GetModule<RenderModule>();
+            render->model = loadedModel;
+            render->modelPath = event.asset->path; // Force update path
+
+            if (render->material == nullptr) {
+                render->material = std::make_shared<Material>();
+                render->material->shader = m_MainShader;
+            }
 
             std::string path = event.asset->path;
             size_t lastSlash = path.find_last_of("/\\");
             size_t lastDot = path.find_last_of('.');
-
             std::string filename = (lastSlash != std::string::npos) ? path.substr(lastSlash + 1) : path;
             if (lastDot != std::string::npos && lastDot > lastSlash) {
                 filename = filename.substr(0, lastDot - (lastSlash + 1));
@@ -287,6 +330,34 @@ void MangoEditor::OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
             entity->SetName(filename);
         }
         m_EntityPendingModelLoad = INVALID_ENTITY_ID;
+    }
+
+    // 3. THE MULTI-LOAD FIX: Give the model to ALL entities that are waiting for it!
+    // This perfectly fixes Multi-Paste, Stage Loading, and Prefabs!
+    for (auto& [id, entity] : m_Stage.GetEntities()) {
+        if (!entity) continue;
+
+        if (auto* render = entity->GetModule<RenderModule>()) {
+            // If this entity has the path, but hasn't received its model pointer yet:
+            if (render->modelPath == event.asset->path && render->model == nullptr) {
+                render->model = loadedModel;
+
+                // Build its material instantly so it never spawns invisible!
+                if (render->material == nullptr) {
+                    render->material = std::make_shared<Material>();
+                    render->material->shader = m_MainShader;
+                    render->material->data.albedoColor = glm::vec4(1.0f);
+
+                    if (!render->materialPath.empty()) {
+                        auto matData = MaterialLoader::loadMaterialData(render->materialPath);
+                        if (matData.has_value()) {
+                            render->material->data = matData.value();
+                            render->material->LoadTextures();
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -408,13 +479,51 @@ void MangoEditor::CreateDockspace() {
 }
 
 void MangoEditor::CreateMainMenuBar() {
+    // 1. Flag to trigger the save popup. MUST be declared before the menu bar!
+    bool openSavePopup = false;
+
+    // 2. The Main Menu Bar
     if (ImGui::BeginMainMenuBar()) {
+
         if (ImGui::BeginMenu("File")) {
-            ImGui::MenuItem("New");
-            ImGui::MenuItem("Open");
-            ImGui::MenuItem("Save");
+            if (ImGui::MenuItem("New Stage")) {
+                m_Stage.Clear();
+                m_SelectedEntities.clear();
+                m_CommandHistory.Clear();
+                InitStage();
+            }
+
+            ImGui::Separator();
+
+            if (ImGui::BeginMenu("Open Stage")) {
+                std::string stagePath = "assets/stages";
+                if (std::filesystem::exists(stagePath)) {
+                    for (const auto& entry : std::filesystem::directory_iterator(stagePath)) {
+                        if (entry.is_regular_file() && entry.path().extension() == ".mango") {
+                            std::string stageName = entry.path().stem().string();
+                            if (ImGui::MenuItem(stageName.c_str())) {
+                                m_Stage.Clear();
+                                m_SelectedEntities.clear();
+                                m_CommandHistory.Clear();
+                                StageSerializer::Load(m_Stage, m_AssetManager, entry.path().string(), m_EntityPendingModelLoad);
+                            }
+                        }
+                    }
+                }
+                else {
+                    ImGui::MenuItem("No stages found.", nullptr, false, false);
+                }
+                ImGui::EndMenu();
+            }
+
+            // Set the flag! Do NOT call ImGui::OpenPopup inside this menu!
+            if (ImGui::MenuItem("Save Stage")) {
+                openSavePopup = true;
+            }
+
             ImGui::EndMenu();
         }
+
         if (ImGui::BeginMenu("Edit")) {
             ImGui::MenuItem("Undo", "Ctrl+Z");
             ImGui::MenuItem("Redo", "Ctrl+Y");
@@ -431,27 +540,67 @@ void MangoEditor::CreateMainMenuBar() {
 
             ImGui::Separator();
 
-            if (ImGui::MenuItem("ProjectSettings")) m_ShowProjectSettings = true;
+            if (ImGui::MenuItem("Project Settings")) m_ShowProjectSettings = true;
 
             ImGui::EndMenu();
         }
+
         if (ImGui::BeginMenu("Entity")) {
             if (ImGui::MenuItem("Create Entity")) m_Stage.CreateEntity();
             ImGui::EndMenu();
         }
+
         if (ImGui::BeginMenu("Tools")) {
             if (ImGui::MenuItem("Move", "A", m_CurrentTool == Tool::Move)) m_CurrentTool = Tool::Move;
             if (ImGui::MenuItem("Rotate", "S", m_CurrentTool == Tool::Rotate)) m_CurrentTool = Tool::Rotate;
             if (ImGui::MenuItem("Scale", "D", m_CurrentTool == Tool::Scale)) m_CurrentTool = Tool::Scale;
             ImGui::EndMenu();
         }
+
         if (ImGui::BeginMenu("Window")) {
-            m_PanelManager.DrawPanelMenu(); // Automatically creates a dropdown for ALL your panels!
+            m_PanelManager.DrawPanelMenu();
             ImGui::Separator();
             ImGui::MenuItem("Layouts");
             ImGui::EndMenu();
         }
+
+        // This closes the top bar. ALL popup code must go after this line!
         ImGui::EndMainMenuBar();
+    }
+
+    // =========================================================
+    // 3. THE POPUP CODE (Safely outside the Menu Bar scope)
+    // =========================================================
+
+    // If the flag was tripped by the menu button, tell ImGui to open the popup
+    if (openSavePopup) {
+        ImGui::OpenPopup("Save Stage");
+    }
+
+    // Draw the Modal Popup (Locks the rest of the screen so you don't misclick)
+    if (ImGui::BeginPopupModal("Save Stage", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Enter Stage Name:");
+
+        static char stageNameBuffer[128] = "New Stage";
+        ImGui::InputText("##stagename", stageNameBuffer, IM_ARRAYSIZE(stageNameBuffer));
+
+        ImGui::Separator();
+
+        if (ImGui::Button("Save", ImVec2(120, 0))) {
+            std::filesystem::create_directories("assets/stages");
+            std::string filepath = "assets/stages/" + std::string(stageNameBuffer) + ".mango";
+
+            StageSerializer::Save(m_Stage, filepath);
+
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", ImVec2(120, 0))) {
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
     }
 }
 
@@ -465,15 +614,15 @@ void MangoEditor::CreateToolbar() {
     ImGui::SetCursorPosX((ImGui::GetWindowContentRegionMax().x * 0.5f) - (buttonSize * 2.0f));
 
     // Play / Stop Logic
-    if (m_SceneState == SceneState::Edit) {
+    if (m_StageName == StageState::Edit) {
         if (ImGui::Button("PLAY", ImVec2(buttonSize * 2.0f, buttonSize))) {
-            m_SceneState = SceneState::Play;
+            m_StageName = StageState::Play;
             // TODO: In the future, save a copy of m_Stage here!
         }
     }
     else {
         if (ImGui::Button("STOP", ImVec2(buttonSize * 2.0f, buttonSize))) {
-            m_SceneState = SceneState::Edit;
+            m_StageName = StageState::Edit;
             // TODO: In the future, restore the copy of m_Stage here!
         }
     }
@@ -481,11 +630,11 @@ void MangoEditor::CreateToolbar() {
     ImGui::SameLine();
 
     // Pause / Resume Logic
-    if (m_SceneState == SceneState::Play) {
-        if (ImGui::Button("PAUSE", ImVec2(buttonSize * 2.0f, buttonSize))) m_SceneState = SceneState::Pause;
+    if (m_StageName == StageState::Play) {
+        if (ImGui::Button("PAUSE", ImVec2(buttonSize * 2.0f, buttonSize))) m_StageName = StageState::Pause;
     }
-    else if (m_SceneState == SceneState::Pause) {
-        if (ImGui::Button("RESUME", ImVec2(buttonSize * 2.0f, buttonSize))) m_SceneState = SceneState::Play;
+    else if (m_StageName == StageState::Pause) {
+        if (ImGui::Button("RESUME", ImVec2(buttonSize * 2.0f, buttonSize))) m_StageName = StageState::Play;
     }
 
     ImGui::End();
@@ -633,5 +782,33 @@ void MangoEditor::ProcessUndoRedoShortcuts() {
 
     if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_Y, false)) {
         m_CommandHistory.Redo(); // Ctrl+Y
+    }
+}
+
+void MangoEditor::ProcessSelectionShortcuts() {
+    // Don't trigger if the user is typing in a text box
+    if (ImGui::GetIO().WantTextInput) return;
+
+    bool ctrlPressed = ImGui::IsKeyDown(ImGuiKey_LeftCtrl) || ImGui::IsKeyDown(ImGuiKey_RightCtrl);
+    bool shiftPressed = ImGui::IsKeyDown(ImGuiKey_LeftShift) || ImGui::IsKeyDown(ImGuiKey_RightShift);
+
+    // If Ctrl + A is pressed
+    if (ctrlPressed && ImGui::IsKeyPressed(ImGuiKey_A, false)) {
+
+        if (shiftPressed) {
+            // Ctrl + Shift + A -> DESELECT ALL
+            m_SelectedEntities.clear();
+        }
+        else {
+            // Ctrl + A -> SELECT ALL
+            m_SelectedEntities.clear();
+
+            // Loop through the whole stage and grab every valid ID
+            for (const auto& [id, entity] : m_Stage.GetEntities()) {
+                if (entity) {
+                    m_SelectedEntities.push_back(id);
+                }
+            }
+        }
     }
 }

@@ -31,11 +31,14 @@ void DeleteEntityCommand::Execute() {
 
     if (auto* t = entity->GetModule<TransformModule>()) dto.transform = TransformDTO{ t->GetPosition(), t->GetRotation(), t->GetScale(), t->Parent };
     if (auto* r = entity->GetModule<RenderModule>()) {
-        std::string safePath = r->modelPath;
-        if (safePath.empty() && r->model) {
-            safePath = r->model->GetPath();
-        }
-        dto.render = RenderDTO{ safePath, r->visible, r->castsShadows, r->receivesShadows };
+        std::string path = r->model ? r->model->GetPath() : "";
+        // THE FIX: Explicitly assign the DTO fields so materialPath isn't lost!
+        dto.render = RenderDTO();
+        dto.render->modelPath = path;
+        dto.render->materialPath = r->materialPath;
+        dto.render->visible = r->visible;
+        dto.render->castsShadows = r->castsShadows;
+        dto.render->receivesShadows = r->receivesShadows;
     }
     if (auto* l = entity->GetModule<LightModule>()) dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
     if (auto* rb = entity->GetModule<RigidBodyModule>()) dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD };

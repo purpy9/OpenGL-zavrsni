@@ -52,6 +52,13 @@ void Stage::DeleteEntity(EntityID id) {
 	mEntities.erase(id);
 }
 
+void Stage::Clear() {
+	// 1. Wipe all entities
+	mEntities.clear();
+	// 2. Reset the ID generator
+	mNextEntityId = 1;
+}
+
 bool isChild(Stage& stage, EntityID potentialChild, EntityID potentialParent) {
 	if (potentialChild == potentialParent) return true;
 

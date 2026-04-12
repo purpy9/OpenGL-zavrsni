@@ -36,7 +36,7 @@ private:
 
 	struct PendingAsset {
 		std::string extension;
-		std::string canonicalPath;
+		std::string standardizedPath;
 		std::shared_ptr<Asset> asset;
 	};
 

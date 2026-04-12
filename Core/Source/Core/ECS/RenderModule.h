@@ -14,6 +14,7 @@ public:
 	std::shared_ptr<Material> material = nullptr;
 
 	std::string modelPath = "";
+	std::string materialPath = "";
 
 	bool visible = true;
 	bool castsShadows = true;

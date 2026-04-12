@@ -13,7 +13,7 @@ class Shader;
 class StageSerializer {
 public:
     static void Save(Stage& stage, const std::string& filepath);
-    static void Load(Stage& stage, AssetManager& assetManager, std::string& filepath, EntityID& pendingModelTracker);
+    static void Load(Stage& stage, AssetManager& assetManager, const std::string& filepath, EntityID& pendingModelTracker);
 };
 
 #endif // STAGESERIALIZER_H

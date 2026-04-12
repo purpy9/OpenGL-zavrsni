@@ -27,7 +27,7 @@ template <> struct glz::meta<glm::quat> {
 // UNIVERSAL COMPONENT DTOs
 // ==========================================
 struct TransformDTO { glm::vec3 position = glm::vec3(0.0f); glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f); glm::vec3 scale = glm::vec3(1.0f); uint32_t parentID = 0; };
-struct RenderDTO { std::string modelPath; bool visible = true; bool castsShadows = true; bool receivesShadows = true; };
+struct RenderDTO { std::string modelPath; std::string materialPath; bool visible = true; bool castsShadows = true; bool receivesShadows = true; };
 struct LightDTO { int type = 0; glm::vec3 color = glm::vec3(1.0f); float intensity = 1.0f; bool enabled = true; bool castShadows = true; float radius = 10.0f; float cutOff = 12.5f; float outerCutOff = 15.0f; };
 struct RigidBodyDTO { int motionType = 2; float mass = 1.0f; float friction = 0.2f; float restitution = 0.0f; bool useCCD = false; };
 struct BoxColliderDTO { glm::vec3 halfExtents; glm::vec3 offset; };

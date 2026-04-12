@@ -7,6 +7,7 @@
 
 #include <glm.hpp>
 #include <gtc/quaternion.hpp>
+#include <vector>
 
 class Stage;
 
@@ -18,16 +19,20 @@ public:
 		glm::vec3 scale;
 	};
 
-	TransformCommand(Stage& stage, EntityID entityID, const TransformData& oldData, const TransformData& newData);
+	struct TransformChange {
+		EntityID entityID;
+		TransformData oldData;
+		TransformData newData;
+	};
+
+	TransformCommand(Stage& stage, const std::vector<TransformChange>& changes);
 
 	void Execute() override;
 	void Undo() override;
 
 private:
 	Stage& m_stage;
-	EntityID m_entityID;
-	TransformData m_oldData;
-	TransformData m_newData;
+	std::vector<TransformChange> m_changes;
 };
 
 #endif // !TRANSFORMCOMMAND_H

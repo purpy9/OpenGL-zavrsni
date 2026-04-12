@@ -154,9 +154,12 @@ void PropertiesPanel::Draw() {
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             TransformCommand::TransformData newData = { transform->GetPosition(), transform->GetRotation(), transform->GetScale() };
-            m_commandHistory.ExecuteCommand(std::make_unique<TransformCommand>(
-                m_stage, entity->GetId(), m_dragInitialState, newData
-            ));
+
+            // Wrap the single change in a vector!
+            std::vector<TransformCommand::TransformChange> changes = {
+                { entity->GetId(), m_dragInitialState, newData }
+            };
+            m_commandHistory.ExecuteCommand(std::make_unique<TransformCommand>(m_stage, changes));
         }
 
         // --- 2. ROTATION ---
@@ -171,9 +174,12 @@ void PropertiesPanel::Draw() {
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             TransformCommand::TransformData newData = { transform->GetPosition(), transform->GetRotation(), transform->GetScale() };
-            m_commandHistory.ExecuteCommand(std::make_unique<TransformCommand>(
-                m_stage, entity->GetId(), m_dragInitialState, newData
-            ));
+
+            // Wrap the single change in a vector!
+            std::vector<TransformCommand::TransformChange> changes = {
+                { entity->GetId(), m_dragInitialState, newData }
+            };
+            m_commandHistory.ExecuteCommand(std::make_unique<TransformCommand>(m_stage, changes));
         }
 
         // --- 3. SCALE ---
@@ -186,9 +192,12 @@ void PropertiesPanel::Draw() {
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             TransformCommand::TransformData newData = { transform->GetPosition(), transform->GetRotation(), transform->GetScale() };
-            m_commandHistory.ExecuteCommand(std::make_unique<TransformCommand>(
-                m_stage, entity->GetId(), m_dragInitialState, newData
-            ));
+
+            // Wrap the single change in a vector!
+            std::vector<TransformCommand::TransformChange> changes = {
+                { entity->GetId(), m_dragInitialState, newData }
+            };
+            m_commandHistory.ExecuteCommand(std::make_unique<TransformCommand>(m_stage, changes));
         }
 
         ImGui::Separator();
@@ -206,20 +215,18 @@ void PropertiesPanel::Draw() {
 
         ImGui::DragFloat("Mass", &rb->mass, 0.1f, 0.0f);
         ImGui::DragFloat("Friction", &rb->friction, 0.05f, 0.0f, 1.0f);
-        ImGui::DragFloat("Restitution", &rb->restitution, 0.05f, 0.0f, 1.0f);
-        ImGui::Checkbox("Use Continuous Collision (CCD)", &rb->useCCD);
+        ImGui::DragFloat("Bounciness", &rb->restitution, 0.05f, 0.0f, 1.0f);
+        ImGui::Checkbox("Continuous Collision (CCD)", &rb->useCCD);
     }
 
 // Render
     if (auto* render = entity->GetModule<RenderModule>()) {
         drawModuleHeader(entity, "Render", true, [entity, render]() { entity->RemoveModuleInstance(render); });
 
-        // INSTANT MATERIAL FIX: 
-        // Force the material to initialize instantly so the model isn't invisible!
         if (!render->material) {
             render->material = std::make_shared<Material>();
             render->material->shader = m_mainShader;
-            render->material->data.albedoColor = glm::vec4(1.0f); // Default white
+            render->material->data.albedoColor = glm::vec4(1.0f);
         }
 
         ImGui::Checkbox("Visible", &render->visible);
@@ -231,11 +238,13 @@ void PropertiesPanel::Draw() {
         // Listen for "MODEL_ASSET"
         if (DrawAssetSlot("Model", "Model", "MODEL_ASSET", modelPath)) {
             if (!modelPath.empty()) {
+                render->modelPath = modelPath; // <--- ADD THIS LINE!
                 m_entityPendingModelLoad = entity->GetId();
                 m_assetManager.loadAsset(modelPath);
             }
             else {
-                render->model = nullptr; // Allow clearing the model
+                render->model = nullptr;
+                render->modelPath = ""; // <--- ADD THIS LINE!
             }
         }
 

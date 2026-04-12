@@ -3,28 +3,32 @@
 #include "Core/ECS/Entity.h"
 #include "Core/ECS/TransformModule.h"
 
-TransformCommand::TransformCommand(Stage& stage, EntityID entityID,
-	const TransformData& oldData, const TransformData& newData)
-	: m_stage(stage), m_entityID(entityID), m_oldData(oldData), m_newData(newData) {}
+TransformCommand::TransformCommand(Stage& stage, const std::vector<TransformChange>& changes)
+	: m_stage(stage), m_changes(changes) {
+}
 
 void TransformCommand::Execute() {
-	Entity* entity = m_stage.GetEntity(m_entityID);
-	if (!entity) return;
+	for (const auto& change : m_changes) {
+		Entity* entity = m_stage.GetEntity(change.entityID);
+		if (!entity) continue;
 
-	if (auto* transform = entity->GetModule<TransformModule>()) {
-		transform->SetPosition(m_newData.position);
-		transform->SetRotation(m_newData.rotation);
-		transform->SetScale(m_newData.scale);
+		if (auto* transform = entity->GetModule<TransformModule>()) {
+			transform->SetPosition(change.newData.position);
+			transform->SetRotation(change.newData.rotation);
+			transform->SetScale(change.newData.scale);
+		}
 	}
 }
 
 void TransformCommand::Undo() {
-	Entity* entity = m_stage.GetEntity(m_entityID);
-	if (!entity) return;
+	for (const auto& change : m_changes) {
+		Entity* entity = m_stage.GetEntity(change.entityID);
+		if (!entity) continue;
 
-	if (auto* transform = entity->GetModule<TransformModule>()) {
-		transform->SetPosition(m_oldData.position);
-		transform->SetRotation(m_oldData.rotation);
-		transform->SetScale(m_oldData.scale);
+		if (auto* transform = entity->GetModule<TransformModule>()) {
+			transform->SetPosition(change.oldData.position);
+			transform->SetRotation(change.oldData.rotation);
+			transform->SetScale(change.oldData.scale);
+		}
 	}
 }
