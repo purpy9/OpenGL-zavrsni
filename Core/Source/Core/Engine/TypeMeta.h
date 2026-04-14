@@ -1,23 +1,28 @@
 #ifndef TYPEMETA_H
 #define TYPEMETA_H
 
+#include "../Graphics/Material.h"
+
 #include <glaze/glaze.hpp>
 #include <glm.hpp>
 #include <gtc/quaternion.hpp>
 #include <string>
 #include <optional>
 #include <vector>
+#include <compare>
 
+template <> struct glz::meta<glm::vec2> {
+    using T = glm::vec2;
+    static constexpr auto value = array(&T::x, &T::y);
+};
 template <> struct glz::meta<glm::vec3> {
     using T = glm::vec3;
     static constexpr auto value = array(&T::x, &T::y, &T::z);
 };
-
 template <> struct glz::meta<glm::vec4> {
     using T = glm::vec4;
     static constexpr auto value = array(&T::x, &T::y, &T::z, &T::w);
 };
-
 template <> struct glz::meta<glm::quat> {
     using T = glm::quat;
     static constexpr auto value = array(&T::w, &T::x, &T::y, &T::z);
@@ -53,7 +58,6 @@ struct EntityDTO {
     std::optional<AudioReceiverDTO> audioReceiver;
     std::optional<AudioSourceDTO> audioSource;
 };
-
 struct StageSaveData {
     std::vector<EntityDTO> entities;
 };
@@ -61,8 +65,8 @@ struct StageSaveData {
 // ==========================================
 // GLAZE MACROS
 // ==========================================
-template <> struct glz::meta<TransformDTO> { using T = TransformDTO; static constexpr auto value = object("position", &T::position, "rotation", &T::rotation, "scale", &T::scale, "parentID", &T::parentID); };
-template <> struct glz::meta<RenderDTO> { using T = RenderDTO; static constexpr auto value = object("modelPath", &T::modelPath, "visible", &T::visible, "castsShadows", &T::castsShadows, "receivesShadows", &T::receivesShadows); };
+template <> struct glz::meta<TransformDTO>{ using T = TransformDTO; static constexpr auto value = object("position", &T::position, "rotation", &T::rotation, "scale", &T::scale, "parentID", &T::parentID); };
+template <> struct glz::meta<RenderDTO> { using T = RenderDTO; static constexpr auto value = object("modelPath", &T::modelPath, "materialPath", &T::materialPath, "visible", &T::visible, "castsShadows", &T::castsShadows, "receivesShadows", &T::receivesShadows); };
 template <> struct glz::meta<LightDTO> { using T = LightDTO; static constexpr auto value = object("type", &T::type, "color", &T::color, "intensity", &T::intensity, "enabled", &T::enabled, "castShadows", &T::castShadows, "radius", &T::radius, "cutOff", &T::cutOff, "outerCutOff", &T::outerCutOff); };
 template <> struct glz::meta<RigidBodyDTO> { using T = RigidBodyDTO; static constexpr auto value = object("motionType", &T::motionType, "mass", &T::mass, "friction", &T::friction, "restitution", &T::restitution, "useCCD", &T::useCCD); };
 template <> struct glz::meta<BoxColliderDTO> { using T = BoxColliderDTO; static constexpr auto value = object("halfExtents", &T::halfExtents, "offset", &T::offset); };
@@ -71,7 +75,6 @@ template <> struct glz::meta<CapsuleColliderDTO> { using T = CapsuleColliderDTO;
 template <> struct glz::meta<CameraDTO> { using T = CameraDTO; static constexpr auto value = object("fov", &T::fov, "nearPlane", &T::nearPlane, "farPlane", &T::farPlane, "isPrimary", &T::isPrimary); };
 template <> struct glz::meta<AudioReceiverDTO> { using T = AudioReceiverDTO; static constexpr auto value = object("isActive", &T::isActive); };
 template <> struct glz::meta<AudioSourceDTO> { using T = AudioSourceDTO; static constexpr auto value = object("audioFilePath", &T::audioFilePath, "volume", &T::volume, "pitch", &T::pitch, "loop", &T::loop, "playOnAwake", &T::playOnAwake, "isSpatial", &T::isSpatial, "minDistance", &T::minDistance, "maxDistance", &T::maxDistance); };
-
 template <> struct glz::meta<EntityDTO> {
     using T = EntityDTO;
     static constexpr auto value = object(
@@ -81,7 +84,38 @@ template <> struct glz::meta<EntityDTO> {
         "audioSource", &T::audioSource
     );
 };
-
 template <> struct glz::meta<StageSaveData> { using T = StageSaveData; static constexpr auto value = object("entities", &T::entities); };
+
+
+
+template <> struct glz::meta<MaterialData> {
+    using T = MaterialData;
+    static constexpr auto value = object(
+        "name", &T::name,
+        "albedoTexture", &T::albedoTexture,
+        "normalTexture", &T::normalTexture,
+        "metallicTexture", &T::metallicTexture,
+        "roughnessTexture", &T::roughnessTexture,
+        "aoTexture", &T::aoTexture,
+        "emissiveTexture", &T::emissiveTexture,
+        "albedoColor", &T::albedoColor,
+        "emissiveColor", &T::emissiveColor,
+        "metallic", &T::metallic,
+        "roughness", &T::roughness,
+        "ao", &T::ao,
+        "emissiveStrength", &T::emissiveStrength,
+        "useAlbedoTexture", &T::useAlbedoTexture,
+        "useNormalTexture", &T::useNormalTexture,
+        "useMetallicTexture", &T::useMetallicTexture,
+        "useRoughnessTexture", &T::useRoughnessTexture,
+        "useAOTexture", &T::useAOTexture,
+        "useEmissiveTexture", &T::useEmissiveTexture,
+        "normalStrength", &T::normalStrength,
+        "alphaCutoff", &T::alphaCutoff,
+        "doubleSided", &T::doubleSided,
+        "uvTiling", &T::uvTiling,
+        "useAlphaCutoff", &T::useAlphaCutoff
+    );
+};
 
 #endif // !TYPEMETA_H

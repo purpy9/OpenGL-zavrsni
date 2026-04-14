@@ -2,10 +2,19 @@
 #define TEXTUREASSET_H
 
 #include "Asset.h"
+#include "stb_image.h"
 
 struct TextureAsset : public Asset {
-	int width = 0, height = 0, channels = 0;
-	unsigned char* data = nullptr;
-};
+    unsigned char* data = nullptr;
+    int width = 0;
+    int height = 0;
+    int channels = 0;
 
+    // Free the data when the asset dies!
+    ~TextureAsset() {
+        if (data) {
+            stbi_image_free(data);
+        }
+    }
+};
 #endif // !TEXTUREASSET_H

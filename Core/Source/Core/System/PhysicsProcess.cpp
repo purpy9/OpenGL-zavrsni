@@ -82,9 +82,9 @@ public:
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
 	virtual const char* GetBroadPhaseLayerName(BroadPhaseLayer inLayer) const override {
 		switch ((BroadPhaseLayer::Type)inLayer) {
-			case (BroadPhaseLayer::Type)BroadPhaseLayers::NON_MOVING: return "NON_MOVING";
-			case (BroadPhaseLayer::Type)BroadPhaseLayers::MOVING: return "MOVING";
-			default: JPH_ASSERT(false); return "INVALID";
+		case (BroadPhaseLayer::Type)BroadPhaseLayers::NON_MOVING: return "NON_MOVING";
+		case (BroadPhaseLayer::Type)BroadPhaseLayers::MOVING: return "MOVING";
+		default: JPH_ASSERT(false); return "INVALID";
 		}
 	}
 #endif
@@ -98,9 +98,9 @@ class ObjectVsBroadPhaseLayerFilterImpl : public ObjectVsBroadPhaseLayerFilter {
 public:
 	virtual bool ShouldCollide(ObjectLayer inLayer1, BroadPhaseLayer inLayer2) const override {
 		switch (inLayer1) {
-			case Layers::NON_MOVING: return inLayer2 == BroadPhaseLayers::MOVING;
-			case Layers::MOVING: return true;
-			default: JPH_ASSERT(false); return false;
+		case Layers::NON_MOVING: return inLayer2 == BroadPhaseLayers::MOVING;
+		case Layers::MOVING: return true;
+		default: JPH_ASSERT(false); return false;
 		}
 	}
 };
@@ -110,9 +110,9 @@ class ObjectLayerPairFilterImpl : public ObjectLayerPairFilter {
 public:
 	virtual bool ShouldCollide(ObjectLayer inLayer1, ObjectLayer inLayer2) const override {
 		switch (inLayer1) {
-			case Layers::NON_MOVING: return inLayer2 == Layers::MOVING;
-			case Layers::MOVING: return true;
-			default: JPH_ASSERT(false); return false;
+		case Layers::NON_MOVING: return inLayer2 == Layers::MOVING;
+		case Layers::MOVING: return true;
+		default: JPH_ASSERT(false); return false;
 		}
 	}
 };
@@ -131,7 +131,7 @@ void PhysicsProcess::Init() {
 	JPH::Trace = TraceImpl;
 	JPH_IF_ENABLE_ASSERTS(JPH::AssertFailed = AssertFailedImpl;)
 
-	RegisterDefaultAllocator();
+		RegisterDefaultAllocator();
 	Factory::sInstance = new Factory();
 	RegisterTypes();
 
@@ -143,7 +143,7 @@ void PhysicsProcess::Init() {
 	m_bpLayerInterface = new BPLayerInterfaceImpl();
 	m_objectVsBroadphaseFilter = new ObjectVsBroadPhaseLayerFilterImpl();
 	m_objectLayerPairFilter = new ObjectLayerPairFilterImpl();
-	
+
 	m_physicsSystem = new PhysicsSystem();
 	const uint cMaxBodies = 10240;
 	const uint cNumBodyMutexes = 0;
@@ -303,9 +303,9 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, int collisionSteps, b
 		}
 	}
 
-// ==========================================
-	// PHASE 2: STEP THE SIMULATION (ONLY IF PLAYING)
 	// ==========================================
+		// PHASE 2: STEP THE SIMULATION (ONLY IF PLAYING)
+		// ==========================================
 	if (isPlaying) {
 		const int cCollisionSteps = 3;
 		m_physicsSystem->Update(deltaTime, collisionSteps, m_tempAllocator, m_jobSystem);
@@ -334,20 +334,20 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, int collisionSteps, b
 		}
 	}
 
-//// ==========================================
-//// PHASE 4: GENERATE DEBUG GRAPHICS
-//// ==========================================
-//	if (m_DebugRenderer) {
-//		m_DebugRenderer->Clear();					// Clear the lines from the previous frame
-//
-//		JPH::BodyManager::DrawSettings drawSettings;
-//		drawSettings.mDrawBoundingBox = false;
-//		drawSettings.mDrawShape = true;            // <--- MASTER SWITCH: Must be true!
-//		drawSettings.mDrawShapeWireframe = true;   // <--- STYLE: Tells the shape to draw as a clean wireframe
-//
-//		// Hand our renderer to Jolt, and it will fill our vector with lines!
-//		m_physicsSystem->DrawBodies(drawSettings, m_DebugRenderer);
-//	}
+	//// ==========================================
+	//// PHASE 4: GENERATE DEBUG GRAPHICS
+	//// ==========================================
+	//	if (m_DebugRenderer) {
+	//		m_DebugRenderer->Clear();					// Clear the lines from the previous frame
+	//
+	//		JPH::BodyManager::DrawSettings drawSettings;
+	//		drawSettings.mDrawBoundingBox = false;
+	//		drawSettings.mDrawShape = true;            // <--- MASTER SWITCH: Must be true!
+	//		drawSettings.mDrawShapeWireframe = true;   // <--- STYLE: Tells the shape to draw as a clean wireframe
+	//
+	//		// Hand our renderer to Jolt, and it will fill our vector with lines!
+	//		m_physicsSystem->DrawBodies(drawSettings, m_DebugRenderer);
+	//	}
 }
 
 void PhysicsProcess::Shutdown() {

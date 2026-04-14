@@ -24,7 +24,6 @@ RenderProcess::RenderProcess() {
     m_DebugLineShader = std::make_shared<Shader>("resources/shaders/debug_line_vert.glsl", "resources/shaders/debug_line_frag.glsl");
 
     InitDebug();
-
     InitSkybox();
 }
 
@@ -109,10 +108,10 @@ void RenderProcess::GetLights(Stage& stage, std::vector<LightData>& outLights) {
         light.type = static_cast<int>(lightModule->type);
         light.position = glm::vec3(transform->WorldMatrix[3]);
 
-        // 1. Extract WORLD rotation so it doesn't break if the light is a child of another object!
+        // Extract WORLD rotation
         glm::quat worldRot = glm::normalize(glm::quat_cast(transform->WorldMatrix));
 
-        // 2. Shoot the light down +Y Forward (This perfectly matches the Gizmo!)
+        // Shoot the light down +Y Forward
         light.direction = worldRot * glm::vec3(0.0f, 1.0f, 0.0f);
 
         light.color = lightModule->color;
@@ -120,10 +119,10 @@ void RenderProcess::GetLights(Stage& stage, std::vector<LightData>& outLights) {
         light.constant = lightModule->constant;
         light.linear = lightModule->linear;
         light.quadratic = lightModule->quadratic;
-        light.radius = lightModule->radius; // Ensure Radius is captured
+        light.radius = lightModule->radius; 
         light.cutOff = glm::cos(glm::radians(lightModule->cutOff));
         light.outerCutOff = glm::cos(glm::radians(lightModule->outerCutOff));
-        light.castShadows = lightModule->castShadows ? 1 : 0; // Point lights can cast shadows now!
+        light.castShadows = lightModule->castShadows ? 1 : 0; 
 
         outLights.push_back(light);
         if (outLights.size() >= 4) break;
@@ -166,10 +165,7 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
                 lightProjection = glm::perspective(fov, (float)SHADOW_WIDTH / (float)SHADOW_HEIGHT, 0.1f, lights[i].radius);
             }
 
-            // Your engine is Z-Up!
             glm::vec3 up = glm::vec3(0.0f, 0.0f, 1.0f);
-
-            // If the light aims straight down (-Z) or straight up (+Z), switch 'up' to +Y
             if (std::abs(glm::dot(lights[i].direction, up)) > 0.999f) {
                 up = glm::vec3(0.0f, 1.0f, 0.0f);
             }
@@ -203,7 +199,7 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
     for (size_t i = 0; i < lights.size(); i++) {
         if (lights[i].castShadows == 1 && lights[i].type == 1) { // Point Only
             glm::vec3 pos = lights[i].position;
-            float farP = lights[i].radius; // Shadows stop calculating past the light's radius
+            float farP = lights[i].radius; 
             glm::mat4 shadowProj = glm::perspective(glm::radians(90.0f), 1.0f, 0.1f, farP);
 
             std::vector<glm::mat4> shadowTransforms;
@@ -250,8 +246,11 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
         auto& shader = material->shader;
 
         if (!shader) continue;
-        shader->Use();
+        
+        // Let the Material system handle 100% of its own properties!
+        material->Bind();
 
+        // Set Engine/Global uniforms
         shader->SetMat4("uMVP", mProjectionMatrix * mViewMatrix * transform->WorldMatrix);
         shader->SetMat4("uModelMatrix", transform->WorldMatrix);
         shader->SetVec3("viewPos", cameraPos);
@@ -275,20 +274,6 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
             shader->SetMat4("uLightSpaceMatrices[" + std::to_string(i) + "]", lightSpaceMatrices[i]);
         }
 
-        MaterialData& data = material->data;
-        shader->SetVec4("uAlbedoColor", glm::vec4(data.albedoColor[0], data.albedoColor[1], data.albedoColor[2], data.albedoColor[3]));
-        shader->SetFloat("uMetallic", data.metallic);
-        shader->SetFloat("uRoughness", data.roughness);
-        shader->SetFloat("uAO", data.ao);
-        shader->SetVec3("uEmissiveColor", glm::vec3(data.emissiveColor[0], data.emissiveColor[1], data.emissiveColor[2]));
-        shader->SetFloat("uEmissiveStrength", data.emissiveStrength);
-
-        shader->SetInt("uUseAlbedoTexture", data.useAlbedoTexture ? 1 : 0);
-        shader->SetInt("uUseMetallicTexture", data.useMetallicTexture ? 1 : 0);
-        shader->SetInt("uUseRoughnessTexture", data.useRoughnessTexture ? 1 : 0);
-        shader->SetInt("uUseAOTexture", data.useAOTexture ? 1 : 0);
-        shader->SetInt("uUseEmissiveTexture", data.useEmissiveTexture ? 1 : 0);
-
         // Bind Texture Array for Dir/Spot Shadows
         glActiveTexture(GL_TEXTURE7);
         glBindTexture(GL_TEXTURE_2D_ARRAY, m_depthMapArray);
@@ -301,31 +286,27 @@ void RenderProcess::Draw(Stage& stage, const glm::mat4& viewMatrix, const glm::m
             shader->SetInt("uPointShadowMaps[" + std::to_string(i) + "]", 8 + i);
         }
 
-        material->Bind();
         model->Draw(*shader);
     }
 
     // ==========================================
-        // PASS 3: DRAW SKYBOX
-        // ==========================================
+    // PASS 3: DRAW SKYBOX
+    // ==========================================
     glDepthFunc(GL_LEQUAL);
 
     m_SkyboxShader->Use();
 
-    // Calculate Sun Direction from the attached Entity!
-    glm::vec3 sunDir = glm::vec3(0.0f, 0.0f, -1.0f); // Default straight down
+    glm::vec3 sunDir = glm::vec3(0.0f, 0.0f, -1.0f); 
     if (settings.sunEntityID != 0) {
         Entity* sun = stage.GetEntity(settings.sunEntityID);
         if (sun) {
             if (auto* transform = sun->GetModule<TransformModule>()) {
                 glm::quat rot = glm::normalize(glm::quat_cast(transform->WorldMatrix));
-                // Extract Forward vector (+Y in your Z-Up engine!)
                 sunDir = rot * glm::vec3(0.0f, 1.0f, 0.0f);
             }
         }
     }
 
-    // Send uniforms
     m_SkyboxShader->SetInt("uSkyboxType", settings.skyboxType);
     m_SkyboxShader->SetVec3("uSunDirection", sunDir);
 
@@ -349,8 +330,8 @@ void RenderProcess::DrawDebugGraphics(const glm::mat4& viewMatrix, const glm::ma
     const auto& lines = debugRenderer->GetLineVertices();
     if (lines.empty()) return;
 
-    glDisable(GL_DEPTH_TEST); // Draw on top of models
-    glLineWidth(2.0f);        // Optional: make the lines thicker/cleaner
+    glDisable(GL_DEPTH_TEST); 
+    glLineWidth(2.0f);        
 
     m_DebugLineShader->Use();
     m_DebugLineShader->SetMat4("u_ViewProjection", projectionMatrix * viewMatrix);
@@ -358,7 +339,6 @@ void RenderProcess::DrawDebugGraphics(const glm::mat4& viewMatrix, const glm::ma
     glBindVertexArray(m_DebugVAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_DebugVBO);
 
-    // Upload only the lines Jolt sent to DrawLine
     glBufferData(GL_ARRAY_BUFFER, lines.size() * sizeof(Mango::DebugLineVertex), lines.data(), GL_DYNAMIC_DRAW);
 
     glDrawArrays(GL_LINES, 0, (GLsizei)lines.size());
@@ -370,7 +350,6 @@ void RenderProcess::DrawDebugGraphics(const glm::mat4& viewMatrix, const glm::ma
 void RenderProcess::InitSkybox() {
     m_SkyboxShader = std::make_shared<Shader>("resources/shaders/skybox_vert.glsl", "resources/shaders/skybox_frag.glsl");
 
-    // A standard 1x1x1 cube, perfectly centered
     float skyboxVertices[] = {
         // positions          
         -1.0f,  1.0f, -1.0f,
@@ -424,18 +403,6 @@ void RenderProcess::InitSkybox() {
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glBindVertexArray(0);
-
-    //// Provide paths to your 6 skybox textures (Right, Left, Top, Bottom, Front, Back)
-    //// IMPORTANT: Make sure these paths actually point to images in your project folder!
-    //std::vector<std::string> faces = {
-    //    "resources/textures/skybox/right.jpg",
-    //    "resources/textures/skybox/left.jpg",
-    //    "resources/textures/skybox/top.jpg",
-    //    "resources/textures/skybox/bottom.jpg",
-    //    "resources/textures/skybox/front.jpg",
-    //    "resources/textures/skybox/back.jpg"
-    //};
-    //m_SkyboxTexture = LoadCubemap(faces);
 }
 
 unsigned int RenderProcess::LoadCubemap(const std::vector<std::string>& faces) {
@@ -444,7 +411,6 @@ unsigned int RenderProcess::LoadCubemap(const std::vector<std::string>& faces) {
     glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
 
     int width, height, nrChannels;
-    // We don't want STB to flip cubemap images vertically!
     stbi_set_flip_vertically_on_load(false);
 
     for (unsigned int i = 0; i < faces.size(); i++) {
@@ -465,7 +431,6 @@ unsigned int RenderProcess::LoadCubemap(const std::vector<std::string>& faces) {
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 
-    // Re-enable flipping for your standard 2D textures!
     stbi_set_flip_vertically_on_load(true);
 
     return textureID;

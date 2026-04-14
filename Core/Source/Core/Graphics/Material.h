@@ -28,6 +28,9 @@ struct MaterialData {
     float ao = 1.0f;
     float emissiveStrength = 0.0f;
 
+    // ---> NEW: UV Tiling! <---
+    glm::vec2 uvTiling = glm::vec2(1.0f, 1.0f);
+
     // Additional properties
     bool useAlbedoTexture = false;
     bool useNormalTexture = false;
@@ -35,6 +38,9 @@ struct MaterialData {
     bool useRoughnessTexture = false;
     bool useAOTexture = false;
     bool useEmissiveTexture = false;
+
+    // ---> NEW: Safe Alpha Toggle! <---
+    bool useAlphaCutoff = false;
 
     float normalStrength = 1.0f;
     float alphaCutoff = 0.5f;

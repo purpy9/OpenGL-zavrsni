@@ -5,6 +5,7 @@
 #include "ImGuizmo.h"
 
 #include "../Assets/AssetManager.h"
+#include "../Assets/MaterialLoader.h"
 #include "../ECS/Stage.h"
 #include "../ECS/Entity.h"
 #include "../ECS/LightModule.h"
@@ -99,7 +100,7 @@ void ViewportPanel::Draw() {
         int glMouseY = (int)viewportPanelSize.y - mouseY - 1; // Flipped for OpenGL
 
         bool isViewportFocused = ImGui::IsWindowFocused();
-        bool isViewportHovered = ImGui::IsWindowHovered();
+        m_isHovered = ImGui::IsWindowHovered();
 
         // Gizmo state
         bool isUsingGizmo = ImGuizmo::IsUsing();
@@ -110,7 +111,19 @@ void ViewportPanel::Draw() {
             m_viewportFBO.resize((uint32_t)viewportPanelSize.x, (uint32_t)viewportPanelSize.y);
             m_viewportFBO.bind();
 
+            // =======================================================
+            // THE FIX: SHIELD THE 3D ENGINE FROM IMGUI'S 2D STATE!
+            // =======================================================
             glEnable(GL_DEPTH_TEST);
+            glDepthMask(GL_TRUE);    // Force depth writing ON (ImGui turns this off!)
+            glDepthFunc(GL_LEQUAL);
+
+            glDisable(GL_BLEND);     // Force blending OFF (ImGui turns this on!)
+
+            glEnable(GL_CULL_FACE);  // Turn on Backface Culling (Hides the inside of objects)
+            glCullFace(GL_BACK);
+            // =======================================================
+
             glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
@@ -186,6 +199,43 @@ void ViewportPanel::Draw() {
             // Display framebuffer texture
             ImGui::Image((void*)(intptr_t)m_viewportFBO.getColorAttachmentID(),
                 viewportPanelSize, ImVec2(0, 1), ImVec2(1, 0));
+
+            // =======================================================
+            // NEW: DRAG AND DROP MATERIAL DIRECTLY ONTO 3D OBJECTS!
+            // =======================================================
+            if (ImGui::BeginDragDropTarget()) {
+                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MATERIAL_ASSET")) {
+                    std::string matPath = (const char*)payload->Data;
+
+                    ImVec2 mousePos = ImGui::GetMousePos();
+                    int mouseX = (int)(mousePos.x - viewportBounds[0].x);
+                    int mouseY = (int)(mousePos.y - viewportBounds[0].y);
+                    int glMouseY = (int)viewportPanelSize.y - mouseY - 1; // OpenGL flips Y!
+
+                    // THE FIX: Call pickEntityGPU! It automatically renders a fresh picking frame!
+                    EntityID droppedOnID = pickEntityGPU(mouseX, glMouseY, (int)viewportPanelSize.x, (int)viewportPanelSize.y, projM, viewM);
+
+                    // If we dropped it on a valid entity...
+                    if (droppedOnID != INVALID_ENTITY_ID) {
+                        Entity* targetEnt = m_stage.GetEntity(droppedOnID);
+
+                        // Assign the material!
+                        if (targetEnt && targetEnt->HasModule<RenderModule>()) {
+                            auto* render = targetEnt->GetModule<RenderModule>();
+                            render->materialPath = matPath;
+
+                            auto matData = MaterialLoader::loadMaterialData(matPath);
+                            if (matData.has_value()) {
+                                render->material = std::make_shared<Material>();
+                                render->material->shader = m_mainShader;
+                                render->material->data = matData.value();
+                                render->material->LoadTextures();
+                            }
+                        }
+                    }
+                }
+                ImGui::EndDragDropTarget();
+            }
 
             // Drag and drop target
             if (ImGui::BeginDragDropTarget()) {

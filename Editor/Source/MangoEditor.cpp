@@ -10,12 +10,14 @@
 #include "Core/Assets/AssetEvents.h"
 #include "Core/Assets/AssetBrowserPanel.h"
 #include "Core/Assets/StageSerializer.h"
+#include "Core/Assets/PrefabSerializer.h"
 #include "Core/ECS/LightModule.h"
 #include "Core/ECS/RenderModule.h"
 #include "Core/Editor/ConsolePanel.h"
 #include "Core/Editor/HierarchyPanel.h"
 #include "Core/Editor/PropertiesPanel.h"
 #include "Core/Editor/ViewportPanel.h"
+#include <Core/Engine/Logger.h>
 #include "Core/Graphics/Shader.h"
 #include "Core/Graphics/Model.h"
 #include "Core/Graphics/Framebuffer.h"
@@ -71,11 +73,11 @@ void MangoEditor::OnInit() {
     if (std::filesystem::exists("projectsettings.json")) {
         std::string buffer;
         auto error = glz::read_file_json(m_ProjectSettings, "projectsettings.json", buffer);
-        if (!error) std::cout << "Project Settings loaded successfully!" << std::endl;
+        if (!error) MANGO_CORE_INFO << "Project Settings loaded successfully!" << "\n";
     }
 
     // 2. Initialize Asset System
-    std::cout << "--- Registering Asset Loaders ---" << std::endl;
+    MANGO_CORE_INFO << "--- Registering Asset Loaders ---" << "\n";
     m_AssetManager.registerLoader(std::make_unique<GltfLoader>());
     m_AssetManager.registerLoader(std::make_unique<ObjLoader>());
     m_AssetManager.registerLoader(std::make_unique<FbxLoader>());
@@ -84,12 +86,24 @@ void MangoEditor::OnInit() {
     m_AssetManager.registerLoader(std::make_unique<AudioLoader>());
 
     m_EventBus.Subscribe<AssetLoadedEvent<ModelAsset>>(nullptr, StaticOnModelLoaded);
-    std::cout << "--- Registration Complete ---" << std::endl;
+    m_EventBus.Subscribe<SceneLoadEvent>(this, [this](const SceneLoadEvent& e) { OnSceneLoad(e); });
+    m_EventBus.Subscribe<PrefabEditEvent>(this, [this](const PrefabEditEvent& e) { OnPrefabEdit(e); });
+    m_EventBus.Subscribe<AssetSelectedEvent>(this, [this](const AssetSelectedEvent& e) { OnAssetSelected(e); });
+
+    std::filesystem::create_directories("assets");
+    if (!std::filesystem::exists("assets/Default_Lit.mat")) {
+        MaterialData defaultLit;
+        defaultLit.name = "Default_Lit";
+        defaultLit.albedoColor = glm::vec4(0.8f, 0.8f, 0.8f, 1.0f);
+        MaterialLoader::saveMaterial("assets/Default_Lit.mat", defaultLit);
+    }
+
+    MANGO_CORE_INFO << "--- Registration Complete ---" << "\n";
 
     // 3. Start Background Asset Collection
     if (!m_AssetsPreloaded) {
         m_IsLoadingAssets = true;
-        std::cout << "--- Collecting Assets ---" << std::endl;
+        MANGO_CORE_INFO << "--- Collecting Assets ---" << "\n";
 
         CollectAssetsRecursive("assets");
         CollectAssetsRecursive("resources/models");
@@ -97,22 +111,24 @@ void MangoEditor::OnInit() {
         m_TotalAssetsToLoad = m_LoadingState.assetsToLoad.size();
         m_AssetsLoaded = 0;
 
-        std::cout << "--- Found " << m_TotalAssetsToLoad << " assets to load ---" << std::endl;
+        MANGO_CORE_INFO << "--- Found " << m_TotalAssetsToLoad << " assets to load ---" << "\n";
     }
 }
 
 void MangoEditor::OnUpdate(float deltaTime) {
     if (m_IsLoadingAssets) {
         if (LoadAssetsIncremental()) {
-            std::cout << "--- Asset Preload Complete ---" << std::endl;
+            MANGO_CORE_INFO << "--- Asset Preload Complete ---" << "\n";
             m_AssetsPreloaded = true;
             m_IsLoadingAssets = false;
 
             // Register Panels only after assets are loaded
             m_PanelManager.RegisterPanel("hierarchy",
-                std::make_unique<HierarchyPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad, m_CommandHistory));
+                std::make_unique<HierarchyPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager,
+                    m_EntityPendingModelLoad, m_CommandHistory));
             m_PanelManager.RegisterPanel("properties",
-                std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_MainShader, m_AssetManager, m_EntityPendingModelLoad, m_CommandHistory));
+                std::make_unique<PropertiesPanel>(m_Stage, m_SelectedEntities, m_SelectedAssetPath,
+                    m_MainShader, m_AssetManager, m_EntityPendingModelLoad, m_CommandHistory));
             m_PanelManager.RegisterPanel("viewport",
                 std::make_unique<ViewportPanel>(m_Stage, *m_ViewportFBO, *m_RenderProcess, *m_PhysicsProcess,
                     *m_GridRenderer, m_EditorCamera, m_MainShader, m_SolidColorShader, m_OutlineShader, m_PickingShader, m_AssetManager,
@@ -127,7 +143,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
             if (std::filesystem::exists("projectsettings.json")) {
                 std::string buffer;
                 auto error = glz::read_file_json(m_ProjectSettings, "projectsettings.json", buffer);
-                if (!error) std::cout << "Project Settings loaded successfully!" << std::endl;
+                if (!error) MANGO_CORE_INFO << "Project Settings loaded successfully!" << "\n";
             }
 
             if (m_ProjectSettings.graphics.sunEntityID == 0) {
@@ -136,7 +152,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
                     if (auto* light = entity->GetModule<LightModule>()) {
                         if (light->type == LightType::Directional) {
                             m_ProjectSettings.graphics.sunEntityID = id;
-                            std::cout << "Auto-Assigned Sun to Entity " << id << std::endl;
+                            MANGO_CORE_INFO << "Auto-Assigned Sun to Entity " << id << "\n";
                             break;
                         }
                     }
@@ -195,8 +211,15 @@ void MangoEditor::OnUpdate(float deltaTime) {
         m_PhysicsProcess->DrawDebugColliders(m_Stage, m_SelectedEntities);
         DrawLightGizmos(m_Stage, m_SelectedEntities, m_PhysicsProcess->GetDebugRenderer());
 
-        bool canCameraUpdate = !ImGuizmo::IsUsing() && !ImGuizmo::IsOver();
-        m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, canCameraUpdate);
+        bool forceAbort = ImGuizmo::IsUsing() || ImGuizmo::IsOver();
+        bool isViewportHovered = false;
+
+        // Grab the Viewport panel to check if the mouse is inside it
+        if (Panel* vpPanel = m_PanelManager.GetPanel("viewport")) {
+            isViewportHovered = static_cast<ViewportPanel*>(vpPanel)->IsHovered();
+        }
+
+        m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, isViewportHovered, forceAbort);
 
         ProcessToolShortcuts();
         ProcessClipboardShortcuts();
@@ -267,7 +290,7 @@ void MangoEditor::CollectAssetsRecursive(const std::string& directory) {
         }
     }
     catch (const fs::filesystem_error& e) {
-        std::cerr << "Error collecting assets: " << e.what() << std::endl;
+        std::cerr << "Error collecting assets: " << e.what() << "\n";
     }
 }
 
@@ -284,8 +307,8 @@ bool MangoEditor::LoadAssetsIncremental() {
         const std::string& path = m_LoadingState.assetsToLoad[m_LoadingState.currentIndex];
         m_CurrentAssetLoading = path;
 
-        std::cout << "Preloading asset [" << (m_LoadingState.currentIndex + 1) << "/"
-            << m_LoadingState.assetsToLoad.size() << "]: " << path << std::endl;
+        MANGO_CORE_INFO << "Preloading asset [" << (m_LoadingState.currentIndex + 1) << "/"
+            << m_LoadingState.assetsToLoad.size() << "]: " << path << "\n";
 
         m_AssetManager.loadAsset(path);
 
@@ -297,50 +320,69 @@ bool MangoEditor::LoadAssetsIncremental() {
 }
 
 void MangoEditor::OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
-    std::cout << "EVENT: Model data received for: " << event.asset->path << std::endl;
+    // 1. GUARANTEE THE PATH IS CLEAN!
+    std::string cleanPath = event.asset->path;
+    std::replace(cleanPath.begin(), cleanPath.end(), '\\', '/');
 
-    // 1. Ensure the model is generated and stored in the cache
-    if (m_ModelCache.find(event.asset->path) == m_ModelCache.end()) {
+    MANGO_CORE_INFO << "EVENT: Model data received for: " << cleanPath << "\n";
+
+    // 2. Ensure the model is generated and stored in the cache using the clean path!
+    if (m_ModelCache.find(cleanPath) == m_ModelCache.end()) {
         auto renderableModel = std::make_shared<Model>(event.asset);
-        m_ModelCache[event.asset->path] = renderableModel;
+        m_ModelCache[cleanPath] = renderableModel;
     }
 
-    auto loadedModel = m_ModelCache[event.asset->path];
+    auto loadedModel = m_ModelCache[cleanPath];
 
-    // 2. FALLBACK: For single drag-and-drops directly into the Viewport
+    // 3. FALLBACK: For single drag-and-drops directly into the Viewport
     if (m_EntityPendingModelLoad != INVALID_ENTITY_ID) {
         Entity* entity = m_Stage.GetEntity(m_EntityPendingModelLoad);
         if (entity && entity->HasModule<RenderModule>()) {
             auto* render = entity->GetModule<RenderModule>();
             render->model = loadedModel;
-            render->modelPath = event.asset->path; // Force update path
+            render->modelPath = cleanPath; // Force standardized path!
 
             if (render->material == nullptr) {
-                render->material = std::make_shared<Material>();
-                render->material->shader = m_MainShader;
+
+                // IF BLANK: Auto-assign the default material!
+                if (render->materialPath.empty()) {
+                    render->materialPath = "assets/Default_Lit.mat";
+                }
+
+                std::string matCleanPath = render->materialPath;
+                std::replace(matCleanPath.begin(), matCleanPath.end(), '\\', '/');
+
+                auto matData = MaterialLoader::loadMaterialData(matCleanPath);
+                if (matData.has_value()) {
+                    render->material = std::make_shared<Material>();
+                    render->material->shader = m_MainShader;
+                    render->material->data = matData.value();
+                    render->material->LoadTextures();
+                }
             }
 
-            std::string path = event.asset->path;
-            size_t lastSlash = path.find_last_of("/\\");
-            size_t lastDot = path.find_last_of('.');
-            std::string filename = (lastSlash != std::string::npos) ? path.substr(lastSlash + 1) : path;
-            if (lastDot != std::string::npos && lastDot > lastSlash) {
-                filename = filename.substr(0, lastDot - (lastSlash + 1));
-            }
+            // Clean name extraction
+            std::string filename = cleanPath.substr(cleanPath.find_last_of('/') + 1);
+            size_t lastDot = filename.find_last_of('.');
+            if (lastDot != std::string::npos) filename = filename.substr(0, lastDot);
+
             entity->SetName(filename);
         }
         m_EntityPendingModelLoad = INVALID_ENTITY_ID;
     }
 
-    // 3. THE MULTI-LOAD FIX: Give the model to ALL entities that are waiting for it!
-    // This perfectly fixes Multi-Paste, Stage Loading, and Prefabs!
+    // 4. THE MULTI-LOAD FIX: Give the model to ALL entities that are waiting for it!
     for (auto& [id, entity] : m_Stage.GetEntities()) {
         if (!entity) continue;
 
         if (auto* render = entity->GetModule<RenderModule>()) {
-            // If this entity has the path, but hasn't received its model pointer yet:
-            if (render->modelPath == event.asset->path && render->model == nullptr) {
+            // Standardize the render path before comparing just in case!
+            std::string renderCleanPath = render->modelPath;
+            std::replace(renderCleanPath.begin(), renderCleanPath.end(), '\\', '/');
+
+            if (renderCleanPath == cleanPath && render->model == nullptr) {
                 render->model = loadedModel;
+                render->modelPath = cleanPath; // Ensure module uses clean path going forward
 
                 // Build its material instantly so it never spawns invisible!
                 if (render->material == nullptr) {
@@ -349,7 +391,10 @@ void MangoEditor::OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event) {
                     render->material->data.albedoColor = glm::vec4(1.0f);
 
                     if (!render->materialPath.empty()) {
-                        auto matData = MaterialLoader::loadMaterialData(render->materialPath);
+                        std::string matCleanPath = render->materialPath;
+                        std::replace(matCleanPath.begin(), matCleanPath.end(), '\\', '/');
+
+                        auto matData = MaterialLoader::loadMaterialData(matCleanPath);
                         if (matData.has_value()) {
                             render->material->data = matData.value();
                             render->material->LoadTextures();
@@ -496,7 +541,7 @@ void MangoEditor::CreateMainMenuBar() {
             ImGui::Separator();
 
             if (ImGui::BeginMenu("Open Stage")) {
-                std::string stagePath = "assets/stages";
+                std::string stagePath = "assets";
                 if (std::filesystem::exists(stagePath)) {
                     for (const auto& entry : std::filesystem::directory_iterator(stagePath)) {
                         if (entry.is_regular_file() && entry.path().extension() == ".mango") {
@@ -587,8 +632,8 @@ void MangoEditor::CreateMainMenuBar() {
         ImGui::Separator();
 
         if (ImGui::Button("Save", ImVec2(120, 0))) {
-            std::filesystem::create_directories("assets/stages");
-            std::string filepath = "assets/stages/" + std::string(stageNameBuffer) + ".mango";
+            std::filesystem::create_directories("assets");
+            std::string filepath = "assets/" + std::string(stageNameBuffer) + ".mango";
 
             StageSerializer::Save(m_Stage, filepath);
 
@@ -724,7 +769,7 @@ void MangoEditor::DrawProjectSettingsWindow() {
             if (file.is_open()) {
                 file << json;
                 file.close();
-                std::cout << "Saved projectsettings.json!" << std::endl;
+                MANGO_CORE_INFO << "Saved projectsettings.json!" << "\n";
             }
         }
     }
@@ -811,4 +856,34 @@ void MangoEditor::ProcessSelectionShortcuts() {
             }
         }
     }
+}
+
+void MangoEditor::OnSceneLoad(const SceneLoadEvent& event) {
+    MANGO_CORE_INFO << "Opening Scene: " << event.filepath << "\n";
+    m_CurrentPrefabEditingPath = ""; // We are in a scene now, not a prefab!
+
+    m_Stage.Clear();
+    m_SelectedEntities.clear();
+    m_CommandHistory.Clear();
+    StageSerializer::Load(m_Stage, m_AssetManager, event.filepath, m_EntityPendingModelLoad);
+}
+
+void MangoEditor::OnPrefabEdit(const PrefabEditEvent& event) {
+    MANGO_CORE_INFO << "Entering Prefab Isolation Mode: " << event.filepath << "\n";
+    m_CurrentPrefabEditingPath = event.filepath; // Track that we are editing a prefab
+
+    m_Stage.Clear();
+    m_SelectedEntities.clear();
+    m_CommandHistory.Clear();
+
+    // Spawn a default light so we can see the prefab
+    InitStage();
+
+    // Load the prefab as the only object in the stage!
+    PrefabSerializer::Load(m_Stage, m_AssetManager, event.filepath, m_EntityPendingModelLoad);
+}
+
+void MangoEditor::OnAssetSelected(const AssetSelectedEvent& event) {
+    m_SelectedAssetPath = event.filepath;
+    m_SelectedEntities.clear(); // Instantly switch UI focus from Entity to Asset!
 }

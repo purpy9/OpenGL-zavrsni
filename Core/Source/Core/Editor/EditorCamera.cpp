@@ -66,8 +66,9 @@ void EditorCamera::calculatePositionFromPivot() {
 	mPosition = mPivot - mFront * mDistance;
 }
 
-void EditorCamera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInput) {
-	if (!canCaptureInput) {
+void EditorCamera::UpdateInput(GLFWwindow* window, float deltaTime, bool viewportHovered, bool forceAbort) {
+	// 1. If the Gizmo takes over, instantly kill the camera movement
+	if (forceAbort) {
 		if (mIsDragging || mCurrentMode == EditorCameraMode::Fly) {
 			mCurrentMode = EditorCameraMode::Orbit;
 			mIsDragging = false;
@@ -84,6 +85,14 @@ void EditorCamera::UpdateInput(GLFWwindow* window, float deltaTime, bool canCapt
 	bool lmbPressed = (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 	bool mmbPressed = (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS);
 
+	// 2. THE FIX: If we are not currently dragging/flying, AND the mouse is outside the viewport, 
+	// completely ignore any new mouse clicks!
+	if (!mIsDragging && !mIsRmbPressed && !viewportHovered) {
+		mIsAltPressed = altPressed;
+		return;
+	}
+
+	// 3. Otherwise, process camera inputs as normal...
 	double xPos, yPos;
 	glfwGetCursorPos(window, &xPos, &yPos);
 

@@ -42,6 +42,9 @@ private:
 
     EntityID m_entityToDelete = INVALID_ENTITY_ID;
 
+    std::vector<EntityID> m_visibleNodes;
+    EntityID m_lastInteractedEntity = INVALID_ENTITY_ID;
+
     // Helper methods
     void drawEntityNode(EntityID entityId);
 };

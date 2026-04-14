@@ -18,7 +18,11 @@ std::shared_ptr<Asset> ImageLoader::load(const std::string& path) {
     textureAsset->data = stbi_load(path.c_str(), &textureAsset->width, &textureAsset->height, &textureAsset->channels, 0);
 
     if (textureAsset->data) {
-        mLoadedImageData.push_back(textureAsset->data);
+        {
+            std::lock_guard<std::mutex> lock(m_DataMutex);
+            mLoadedImageData.push_back(textureAsset->data);
+        }
+
         MANGO_CORE_INFO << "Successfully loaded texture: " << path;
         return textureAsset;
     }

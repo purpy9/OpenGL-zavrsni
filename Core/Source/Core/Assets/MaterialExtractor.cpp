@@ -12,7 +12,7 @@ void MaterialExtractor::ExtractAndSaveMaterials(const ModelAsset& modelAsset, co
         return;
     }
 
-    fs::path materialsDir = "assets/materials";
+    fs::path materialsDir = "assets";
     fs::create_directories(materialsDir);
 
     for (size_t i = 0; i < modelAsset.materials.size(); ++i) {
@@ -125,7 +125,7 @@ std::string MaterialExtractor::EnsureTextureInAssets(const std::string& textureP
         }
 
         // Copy to assets/textures/
-        fs::path texturesDir = "assets/textures";
+        fs::path texturesDir = "assets";
         fs::create_directories(texturesDir);
 
         fs::path targetPath = texturesDir / sourcePath.filename();
@@ -157,5 +157,5 @@ std::string MaterialExtractor::GenerateMaterialPath(const std::string& modelPath
     }
 
     std::string filename = modelFile.string() + "_" + safeName + ".mat";
-    return (fs::path("assets/materials") / filename).string();
+    return (fs::path("assets") / filename).string();
 }

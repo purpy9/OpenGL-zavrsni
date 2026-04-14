@@ -89,37 +89,35 @@ void Material::Bind() const {
 
     shader->Use();
 
-    // Bind textures
-    int textureSlot = 0;
+    for (int i = 0; i < 6; ++i) {
+        glActiveTexture(GL_TEXTURE0 + i);
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
 
+    // ---> THE FIX: Hardcode the slots so textures never cross-contaminate! <---
     if (data.useAlbedoTexture && albedoTexture) {
-        albedoTexture->Bind(textureSlot);
-        shader->SetInt("uAlbedoTexture", textureSlot++);
+        albedoTexture->Bind(0);
+        shader->SetInt("uAlbedoTexture", 0);
     }
-
     if (data.useNormalTexture && normalTexture) {
-        normalTexture->Bind(textureSlot);
-        shader->SetInt("uNormalTexture", textureSlot++);
+        normalTexture->Bind(1);
+        shader->SetInt("uNormalTexture", 1);
     }
-
     if (data.useMetallicTexture && metallicTexture) {
-        metallicTexture->Bind(textureSlot);
-        shader->SetInt("uMetallicTexture", textureSlot++);
+        metallicTexture->Bind(2);
+        shader->SetInt("uMetallicTexture", 2);
     }
-
     if (data.useRoughnessTexture && roughnessTexture) {
-        roughnessTexture->Bind(textureSlot);
-        shader->SetInt("uRoughnessTexture", textureSlot++);
+        roughnessTexture->Bind(3);
+        shader->SetInt("uRoughnessTexture", 3);
     }
-
     if (data.useAOTexture && aoTexture) {
-        aoTexture->Bind(textureSlot);
-        shader->SetInt("uAOTexture", textureSlot++);
+        aoTexture->Bind(4);
+        shader->SetInt("uAOTexture", 4);
     }
-
     if (data.useEmissiveTexture && emissiveTexture) {
-        emissiveTexture->Bind(textureSlot);
-        shader->SetInt("uEmissiveTexture", textureSlot++);
+        emissiveTexture->Bind(5);
+        shader->SetInt("uEmissiveTexture", 5);
     }
 
     // Set material uniforms
@@ -130,6 +128,9 @@ void Material::Bind() const {
     shader->SetFloat("uAO", data.ao);
     shader->SetFloat("uEmissiveStrength", data.emissiveStrength);
     shader->SetFloat("uNormalStrength", data.normalStrength);
+    shader->SetFloat("uAlphaCutoff", data.alphaCutoff);
+    shader->SetVec2("uUVTiling", data.uvTiling);
+    shader->SetInt("uUseAlphaCutoff", data.useAlphaCutoff ? 1 : 0);
 
     // Set texture flags
     shader->SetInt("uUseAlbedoTexture", data.useAlbedoTexture ? 1 : 0);
@@ -138,6 +139,14 @@ void Material::Bind() const {
     shader->SetInt("uUseRoughnessTexture", data.useRoughnessTexture ? 1 : 0);
     shader->SetInt("uUseAOTexture", data.useAOTexture ? 1 : 0);
     shader->SetInt("uUseEmissiveTexture", data.useEmissiveTexture ? 1 : 0);
+
+    if (data.doubleSided) {
+        glDisable(GL_CULL_FACE); // Draw both sides (fixes inside-out models / leaves)
+    }
+    else {
+        glEnable(GL_CULL_FACE);  // Hide back faces (standard AAA performance)
+        glCullFace(GL_BACK);
+    }
 }
 
 void Material::UpdateData() {

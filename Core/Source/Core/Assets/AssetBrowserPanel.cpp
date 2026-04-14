@@ -1,5 +1,6 @@
 #include "AssetBrowserPanel.h"
 #include "AssetManager.h"
+#include "AssetEvents.h"
 #include "MaterialLoader.h"
 #include "imgui.h"
 
@@ -99,43 +100,114 @@ void AssetBrowserPanel::renderAssetList() {
             ImGui::Button(filename.c_str(), ImVec2(mState.thumbnailSize, mState.thumbnailSize));
 
             // ==========================================
-            // GLOBALLY FIXED DRAG AND DROP SOURCE
+            // 1. UNIFIED DRAG AND DROP SOURCE
             // ==========================================
             if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
                 std::string itemPath = entry.path().string();
                 std::replace(itemPath.begin(), itemPath.end(), '\\', '/'); // Standardize slashes
-
                 std::string ext = getAssetTypeFromExtension(entry.path().extension().string());
 
-                // The + 1 is absolutely mandatory to send the '\0' null terminator over the payload!
+                // Conditionally assign ONLY the correct payload!
                 if (ext == "Sound") {
                     ImGui::SetDragDropPayload("SOUND_ASSET", itemPath.c_str(), itemPath.size() + 1);
                 }
                 else if (ext == "Texture") {
                     ImGui::SetDragDropPayload("TEXTURE_ASSET", itemPath.c_str(), itemPath.size() + 1);
                 }
-                else if (ext == "Model") {
-                    ImGui::SetDragDropPayload("MODEL_ASSET", itemPath.c_str(), itemPath.size() + 1);
-                }
                 else if (ext == "Material") {
                     ImGui::SetDragDropPayload("MATERIAL_ASSET", itemPath.c_str(), itemPath.size() + 1);
+                }
+                else if (ext == "Model") {
+                    ImGui::SetDragDropPayload("MODEL_ASSET", itemPath.c_str(), itemPath.size() + 1);
+                    // Models can ALSO be dropped in the hierarchy, so we add a secondary payload
+                    ImGui::SetDragDropPayload("ASSET_BROWSER_ITEM", itemPath.c_str(), itemPath.size() + 1);
+                }
+                else {
+                    // Fallback for .prefab and .mango scenes
+                    ImGui::SetDragDropPayload("ASSET_BROWSER_ITEM", itemPath.c_str(), itemPath.size() + 1);
                 }
 
                 ImGui::Text("Moving %s", filename.c_str());
                 ImGui::EndDragDropSource();
             }
+
+            // ==========================================
+            // 2. DOUBLE CLICK TO OPEN SCENES & PREFABS
+            // ==========================================
+            if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                std::string ext = entry.path().extension().string();
+                std::string standardizedPath = entry.path().string();
+                std::replace(standardizedPath.begin(), standardizedPath.end(), '\\', '/');
+
+                if (ext == ".mango") {
+                    mEventBus.Publish(SceneLoadEvent{ standardizedPath });
+                }
+                else if (ext == ".prefab") {
+                    mEventBus.Publish(PrefabEditEvent{ standardizedPath });
+                }
+            }
+            // ---> NEW: SINGLE CLICK TO SELECT ASSET <---
+            else if (ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && ImGui::GetIO().MouseDragMaxDistanceSqr[0] < 15.0f) {
+                std::string standardizedPath = entry.path().string();
+                std::replace(standardizedPath.begin(), standardizedPath.end(), '\\', '/');
+
+                mState.selectedAssetPath = standardizedPath;
+                mEventBus.Publish(AssetSelectedEvent{ standardizedPath });
+            }
+
+            // ==========================================
+            // 3. RIGHT CLICK CONTEXT MENU (Delete)
+            // ==========================================
+            if (ImGui::BeginPopupContextItem()) {
+                if (ImGui::MenuItem("Delete Asset")) {
+                    std::filesystem::remove(entry.path());
+                }
+                ImGui::EndPopup();
+            }
+
+            // ==========================================
+            // 4. DELETE KEY SHORTCUT
+            // ==========================================
+            if (ImGui::IsItemHovered() && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+                std::filesystem::remove(entry.path());
+            }
         }
 
-        // Handle double-clicking to select
-        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-            mState.selectedAssetPath = entry.path().string();
-        }
-
+        // Draw the text label exactly ONCE per item
         ImGui::TextWrapped("%s", filename.c_str());
+
         ImGui::NextColumn();
         ImGui::PopID();
     }
     ImGui::Columns(1);
+
+    // ==========================================
+    // NEW: BACKGROUND RIGHT-CLICK MENU (Create Material)
+    // ==========================================
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+    if (ImGui::BeginPopupContextWindow("AssetBrowserContext", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
+        if (ImGui::BeginMenu("Create")) {
+            if (ImGui::MenuItem("Material")) {
+                std::string newMatPath = "assets/New_Material.mat";
+
+                // Prevent overwriting if "New_Material" already exists
+                int copyNum = 1;
+                while (std::filesystem::exists(newMatPath)) {
+                    newMatPath = "assets/New_Material_" + std::to_string(copyNum) + ".mat";
+                    copyNum++;
+                }
+
+                MaterialData defaultData;
+                defaultData.name = "New Material";
+                defaultData.albedoColor = glm::vec4(1.0f);
+
+                MaterialLoader::saveMaterial(newMatPath, defaultData);
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::EndPopup();
+    }
+    ImGui::PopStyleVar();
 }
 
 void AssetBrowserPanel::renderFooter() {

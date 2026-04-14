@@ -27,12 +27,14 @@ namespace fs = std::filesystem;
 
 PropertiesPanel::PropertiesPanel(Stage& stage,
     std::vector<EntityID>& selectedEntities,
+    std::string& selectedAssetPath,
     std::shared_ptr<Shader> mainShader,
     AssetManager& assetManager,
     EntityID& entityPendingModelLoad,
     CommandHistory& commandHistory)
     : m_stage(stage)
     , m_selectedEntities(selectedEntities)
+    , m_selectedAssetPath(selectedAssetPath)
     , m_mainShader(mainShader)
     , m_assetManager(assetManager)
     , m_entityPendingModelLoad(entityPendingModelLoad)
@@ -113,8 +115,35 @@ void PropertiesPanel::initializeModuleOptions() {
 void PropertiesPanel::Draw() {
     ImGui::Begin(GetPanelName());
 
+    // ==========================================================
+    // 1. STATE RECONCILIATION
+    // If the user clicked a new 3D Entity, close the Asset Inspector!
+    // ==========================================================
+    bool entitySelectionChanged = (m_selectedEntities.size() != m_lastSelectedEntityCount) ||
+        (!m_selectedEntities.empty() && m_selectedEntities[0] != m_lastSelectedEntity);
+
+    if (entitySelectionChanged && !m_selectedEntities.empty()) {
+        m_selectedAssetPath = ""; // Clear the asset path to switch back to Entity mode
+    }
+
+    m_lastSelectedEntityCount = m_selectedEntities.size();
+    m_lastSelectedEntity = m_selectedEntities.empty() ? INVALID_ENTITY_ID : m_selectedEntities[0];
+
+
+    // ==========================================================
+    // 2. DRAW ASSET INSPECTOR 
+    // ==========================================================
+    if (!m_selectedAssetPath.empty()) {
+        drawAssetInspector();
+        ImGui::End();
+        return;
+    }
+
+    // ==========================================================
+    // 3. DRAW ENTITY INSPECTOR
+    // ==========================================================
     if (m_selectedEntities.empty()) {
-        ImGui::Text("No entity selected.");
+        ImGui::Text("No selection.");
         ImGui::End();
         return;
     }
@@ -248,9 +277,32 @@ void PropertiesPanel::Draw() {
             }
         }
 
-        if (ImGui::TreeNode("Material")) {
-            drawMaterialEditor(render);
-            ImGui::TreePop();
+        // NEW MATERIAL ASSET SLOT
+        ImGui::SeparatorText("Material");
+        std::string matPath = render->materialPath;
+        if (DrawAssetSlot("Material", "Material", "MATERIAL_ASSET", matPath)) {
+            render->materialPath = matPath;
+            if (!matPath.empty()) {
+                auto matData = MaterialLoader::loadMaterialData(matPath);
+                if (matData.has_value()) {
+                    render->material = std::make_shared<Material>();
+                    render->material->shader = m_mainShader;
+                    render->material->data = matData.value();
+                    render->material->LoadTextures();
+                }
+            }
+            else {
+                render->material = nullptr; // Cleared slot
+            }
+        }
+
+        // Quick-Edit Button
+        if (!render->materialPath.empty() && render->material) {
+            ImGui::Spacing();
+            if (ImGui::CollapsingHeader("Material Properties", ImGuiTreeNodeFlags_DefaultOpen)) {
+                // This calls your live helper function directly!
+                drawMaterialUI(render->material->data, render->materialPath);
+            }
         }
     }
 
@@ -479,101 +531,6 @@ bool PropertiesPanel::DrawAssetSlot(const char* label, const char* displayType, 
 // Original Helper Functions Kept Intact Below
 // ---------------------------------------------------------
 
-void PropertiesPanel::drawMaterialEditor(RenderModule* renderModule) {
-    if (!renderModule->material) {
-        renderModule->material = std::make_shared<Material>();
-        renderModule->material->shader = m_mainShader;
-    }
-
-    Material* mat = renderModule->material.get();
-    MaterialData& data = mat->data;
-
-    ImGui::Text("Material");
-
-    char nameBuffer[128];
-    strncpy(nameBuffer, data.name.c_str(), sizeof(nameBuffer) - 1);
-    if (ImGui::InputText("Name##Material", nameBuffer, sizeof(nameBuffer))) {
-        data.name = nameBuffer;
-    }
-
-    if (ImGui::Button("Save Material##SaveMat")) {
-        std::string savePath = "assets/materials/" + data.name + ".mat";
-        mat->UpdateData();
-        MaterialLoader::saveMaterial(savePath, data);
-    }
-    ImGui::SameLine();
-
-    if (ImGui::Button("Load Material##LoadMat")) {
-        std::string path;
-        if (FileDialog::getPath(path)) {
-            auto matData = MaterialLoader::loadMaterialData(path);
-            if (matData.has_value()) {
-                mat->data = matData.value();
-                mat->LoadTextures();
-            }
-        }
-    }
-
-    if (ImGui::BeginDragDropTarget()) {
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MATERIAL_ASSET")) {
-            std::string path = static_cast<const char*>(payload->Data);
-            auto matData = MaterialLoader::loadMaterialData(path);
-            if (matData.has_value()) {
-                mat->data = matData.value();
-                mat->LoadTextures();
-            }
-        }
-        ImGui::EndDragDropTarget();
-    }
-
-    ImGui::Separator();
-
-    if (ImGui::CollapsingHeader("Albedo", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::ColorEdit4("Color##Albedo", &data.albedoColor[0]);
-        drawTextureSlot("Albedo Texture", data.albedoTexture, mat->albedoTexture, data.useAlbedoTexture, TextureType::Albedo);
-    }
-    if (ImGui::CollapsingHeader("Normal")) {
-        ImGui::SliderFloat("Strength##Normal", &data.normalStrength, 0.0f, 2.0f);
-        drawTextureSlot("Normal Map", data.normalTexture, mat->normalTexture, data.useNormalTexture, TextureType::Normal);
-    }
-    if (ImGui::CollapsingHeader("Metallic & Roughness", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::SliderFloat("Metallic", &data.metallic, 0.0f, 1.0f);
-        drawTextureSlot("Metallic Map", data.metallicTexture, mat->metallicTexture, data.useMetallicTexture, TextureType::Metallic);
-        ImGui::SliderFloat("Roughness", &data.roughness, 0.0f, 1.0f);
-        drawTextureSlot("Roughness Map", data.roughnessTexture, mat->roughnessTexture, data.useRoughnessTexture, TextureType::Roughness);
-    }
-    if (ImGui::CollapsingHeader("Ambient Occlusion")) {
-        ImGui::SliderFloat("AO##Value", &data.ao, 0.0f, 1.0f);
-        drawTextureSlot("AO Map", data.aoTexture, mat->aoTexture, data.useAOTexture, TextureType::AO);
-    }
-    if (ImGui::CollapsingHeader("Emissive")) {
-        ImGui::ColorEdit3("Color##Emissive", &data.emissiveColor[0]);
-        ImGui::SliderFloat("Strength##Emissive", &data.emissiveStrength, 0.0f, 10.0f);
-        drawTextureSlot("Emissive Map", data.emissiveTexture, mat->emissiveTexture, data.useEmissiveTexture, TextureType::Emissive);
-    }
-    if (ImGui::CollapsingHeader("Additional Settings")) {
-        ImGui::SliderFloat("Alpha Cutoff", &data.alphaCutoff, 0.0f, 1.0f);
-        ImGui::Checkbox("Double Sided", &data.doubleSided);
-    }
-}
-
-void PropertiesPanel::drawTextureSlot(const char* label, std::string& texturePath, std::shared_ptr<Texture>& texture, bool& useTexture, TextureType type) {
-    // Route it straight through our Universal Asset Slot!
-    if (DrawAssetSlot(label, "Texture", "TEXTURE_ASSET", texturePath)) {
-        if (texturePath.empty()) {
-            texture.reset();
-            useTexture = false;
-        }
-        else {
-            try {
-                texture = std::make_shared<Texture>(texturePath, type);
-                useTexture = true;
-            }
-            catch (...) {}
-        }
-    }
-}
-
 void PropertiesPanel::drawAddModuleMenu(Entity* entity) {
     bool hasAddableModules = false;
     for (const auto& moduleOption : m_availableModules) {
@@ -629,4 +586,86 @@ void PropertiesPanel::drawModuleHeader(Entity* entity, const std::string& module
     }
     ImGui::PopStyleVar();
     ImGui::Spacing();
+}
+
+void PropertiesPanel::drawAssetInspector() {
+    std::string ext = m_selectedAssetPath.substr(m_selectedAssetPath.find_last_of('.') + 1);
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+
+    if (ext == "mat" || ext == "material" || ext == "json") {
+        auto matDataOpt = MaterialLoader::loadMaterialData(m_selectedAssetPath);
+        if (!matDataOpt) return;
+
+        MaterialData data = matDataOpt.value();
+
+        ImGui::SeparatorText("Material Inspector");
+        drawMaterialUI(data, m_selectedAssetPath); // <--- DELEGATES TO OUR NEW FUNCTION
+    }
+    else {
+        ImGui::TextWrapped("Asset properties for '%s' are not editable yet.", m_selectedAssetPath.c_str());
+    }
+}
+
+void PropertiesPanel::drawMaterialUI(MaterialData& data, const std::string& savePath) {
+    bool changed = false;
+
+    char nameBuffer[128];
+    strncpy(nameBuffer, data.name.c_str(), sizeof(nameBuffer) - 1);
+    if (ImGui::InputText("Name##MatAsset", nameBuffer, sizeof(nameBuffer))) {
+        data.name = nameBuffer;
+        changed = true;
+    }
+
+    if (ImGui::DragFloat2("UV Tiling", glm::value_ptr(data.uvTiling), 0.1f)) changed = true;
+
+    if (ImGui::Checkbox("Double Sided", &data.doubleSided)) changed = true;
+
+    if (ImGui::Checkbox("Enable Alpha Cutout", &data.useAlphaCutoff)) changed = true;
+    if (data.useAlphaCutoff) {
+        ImGui::Indent();
+        if (ImGui::SliderFloat("Alpha Cutoff Threshold", &data.alphaCutoff, 0.0f, 1.0f)) changed = true;
+        ImGui::Unindent();
+    }
+
+    ImGui::Separator();
+
+    if (ImGui::CollapsingHeader("Albedo", ImGuiTreeNodeFlags_DefaultOpen)) {
+        if (ImGui::ColorEdit4("Color##Albedo", &data.albedoColor[0])) changed = true;
+        std::string t = data.albedoTexture;
+        if (DrawAssetSlot("Albedo Map", "Texture", "TEXTURE_ASSET", t)) { data.albedoTexture = t; data.useAlbedoTexture = !t.empty(); changed = true; }
+    }
+    if (ImGui::CollapsingHeader("Normal", ImGuiTreeNodeFlags_DefaultOpen)) {
+        if (ImGui::SliderFloat("Strength##Normal", &data.normalStrength, 0.0f, 2.0f)) changed = true;
+        std::string t = data.normalTexture;
+        if (DrawAssetSlot("Normal Map", "Texture", "TEXTURE_ASSET", t)) { data.normalTexture = t; data.useNormalTexture = !t.empty(); changed = true; }
+    }
+    if (ImGui::CollapsingHeader("Metallic & Roughness", ImGuiTreeNodeFlags_DefaultOpen)) {
+        if (ImGui::SliderFloat("Metallic", &data.metallic, 0.0f, 1.0f)) changed = true;
+        std::string m = data.metallicTexture;
+        if (DrawAssetSlot("Metallic Map", "Texture", "TEXTURE_ASSET", m)) { data.metallicTexture = m; data.useMetallicTexture = !m.empty(); changed = true; }
+        if (ImGui::SliderFloat("Roughness", &data.roughness, 0.0f, 1.0f)) changed = true;
+        std::string r = data.roughnessTexture;
+        if (DrawAssetSlot("Roughness Map", "Texture", "TEXTURE_ASSET", r)) { data.roughnessTexture = r; data.useRoughnessTexture = !r.empty(); changed = true; }
+    }
+    if (ImGui::CollapsingHeader("Emissive", ImGuiTreeNodeFlags_DefaultOpen)) {
+        if (ImGui::ColorEdit3("Color##Emissive", &data.emissiveColor[0])) changed = true;
+        if (ImGui::SliderFloat("Strength##Emi", &data.emissiveStrength, 0.0f, 10.0f)) changed = true;
+        std::string t = data.emissiveTexture;
+        if (DrawAssetSlot("Emissive Map", "Texture", "TEXTURE_ASSET", t)) { data.emissiveTexture = t; data.useEmissiveTexture = !t.empty(); changed = true; }
+    }
+
+    if (changed) {
+        MaterialLoader::saveMaterial(savePath, data);
+
+        // Loop through the live stage and instantly update ANY object using this material!
+        for (auto& [id, ent] : m_stage.GetEntities()) {
+            if (!ent) continue;
+            if (auto* r = ent->GetModule<RenderModule>()) {
+                if (r->materialPath == savePath && r->material) {
+                    r->material->data = data;
+                    r->material->LoadTextures();
+                }
+            }
+        }
+    }
 }

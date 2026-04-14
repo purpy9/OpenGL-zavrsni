@@ -21,7 +21,7 @@ public:
 	glm::vec3 GetUp() const { return mUp; }
 	glm::vec3 GetRight() const { return mRight; }
 
-	void UpdateInput(GLFWwindow* window, float deltaTime, bool canCaptureInput);
+	void UpdateInput(GLFWwindow* window, float deltaTime, bool viewportHovered, bool forceAbort);
 
 	bool IsInFlyMode() const;
 	bool IsDragging() const;

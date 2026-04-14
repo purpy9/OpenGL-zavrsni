@@ -44,6 +44,7 @@ public:
 	void OnShutdown() override;
 
 	void OnModelLoaded(const AssetLoadedEvent<ModelAsset>& event);
+	void OnAssetSelected(const AssetSelectedEvent& event);
 
 private:
 	void InitStage();
@@ -61,6 +62,9 @@ private:
 	void ProcessClipboardShortcuts();
 	void ProcessUndoRedoShortcuts();
 	void ProcessSelectionShortcuts();
+
+	void OnSceneLoad(const SceneLoadEvent& event);
+	void OnPrefabEdit(const PrefabEditEvent& event);
 
 	void DrawLightGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer);
 
@@ -101,6 +105,8 @@ private:
 	int m_TotalAssetsToLoad = 0;
 	int m_AssetsLoaded = 0;
 	std::string m_CurrentAssetLoading = "";
+	std::string m_CurrentPrefabEditingPath = "";
+	std::string m_SelectedAssetPath = "";
 
 	struct AssetLoadingState {
 		std::vector<std::string> assetsToLoad;

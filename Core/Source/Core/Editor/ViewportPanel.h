@@ -56,6 +56,8 @@ public:
     void Update(float deltaTime);
     const char* GetPanelName() const override { return "3D Viewport"; }
 
+    bool IsHovered() const { return m_isHovered; }
+
 private:
     Stage& m_stage;
     Framebuffer& m_viewportFBO;
@@ -86,6 +88,8 @@ private:
 
     // Gizmo state for cursor management
     bool m_wasUsingGizmo = false;
+
+    bool m_isHovered = false;
 
     // Helper methods
     void drawToolbar(const ImVec2& viewportTopLeft);

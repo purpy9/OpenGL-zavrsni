@@ -27,10 +27,9 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
             dto.transform = TransformDTO{ t->GetPosition(), t->GetRotation(), t->GetScale(), t->Parent };
         }
         if (auto* r = entity->GetModule<RenderModule>()) {
-            std::string path = r->model ? r->model->GetPath() : "";
-            // THE FIX: Explicitly assign the DTO fields so materialPath isn't lost!
+            // THE FIX: Use the module's standardized path directly! No more asking the model!
             dto.render = RenderDTO();
-            dto.render->modelPath = path;
+            dto.render->modelPath = r->modelPath;
             dto.render->materialPath = r->materialPath;
             dto.render->visible = r->visible;
             dto.render->castsShadows = r->castsShadows;

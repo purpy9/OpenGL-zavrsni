@@ -1,1 +1,1 @@
-{"name":"Capsule","transform":{"position":[0,0,0],"rotation":[1,0,0,0],"scale":[1,1,1],"parentID":0},"render":{"modelPath":"assets\\Capsule.glb","visible":true,"castsShadows":true,"receivesShadows":true},"capsuleCollider":{"radius":0.37,"halfHeight":0.375,"offset":[0,0,0],"isHorizontal":false}}
+{"name":"Capsule","transform":{"position":[0,0,0],"rotation":[1,0,0,0],"scale":[1,1,1],"parentID":0},"render":{"modelPath":"assets/Capsule.glb","visible":true,"castsShadows":true,"receivesShadows":true}}

@@ -7,13 +7,20 @@
 Texture::Texture(const std::string& path, TextureType type, bool generateMipmaps)
     : m_path(path), m_type(type) {
 
+    // FIX: Set flip state immediately before this load so it can never be
+    // clobbered by ImageLoader (which sets it to false) running concurrently
+    // during incremental asset loading.
     stbi_set_flip_vertically_on_load(true);
-    unsigned char* data = stbi_load(path.c_str(), &m_width, &m_height, &m_channels, 0);
+
+    // Force 4 channels (RGBA) to completely avoid OpenGL byte-alignment skewing bugs!
+    int originalChannels;
+    unsigned char* data = stbi_load(path.c_str(), &m_width, &m_height, &originalChannels, 4);
 
     if (data) {
+        m_channels = 4; // We forced it to 4
         createFromData(data, m_width, m_height, m_channels, generateMipmaps);
         stbi_image_free(data);
-        MANGO_CORE_INFO << "Loaded texture: " << path << " (" << m_width << "x" << m_height << ", " << m_channels << " channels)" << "\n";
+        MANGO_CORE_INFO << "Loaded texture: " << path << " (" << m_width << "x" << m_height << ")\n";
     }
     else {
         MANGO_CORE_ERROR << "Failed to load texture: " << path << " - " << stbi_failure_reason() << "\n";
@@ -30,9 +37,7 @@ Texture::Texture(unsigned char* data, int width, int height, int channels,
 }
 
 Texture::~Texture() {
-    if (m_textureID) {
-        glDeleteTextures(1, &m_textureID);
-    }
+    glDeleteTextures(1, &m_textureID);
 }
 
 Texture::Texture(Texture&& other) noexcept
@@ -67,32 +72,22 @@ void Texture::createFromData(unsigned char* data, int width, int height, int cha
     glGenTextures(1, &m_textureID);
     glBindTexture(GL_TEXTURE_2D, m_textureID);
 
-    // Determine format
-    GLenum format = GL_RGB;
-    GLenum internalFormat = GL_RGB;
+    // Tell OpenGL not to expect padding if we somehow get weird channel counts
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
-    switch (channels) {
-    case 1:
+    GLenum format = GL_RGBA;
+    GLenum internalFormat = GL_RGBA;
+
+    if (channels == 4) {
+        format = GL_RGBA;
+    }
+    else if (channels == 3) {
+        format = GL_RGB;
+        internalFormat = GL_RGB;
+    }
+    else if (channels == 1) {
         format = GL_RED;
         internalFormat = GL_RED;
-        break;
-    case 2:
-        format = GL_RG;
-        internalFormat = GL_RG;
-        break;
-    case 3:
-        format = GL_RGB;
-        internalFormat = GL_SRGB; // sRGB for albedo textures
-        break;
-    case 4:
-        format = GL_RGBA;
-        internalFormat = GL_SRGB_ALPHA;
-        break;
-    }
-
-    // Linear space for non-albedo textures
-    if (m_type != TextureType::Albedo && m_type != TextureType::Emissive) {
-        internalFormat = format;
     }
 
     glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, GL_UNSIGNED_BYTE, data);
@@ -106,7 +101,6 @@ void Texture::createFromData(unsigned char* data, int width, int height, int cha
     }
 
     SetWrap(TextureWrap::Repeat, TextureWrap::Repeat);
-
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 

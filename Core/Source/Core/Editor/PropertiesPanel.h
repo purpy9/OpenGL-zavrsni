@@ -23,11 +23,13 @@ class AssetManager;
 class Entity;
 class RenderModule;
 class Texture;
+class MaterialData;
 
 class PropertiesPanel : public Panel {
 public:
     PropertiesPanel(Stage& stage,
         std::vector<EntityID>& selectedEntities,
+        std::string& selectedAssetPath,
         std::shared_ptr<Shader> mainShader,
         AssetManager& assetManager,
         EntityID& entityPendingModelLoad,
@@ -40,12 +42,14 @@ public:
 private:
     Stage& m_stage;
     std::vector<EntityID>& m_selectedEntities;
+    std::string& m_selectedAssetPath;
     std::shared_ptr<Shader> m_mainShader;
     AssetManager& m_assetManager;
     EntityID& m_entityPendingModelLoad;
 
     char m_entityNameBuffer[128] = "";
     EntityID m_lastSelectedEntity = INVALID_ENTITY_ID;
+    size_t m_lastSelectedEntityCount = 0;
 
     // Module registration system
     struct ModuleOption {
@@ -67,14 +71,11 @@ private:
     void drawAddModuleMenu(Entity* entity);
     void drawModuleHeader(Entity* entity, const std::string& moduleName, bool canRemove, std::function<void()> removeFunction);
 
-    // NEW: Universal Asset Slot
+    //Universal Asset Slot
     bool DrawAssetSlot(const char* label, const char* displayType, const char* payloadID, std::string& currentPath);
 
-    // Material editor
-    void drawMaterialEditor(RenderModule* renderModule);
-    void drawTextureSlot(const char* label, std::string& texturePath,
-        std::shared_ptr<Texture>& texture,
-        bool& useTexture, TextureType type);
+    void drawAssetInspector();
+    void drawMaterialUI(MaterialData& data, const std::string& savePath);
 };
 
 #endif

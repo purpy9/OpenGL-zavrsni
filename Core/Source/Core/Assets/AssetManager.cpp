@@ -73,7 +73,7 @@ void AssetManager::loadAssetAsync(const std::string& path) {
 
 	// 4. Send it to the Background Worker Thread
 	Mango::JobSystem::Execute([this, standardizedPath, path, extension]() {
-		std::shared_ptr<Asset> asset = mLoaders.at(extension)->load(path);
+		std::shared_ptr<Asset> asset = mLoaders.at(extension)->load(standardizedPath);
 
 		if (asset) {
 			// Safely push to the finalization queue
@@ -81,7 +81,7 @@ void AssetManager::loadAssetAsync(const std::string& path) {
 			mPendingFinalization.push(PendingAsset{ extension, standardizedPath, asset });
 		}
 		else {
-			MANGO_CORE_ERROR << "Loader failed to parse asset: " << path << "\n";
+			MANGO_CORE_ERROR << "Loader failed to parse asset: " << standardizedPath << "\n";
 
 			// Clean up our fake "Loading" entry since we failed
 			std::lock_guard<std::mutex> cacheLock(mCacheMutex);

@@ -28,6 +28,8 @@ void HierarchyPanel::Draw() {
     {
         ImGui::Separator();
 
+        m_visibleNodes.clear();
+
         // ==========================================
         // NEW: GLOBAL F2 RENAME SHORTCUT
         // ==========================================
@@ -53,14 +55,33 @@ void HierarchyPanel::Draw() {
             drawEntityNode(id);
         }
 
-        // Empty space for dropping entities to make them root
         ImVec2 regionAvail = ImGui::GetContentRegionAvail();
-        ImGui::Dummy(regionAvail);
+        regionAvail.x = std::max(1.0f, regionAvail.x);
+        regionAvail.y = std::max(40.0f, regionAvail.y);
+
+        ImGui::InvisibleButton("##empty_space", regionAvail);
+
+        // ---> THE FIX: Force the background context menu to open if the empty space is right-clicked! <---
+        if (ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+            ImGui::OpenPopup("HierarchyContextWindow");
+        }
 
         if (ImGui::BeginDragDropTarget()) {
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("HIERARCHY_ENTITY")) {
                 EntityID childId = *(const EntityID*)payload->Data;
                 m_stage.SetParent(childId, INVALID_ENTITY_ID);
+            }
+            ImGui::EndDragDropTarget();
+        }
+
+        if (ImGui::BeginDragDropTarget()) {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
+                std::string droppedPath = (const char*)payload->Data;
+
+                // If they dropped a prefab, instantly instantiate it in the Stage!
+                if (droppedPath.find(".prefab") != std::string::npos) {
+                    PrefabSerializer::Load(m_stage, m_assetManager, droppedPath, m_entityPendingModelLoad);
+                }
             }
             ImGui::EndDragDropTarget();
         }
@@ -143,6 +164,40 @@ void HierarchyPanel::Draw() {
 
             ImGui::EndPopup();
         }
+        // ==========================================
+        // NEW: ARROW KEY NAVIGATION
+        // ==========================================
+        if (ImGui::IsWindowFocused() && !m_visibleNodes.empty()) {
+            if (ImGui::IsKeyPressed(ImGuiKey_UpArrow) || ImGui::IsKeyPressed(ImGuiKey_DownArrow)) {
+
+                // If nothing is selected, start at the top
+                if (m_selectedEntities.empty()) {
+                    m_selectedEntities.push_back(m_visibleNodes.front());
+                    m_lastInteractedEntity = m_visibleNodes.front();
+                }
+                else {
+                    auto it = std::find(m_visibleNodes.begin(), m_visibleNodes.end(), m_lastInteractedEntity);
+                    if (it != m_visibleNodes.end()) {
+
+                        if (ImGui::IsKeyPressed(ImGuiKey_UpArrow) && it != m_visibleNodes.begin()) {
+                            --it;
+                        }
+                        else if (ImGui::IsKeyPressed(ImGuiKey_DownArrow) && std::next(it) != m_visibleNodes.end()) {
+                            ++it;
+                        }
+
+                        if (!ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyShift) {
+                            m_selectedEntities.clear();
+                        }
+
+                        if (std::find(m_selectedEntities.begin(), m_selectedEntities.end(), *it) == m_selectedEntities.end()) {
+                            m_selectedEntities.push_back(*it);
+                        }
+                        m_lastInteractedEntity = *it;
+                    }
+                }
+            }
+        }
     }
     ImGui::End();
 }
@@ -150,6 +205,8 @@ void HierarchyPanel::Draw() {
 void HierarchyPanel::drawEntityNode(EntityID entityId) {
     Entity* entity = m_stage.GetEntity(entityId);
     if (!entity) return;
+
+    m_visibleNodes.push_back(entityId);
 
     auto transformModule = entity->GetModule<TransformModule>();
 
@@ -198,18 +255,43 @@ void HierarchyPanel::drawEntityNode(EntityID entityId) {
         // Normal tree node display
         bool isOpen = ImGui::TreeNodeEx((void*)(uint64_t)entityId, flags, entity->GetName().c_str());
 
-        // Handle single click selection
+        // Handle single click, Ctrl-click, and Shift-click selection
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
-            if (!ImGui::GetIO().KeyCtrl) {
-                m_selectedEntities.clear();
-            }
 
-            if (isSelected) {
-                m_selectedEntities.erase(std::remove(m_selectedEntities.begin(), m_selectedEntities.end(), entityId),
-                    m_selectedEntities.end());
+            // SHIFT CLICK (Range Selection)
+            if (ImGui::GetIO().KeyShift && m_lastInteractedEntity != INVALID_ENTITY_ID) {
+                auto it1 = std::find(m_visibleNodes.begin(), m_visibleNodes.end(), m_lastInteractedEntity);
+                auto it2 = std::find(m_visibleNodes.begin(), m_visibleNodes.end(), entityId);
+
+                if (it1 != m_visibleNodes.end() && it2 != m_visibleNodes.end()) {
+                    size_t startIdx = std::distance(m_visibleNodes.begin(), it1);
+                    size_t endIdx = std::distance(m_visibleNodes.begin(), it2);
+                    if (startIdx > endIdx) std::swap(startIdx, endIdx);
+
+                    if (!ImGui::GetIO().KeyCtrl) m_selectedEntities.clear(); // Keep existing if Ctrl is held
+
+                    for (size_t i = startIdx; i <= endIdx; ++i) {
+                        if (std::find(m_selectedEntities.begin(), m_selectedEntities.end(), m_visibleNodes[i]) == m_selectedEntities.end()) {
+                            m_selectedEntities.push_back(m_visibleNodes[i]);
+                        }
+                    }
+                }
             }
+            // CTRL CLICK (Toggle Individual)
+            else if (ImGui::GetIO().KeyCtrl) {
+                if (isSelected) {
+                    m_selectedEntities.erase(std::remove(m_selectedEntities.begin(), m_selectedEntities.end(), entityId), m_selectedEntities.end());
+                }
+                else {
+                    m_selectedEntities.push_back(entityId);
+                }
+                m_lastInteractedEntity = entityId;
+            }
+            // NORMAL CLICK
             else {
+                m_selectedEntities.clear();
                 m_selectedEntities.push_back(entityId);
+                m_lastInteractedEntity = entityId;
             }
         }
 
@@ -260,10 +342,10 @@ void HierarchyPanel::drawEntityNode(EntityID entityId) {
             // ==========================================
             if (ImGui::MenuItem("Save as Prefab")) {
                 // 1. Ensure the folder actually exists on the hard drive
-                std::filesystem::create_directories("assets/prefabs");
+                std::filesystem::create_directories("assets");
 
                 // 2. Call our Glaze Serializer!
-                PrefabSerializer::Save(entity, "assets/prefabs/" + entity->GetName() + ".prefab");
+                PrefabSerializer::Save(entity, "assets/" + entity->GetName() + ".prefab");
             }
 
             ImGui::EndPopup();
