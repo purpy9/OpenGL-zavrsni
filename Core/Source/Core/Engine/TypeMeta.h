@@ -41,6 +41,7 @@ struct CapsuleColliderDTO { float radius; float halfHeight; glm::vec3 offset; bo
 struct CameraDTO { float fov = 45.0f; float nearPlane = 0.1f; float farPlane = 1000.0f; bool isPrimary = true; };
 struct AudioReceiverDTO { bool isActive = true; };
 struct AudioSourceDTO { std::string audioFilePath; float volume = 1.0f; float pitch = 1.0f; bool loop = false; bool playOnAwake = true; bool isSpatial = true; float minDistance = 1.0f; float maxDistance = 50.0f; };
+struct ScriptDTO { std::string filePath; };
 
 // ==========================================
 // UNIVERSAL ENTITY DTO
@@ -57,6 +58,7 @@ struct EntityDTO {
     std::optional<CameraDTO> camera;
     std::optional<AudioReceiverDTO> audioReceiver;
     std::optional<AudioSourceDTO> audioSource;
+    std::optional<ScriptDTO> script;
 };
 struct StageSaveData {
     std::vector<EntityDTO> entities;
@@ -75,13 +77,15 @@ template <> struct glz::meta<CapsuleColliderDTO> { using T = CapsuleColliderDTO;
 template <> struct glz::meta<CameraDTO> { using T = CameraDTO; static constexpr auto value = object("fov", &T::fov, "nearPlane", &T::nearPlane, "farPlane", &T::farPlane, "isPrimary", &T::isPrimary); };
 template <> struct glz::meta<AudioReceiverDTO> { using T = AudioReceiverDTO; static constexpr auto value = object("isActive", &T::isActive); };
 template <> struct glz::meta<AudioSourceDTO> { using T = AudioSourceDTO; static constexpr auto value = object("audioFilePath", &T::audioFilePath, "volume", &T::volume, "pitch", &T::pitch, "loop", &T::loop, "playOnAwake", &T::playOnAwake, "isSpatial", &T::isSpatial, "minDistance", &T::minDistance, "maxDistance", &T::maxDistance); };
+template <> struct glz::meta<ScriptDTO> { using T = ScriptDTO; static constexpr auto value = object("scriptPath", &T::filePath); };
+
 template <> struct glz::meta<EntityDTO> {
     using T = EntityDTO;
     static constexpr auto value = object(
         "name", &T::name, "transform", &T::transform, "render", &T::render, "light", &T::light,
         "rigidBody", &T::rigidBody, "boxCollider", &T::boxCollider, "sphereCollider", &T::sphereCollider,
         "capsuleCollider", &T::capsuleCollider, "camera", &T::camera, "audioReceiver", &T::audioReceiver,
-        "audioSource", &T::audioSource
+        "audioSource", &T::audioSource, "script", &T::script
     );
 };
 template <> struct glz::meta<StageSaveData> { using T = StageSaveData; static constexpr auto value = object("entities", &T::entities); };

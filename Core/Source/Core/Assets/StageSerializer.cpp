@@ -8,6 +8,7 @@
 #include "../ECS/LightModule.h"
 #include "../ECS/RigidBodyModule.h"
 #include "../ECS/ColliderModule.h"
+#include "../ECS/ScriptModule.h"
 #include "../Engine/Logger.h"
 #include "../Engine/TypeMeta.h"
 
@@ -23,9 +24,9 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
         EntityDTO dto;
         dto.name = entity->GetName();
 
-        if (auto* t = entity->GetModule<TransformModule>()) {
+        if (auto* t = entity->GetModule<TransformModule>())
             dto.transform = TransformDTO{ t->GetPosition(), t->GetRotation(), t->GetScale(), t->Parent };
-        }
+
         if (auto* r = entity->GetModule<RenderModule>()) {
             // THE FIX: Use the module's standardized path directly! No more asking the model!
             dto.render = RenderDTO();
@@ -35,21 +36,23 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
             dto.render->castsShadows = r->castsShadows;
             dto.render->receivesShadows = r->receivesShadows;
         }
-        if (auto* l = entity->GetModule<LightModule>()) {
+        if (auto* l = entity->GetModule<LightModule>()) 
             dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
-        }
-        if (auto* rb = entity->GetModule<RigidBodyModule>()) {
+
+        if (auto* rb = entity->GetModule<RigidBodyModule>()) 
             dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD };
-        }
-        if (auto* bc = entity->GetModule<BoxColliderModule>()) {
+
+        if (auto* bc = entity->GetModule<BoxColliderModule>()) 
             dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset };
-        }
-        if (auto* sc = entity->GetModule<SphereColliderModule>()) {
+
+        if (auto* sc = entity->GetModule<SphereColliderModule>()) 
             dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset };
-        }
-        if (auto* cc = entity->GetModule<CapsuleColliderModule>()) {
+
+        if (auto* cc = entity->GetModule<CapsuleColliderModule>()) 
             dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal };
-        }
+
+        if (auto* sm = entity->GetModule<ScriptModule>())
+            dto.script = ScriptDTO{ sm->scriptPath };
 
         saveData.entities.push_back(dto);
     }
@@ -138,6 +141,10 @@ void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::
             cc.halfHeight = dto.capsuleCollider->halfHeight;
             cc.offset = dto.capsuleCollider->offset;
             cc.isHorizontal = dto.capsuleCollider->isHorizontal;
+        }
+        if (dto.script) {
+            auto& sm = entity->AddModule<ScriptModule>(); // or newEntity->AddModule
+            sm.scriptPath = dto.script->filePath;
         }
     }
 

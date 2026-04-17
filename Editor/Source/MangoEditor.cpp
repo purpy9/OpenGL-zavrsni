@@ -25,6 +25,7 @@
 #include "Core/System/TransformProcess.h"
 #include "Core/System/RenderProcess.h"
 #include "Core/System/PhysicsProcess.h"
+#include "Core/System/ScriptProcess.h"
 
 #include <iostream>
 #include <algorithm>
@@ -64,6 +65,7 @@ void MangoEditor::OnInit() {
     m_AudioProcess->Init();
     m_PhysicsProcess = std::make_unique<PhysicsProcess>();
     m_PhysicsProcess->Init();
+    m_ScriptProcess = std::make_unique<ScriptProcess>();
 
     m_MainShader = std::make_shared<Shader>("resources/shaders/lit_vert.glsl", "resources/shaders/lit_frag.glsl");
     m_SolidColorShader = std::make_shared<Shader>("resources/shaders/solid_vert.glsl", "resources/shaders/solid_frag.glsl");
@@ -200,8 +202,12 @@ void MangoEditor::OnUpdate(float deltaTime) {
             m_PhysicsProcess->SetGravity(m_ProjectSettings.physics.gravity);
 
             m_PhysicsProcess->Update(m_Stage, m_ProjectSettings.physics.fixedTimeStep,
-                m_ProjectSettings.physics.collisionSteps, m_StageName == StageState::Play);
+                m_ProjectSettings.physics.collisionSteps, m_currentStageState == StageState::Play);
             m_PhysicsAccumulator -= m_ProjectSettings.physics.fixedTimeStep;
+        }
+
+        if (m_currentStageState == StageState::Play) {
+            m_ScriptProcess->Update(m_Stage, deltaTime);
         }
 
         // Normal Editor Loop
@@ -246,6 +252,10 @@ void MangoEditor::OnShutdown() {
     m_ModelCache.clear();
     m_AudioProcess->Shutdown();
     m_PhysicsProcess->Shutdown();
+
+    if (m_ScriptProcess) {
+        m_ScriptProcess->OnRuntimeStop();
+    }
 }
 
 void MangoEditor::InitStage() {
@@ -659,27 +669,39 @@ void MangoEditor::CreateToolbar() {
     ImGui::SetCursorPosX((ImGui::GetWindowContentRegionMax().x * 0.5f) - (buttonSize * 2.0f));
 
     // Play / Stop Logic
-    if (m_StageName == StageState::Edit) {
+    if (m_currentStageState == StageState::Edit) {
         if (ImGui::Button("PLAY", ImVec2(buttonSize * 2.0f, buttonSize))) {
-            m_StageName = StageState::Play;
-            // TODO: In the future, save a copy of m_Stage here!
+            m_currentStageState = StageState::Play;
+
+            // 1. BACKUP THE STATE: Save a hidden temp file right before things move
+            StageSerializer::Save(m_Stage, "assets/.temp_play_state.mango");
+
+            // 2. BOOT UP RUNTIME: Start the physics world and run Lua OnStart()
+            m_ScriptProcess->OnRuntimeStart(m_Stage);
         }
     }
     else {
         if (ImGui::Button("STOP", ImVec2(buttonSize * 2.0f, buttonSize))) {
-            m_StageName = StageState::Edit;
-            // TODO: In the future, restore the copy of m_Stage here!
+            m_currentStageState = StageState::Edit;
+
+            // 1. SHUTDOWN RUNTIME: Stop physics and Lua
+            m_ScriptProcess->OnRuntimeStop();
+
+            // 2. RESTORE THE STATE: Clear the modified stage and reload the backup!
+            m_Stage.Clear();
+            m_SelectedEntities.clear();
+            StageSerializer::Load(m_Stage, m_AssetManager, "assets/.temp_play_state.mango", m_EntityPendingModelLoad);
         }
     }
 
     ImGui::SameLine();
 
     // Pause / Resume Logic
-    if (m_StageName == StageState::Play) {
-        if (ImGui::Button("PAUSE", ImVec2(buttonSize * 2.0f, buttonSize))) m_StageName = StageState::Pause;
+    if (m_currentStageState == StageState::Play) {
+        if (ImGui::Button("PAUSE", ImVec2(buttonSize * 2.0f, buttonSize))) m_currentStageState = StageState::Pause;
     }
-    else if (m_StageName == StageState::Pause) {
-        if (ImGui::Button("RESUME", ImVec2(buttonSize * 2.0f, buttonSize))) m_StageName = StageState::Play;
+    else if (m_currentStageState == StageState::Pause) {
+        if (ImGui::Button("RESUME", ImVec2(buttonSize * 2.0f, buttonSize))) m_currentStageState = StageState::Play;
     }
 
     ImGui::End();
@@ -699,7 +721,6 @@ void MangoEditor::DrawProjectSettingsWindow() {
 
             ImGui::DragInt("Max SubSteps", &m_ProjectSettings.physics.maxSubSteps, 1, 1, 10);
 
-            // ---> ADD THE SLIDER HERE <---
             ImGui::DragInt("Collision Steps", &m_ProjectSettings.physics.collisionSteps, 1, 1, 10);
 
             if (ImGui::DragFloat3("Gravity", &m_ProjectSettings.physics.gravity[0], 0.1f)) {

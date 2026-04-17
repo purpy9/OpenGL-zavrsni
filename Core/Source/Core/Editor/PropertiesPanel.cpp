@@ -454,33 +454,30 @@ void PropertiesPanel::Draw() {
     }
 
     // --- SCRIPT MODULE UI ---
-    if (entity->HasModule<ScriptModule>()) {
-        drawModuleHeader(entity, "Script", true, [entity, this]() {
-            entity->RemoveModuleInstance(entity->GetModule<ScriptModule>());
-            });
+    if (auto* script = entity->GetModule<ScriptModule>()) {
+        bool removeScript = false;
+        drawModuleHeader(entity, "Script", true, [&]() { removeScript = true; });
 
-        auto* script = entity->GetModule<ScriptModule>();
-
-        char pathBuffer[256];
-        strncpy(pathBuffer, script->scriptPath.c_str(), sizeof(pathBuffer));
-
-        // simple text input until we build the drag-and-drop!
-        if (ImGui::InputText("Path (.lua)", pathBuffer, sizeof(pathBuffer))) {
-            script->scriptPath = pathBuffer;
+        // Reuse the exact same asset-slot pattern as Model, Audio, Material, etc.
+        if (DrawAssetSlot("Script File", "Script", "SCRIPT_ASSET", script->scriptPath)) {
+            // scriptPath is now updated by DrawAssetSlot directly via the ref.
+            // No additional loading needed — ScriptProcess reads it on RuntimeStart.
         }
 
-        // Visual indicator so you know if the script successfully started during Play Mode
-        if (m_stageName == StageState::Play) {
-            if (script->hasStarted) {
-                ImGui::TextColored(ImVec4(0, 1, 0, 1), "Status: Running");
-            }
-            else {
-                ImGui::TextColored(ImVec4(1, 0, 0, 1), "Status: Error / Not Started");
-            }
+        ImGui::Spacing();
+        if (script->hasStarted) {
+            ImGui::TextColored(ImVec4(0.2f, 0.9f, 0.2f, 1.0f), "Status: Running");
+        }
+        else {
+            ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f), "Status: Stopped");
         }
 
         ImGui::Spacing();
         ImGui::Separator();
+
+        if (removeScript) {
+            entity->RemoveModuleInstance(script);
+        }
     }
 
     ImGui::End();
@@ -533,6 +530,7 @@ bool PropertiesPanel::DrawAssetSlot(const char* label, const char* displayType, 
                     else if (pid == "TEXTURE_ASSET") match = (ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "bmp" || ext == "tga");
                     else if (pid == "SOUND_ASSET") match = (ext == "wav" || ext == "mp3" || ext == "ogg");
                     else if (pid == "MATERIAL_ASSET") match = (ext == "mat" || ext == "material" || ext == "json");
+                    else if (pid == "SCRIPT_ASSET") match = (ext == "lua");
 
                     if (match) {
                         std::string p = entry.path().string();

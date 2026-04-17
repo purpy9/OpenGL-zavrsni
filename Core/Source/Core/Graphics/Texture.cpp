@@ -10,7 +10,7 @@ Texture::Texture(const std::string& path, TextureType type, bool generateMipmaps
     // FIX: Set flip state immediately before this load so it can never be
     // clobbered by ImageLoader (which sets it to false) running concurrently
     // during incremental asset loading.
-    stbi_set_flip_vertically_on_load(true);
+    stbi_set_flip_vertically_on_load(false);
 
     // Force 4 channels (RGBA) to completely avoid OpenGL byte-alignment skewing bugs!
     int originalChannels;

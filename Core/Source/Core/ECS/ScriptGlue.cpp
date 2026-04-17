@@ -13,8 +13,10 @@ void ScriptGlue::Register(sol::state& lua) {
 
     // 2. Bind the Entity Wrapper
     lua.new_usertype<LuaEntity>("Entity",
+        "GetID", &LuaEntity::GetID,
         "SetPosition", &ScriptGlue::Transform_SetPosition,
-        "GetPosition", &ScriptGlue::Transform_GetPosition
+        "GetPosition", &ScriptGlue::Transform_GetPosition,
+        "SetRotation", &ScriptGlue::Transform_SetRotation
     );
 }
 
@@ -36,4 +38,15 @@ glm::vec3 ScriptGlue::Transform_GetPosition(LuaEntity& entity) {
         return transform->GetPosition();
     }
     return glm::vec3(0.0f);
+}
+
+void ScriptGlue::Transform_SetRotation(LuaEntity& entity, float x, float y, float z) {
+    if (!entity.IsValid()) return;
+
+    if (auto* transform = entity.GetStage()->GetEntity(entity.GetID())->GetModule<TransformModule>()) {
+        transform->SetRotation(glm::vec3(x, y, z));
+    }
+    else {
+        MANGO_CORE_WARN << "Lua attempted to set position on an entity without a TransformModule!";
+    }
 }

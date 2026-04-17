@@ -10,6 +10,7 @@
 #include "../ECS/ColliderModule.h"
 #include "../ECS/CameraModule.h"
 #include "../ECS/AudioModules.h"
+#include "../ECS/ScriptModule.h"
 #include "../Engine/Logger.h"
 #include "../Engine/TypeMeta.h"
 
@@ -39,6 +40,7 @@ void PrefabSerializer::Save(Entity* rootEntity, const std::string& filepath) {
     if (auto* cam = rootEntity->GetModule<CameraModule>()) dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary };
     if (auto* ar = rootEntity->GetModule<AudioReceiverModule>()) dto.audioReceiver = AudioReceiverDTO{ ar->isActive };
     if (auto* as = rootEntity->GetModule<AudioSourceModule>()) dto.audioSource = AudioSourceDTO{ as->audioFilePath, as->volume, as->pitch, as->loop, as->playOnAwake, as->isSpatial, as->minDistance, as->maxDistance };
+    if (auto* sm = rootEntity->GetModule<ScriptModule>()) dto.script = ScriptDTO{ sm->scriptPath };
 
     std::string buffer;
     auto err = glz::write_file_json(dto, filepath, buffer);
@@ -129,6 +131,10 @@ EntityID PrefabSerializer::Load(Stage& stage, AssetManager& assetManager, const 
         as.isSpatial = dto.audioSource->isSpatial;
         as.minDistance = dto.audioSource->minDistance;
         as.maxDistance = dto.audioSource->maxDistance;
+    }
+    if (dto.script) {
+        auto& sm = entity->AddModule<ScriptModule>(); // or newEntity->AddModule
+        sm.scriptPath = dto.script->filePath;
     }
 
     MANGO_CORE_INFO << "Successfully loaded prefab: " << filepath;

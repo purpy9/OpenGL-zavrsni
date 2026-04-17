@@ -24,6 +24,7 @@ class GridRenderer;
 class Framebuffer;
 class Shader;
 class Model;
+class ScriptProcess;
 
 namespace Mango { class DebugRenderer; }
 
@@ -83,12 +84,13 @@ private:
 	std::unique_ptr<PhysicsProcess> m_PhysicsProcess;
 	std::unique_ptr<GridRenderer> m_GridRenderer;
 	std::unique_ptr<Framebuffer> m_ViewportFBO;
+	std::unique_ptr<ScriptProcess> m_ScriptProcess;
 	std::shared_ptr<Shader> m_MainShader;
 	std::shared_ptr<Shader> m_SolidColorShader;
 	std::shared_ptr<Shader> m_OutlineShader;
 	std::shared_ptr<Shader> m_PickingShader;
 
-	StageState m_StageName = StageState::Edit;
+	StageState m_currentStageState = StageState::Edit;
 
 	Tool m_CurrentTool = Tool::Move;
 	bool m_ShowGrid = true;

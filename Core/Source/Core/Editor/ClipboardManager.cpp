@@ -10,6 +10,7 @@
 #include "../ECS/ColliderModule.h"
 #include "../ECS/CameraModule.h"
 #include "../ECS/AudioModules.h"
+#include "../ECS/ScriptModule.h"
 #include "../Engine/Logger.h"
 #include "../Engine/TypeMeta.h"
 
@@ -76,6 +77,7 @@ void ClipboardManager::CaptureHierarchy(Stage& stage, const std::vector<EntityID
         if (auto* cam = entity->GetModule<CameraModule>()) dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary };
         if (auto* ar = entity->GetModule<AudioReceiverModule>()) dto.audioReceiver = AudioReceiverDTO{ ar->isActive };
         if (auto* as = entity->GetModule<AudioSourceModule>()) dto.audioSource = AudioSourceDTO{ as->audioFilePath, as->volume, as->pitch, as->loop, as->playOnAwake, as->isSpatial, as->minDistance, as->maxDistance };
+        if (auto* sm = entity->GetModule<ScriptModule>()) dto.script = ScriptDTO{ sm->scriptPath };
 
         size_t currentIndex = saveData.entities.size();
         saveData.entities.push_back(dto);
@@ -196,6 +198,11 @@ std::vector<EntityID> ClipboardManager::Paste(Stage& stage, AssetManager& assetM
             as.isSpatial = dto.audioSource->isSpatial;
             as.minDistance = dto.audioSource->minDistance;
             as.maxDistance = dto.audioSource->maxDistance;
+        }
+
+        if (dto.script) {
+            auto& sm = newEntity->AddModule<ScriptModule>(); // or newEntity->AddModule
+            sm.scriptPath = dto.script->filePath;
         }
 
         if (i == 0 || std::none_of(loadData.parentChildRelations.begin(), loadData.parentChildRelations.end(),

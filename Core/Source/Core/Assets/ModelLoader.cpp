@@ -50,7 +50,9 @@ std::shared_ptr<Asset> GltfLoader::load(const std::string& path) {
                 switch (attr->type) {
                 case cgltf_attribute_type_position: posAcc = attr->data; break;
                 case cgltf_attribute_type_normal: normAcc = attr->data; break;
-                case cgltf_attribute_type_texcoord: uvAcc = attr->data; break;
+                case cgltf_attribute_type_texcoord:
+                    if (attr->index == 0) uvAcc = attr->data;
+                    break;
                 default: break;
                 }
             }
@@ -76,7 +78,10 @@ std::shared_ptr<Asset> GltfLoader::load(const std::string& path) {
                     ModelAsset::Vertex vertex = {};
                     cgltf_accessor_read_float(posAcc, vi, &vertex.Position.x, 3);
                     if (normAcc) cgltf_accessor_read_float(normAcc, vi, &vertex.Normal.x, 3);
-                    if (uvAcc) cgltf_accessor_read_float(uvAcc, vi, &vertex.TexCoords.x, 2);
+                    if (uvAcc) {
+                        cgltf_accessor_read_float(uvAcc, vi, &vertex.TexCoords.x, 2);
+                        vertex.TexCoords.y = 1.0f - vertex.TexCoords.y;
+                    }
 
                     // Deduplicate
                     auto it = uniqueVertices.find(vertex);

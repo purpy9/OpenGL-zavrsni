@@ -9,6 +9,7 @@
 #include "../Engine/Logger.h"
 
 #include <algorithm>
+#include <fstream>
 
 AssetBrowserPanel::AssetBrowserPanel(AssetManager& assetManager, EventBus& eventBus)
     : mAssetManager(assetManager), mEventBus(eventBus) {
@@ -122,6 +123,9 @@ void AssetBrowserPanel::renderAssetList() {
                     // Models can ALSO be dropped in the hierarchy, so we add a secondary payload
                     ImGui::SetDragDropPayload("ASSET_BROWSER_ITEM", itemPath.c_str(), itemPath.size() + 1);
                 }
+                else if (ext == "Script") {
+                    ImGui::SetDragDropPayload("SCRIPT_ASSET", itemPath.c_str(), itemPath.size() + 1);
+                }
                 else {
                     // Fallback for .prefab and .mango scenes
                     ImGui::SetDragDropPayload("ASSET_BROWSER_ITEM", itemPath.c_str(), itemPath.size() + 1);
@@ -203,6 +207,30 @@ void AssetBrowserPanel::renderAssetList() {
 
                 MaterialLoader::saveMaterial(newMatPath, defaultData);
             }
+
+            if (ImGui::MenuItem("Script")) {
+                std::string newScriptPath = mState.currentDirectory + "/NewScript.lua";
+
+                // Avoid overwriting an existing file
+                int copyNum = 1;
+                while (std::filesystem::exists(newScriptPath)) {
+                    newScriptPath = mState.currentDirectory + "/NewScript_" + std::to_string(copyNum) + ".lua";
+                    copyNum++;
+                }
+
+                // Write a default Lua template
+                std::ofstream file(newScriptPath);
+                if (file.is_open()) {
+                    file << "-- " << std::filesystem::path(newScriptPath).filename().string() << "\n\n";
+                    file << "function OnStart(entity)\n";
+                    file << "    -- Called once when the scene starts\n";
+                    file << "end\n\n";
+                    file << "function OnUpdate(deltaTime, entity)\n";
+                    file << "    -- Called every frame\n";
+                    file << "end\n";
+                    file.close();
+                }
+            }
             ImGui::EndMenu();
         }
         ImGui::EndPopup();
@@ -225,11 +253,13 @@ std::string AssetBrowserPanel::getAssetTypeFromExtension(const std::string& extR
     static const std::vector<std::string> textureExts = { "png", "jpg", "jpeg", "bmp", "tga" };
     static const std::vector<std::string> soundExts = { "wav", "mp3", "ogg" };
     static const std::vector<std::string> materialExts = { "mat", "material", "json" };
+    static const std::vector<std::string> scriptExts = { "lua" };
 
     if (std::find(modelExts.begin(), modelExts.end(), ext) != modelExts.end()) return "Model";
     if (std::find(textureExts.begin(), textureExts.end(), ext) != textureExts.end()) return "Texture";
     if (std::find(soundExts.begin(), soundExts.end(), ext) != soundExts.end()) return "Sound";
     if (std::find(materialExts.begin(), materialExts.end(), ext) != materialExts.end()) return "Material";
+    if (std::find(scriptExts.begin(), scriptExts.end(), ext) != scriptExts.end()) return "Script";
 
     return "";
 }

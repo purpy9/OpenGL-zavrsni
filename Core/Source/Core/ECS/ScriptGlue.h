@@ -14,6 +14,7 @@ private:
     // --- Internal Safe API ---
     static void Transform_SetPosition(LuaEntity& entity, float x, float y, float z);
     static glm::vec3 Transform_GetPosition(LuaEntity& entity);
+    static void Transform_SetRotation(LuaEntity& entity, float x, float y, float z);
 };
 
 #endif // !SCRIPTGLUE_H

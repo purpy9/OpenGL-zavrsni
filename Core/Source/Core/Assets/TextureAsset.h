@@ -14,6 +14,7 @@ struct TextureAsset : public Asset {
     ~TextureAsset() {
         if (data) {
             stbi_image_free(data);
+            data = nullptr;
         }
     }
 };
