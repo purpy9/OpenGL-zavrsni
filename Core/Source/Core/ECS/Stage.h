@@ -12,6 +12,8 @@ public:
 	Entity* CreateEntity(const std::string& name = "Entity");
 	Entity* GetEntity(EntityID id);
 
+	bool HasEntity(EntityID id) const { return mEntities.find(id) != mEntities.end(); }
+
 	void DeleteEntity(EntityID id);
 
 	void Clear();

@@ -9,4 +9,4 @@ public:
 	Entity* entity = nullptr;
 };
 
-#endif
+#endif // !MODULE_H

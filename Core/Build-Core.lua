@@ -54,20 +54,24 @@ project "Core"
 	  "../external/ufbx",
 	  "../external/miniaudio",
 	  "../external/JoltPhysics",
-	  "../external/glaze/include"
+	  "../external/glaze/include",
+      "../external/lua/include",
+      "../external/sol/include"
    }
 
    libdirs
    {
       "../external/glfw/lib-vc2026", -- UPDATED to 2026
-      "../external/JoltPhysics/Build/VS2026_CL/%{cfg.buildcfg}"
+      "../external/JoltPhysics/Build/VS2026_CL/%{cfg.buildcfg}",
+      "../external/lua/lib"
    }
    
    links
    {
       "glfw3_mt",
       "opengl32",
-      "Jolt.lib"
+      "Jolt.lib",
+      "lua54_mt.lib"
    }
 
    targetdir ("../binaries/" .. OutputDir .. "/%{prj.name}")

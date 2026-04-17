@@ -54,18 +54,22 @@ project "Editor"
 	  "../external/ufbx",
 	  "../external/miniaudio",
 	  "../external/JoltPhysics",
-	  "../external/glaze/include"
+	  "../external/glaze/include",
+      "../external/lua/include",
+      "../external/sol/include"
    }
 
    libdirs
    {
-      "../external/glfw/lib-vc2026" -- UPDATED to 2026
+      "../external/glfw/lib-vc2026",
+      "../external/lua/lib"
    }
    links
    {
       "Core",
       "glfw3_mt",
-      "opengl32"
+      "opengl32",
+      "lua54_mt.lib"
    }
 
    targetdir ("../binaries/" .. OutputDir .. "/%{prj.name}")

@@ -13,6 +13,7 @@
 #include "../ECS/LightModule.h"
 #include "../ECS/AudioModules.h"
 #include "../ECS/CameraModule.h"
+#include "../ECS//ScriptModule.h"
 #include "../Graphics/Material.h"
 #include "../Graphics/Shader.h"
 
@@ -108,6 +109,14 @@ void PropertiesPanel::initializeModuleOptions() {
         [](Entity* e) { e->AddModule<AudioSourceModule>(); },
         [](Entity* e) { return false; },
         [](Entity* e) {},
+        true
+        });
+
+    m_availableModules.push_back({
+        "Script",
+        [](Entity* e) { e->AddModule<ScriptModule>(); },
+        [](Entity* e) { return e->HasModule<ScriptModule>(); },
+        [](Entity* e) { e->RemoveModuleInstance(e->GetModule<ScriptModule>()); },
         true
         });
 }
@@ -442,6 +451,36 @@ void PropertiesPanel::Draw() {
             ImGui::DragFloat("Max Distance", &source->maxDistance, 0.1f, 0.0f);
         }
         ImGui::PopID();
+    }
+
+    // --- SCRIPT MODULE UI ---
+    if (entity->HasModule<ScriptModule>()) {
+        drawModuleHeader(entity, "Script", true, [entity, this]() {
+            entity->RemoveModuleInstance(entity->GetModule<ScriptModule>());
+            });
+
+        auto* script = entity->GetModule<ScriptModule>();
+
+        char pathBuffer[256];
+        strncpy(pathBuffer, script->scriptPath.c_str(), sizeof(pathBuffer));
+
+        // simple text input until we build the drag-and-drop!
+        if (ImGui::InputText("Path (.lua)", pathBuffer, sizeof(pathBuffer))) {
+            script->scriptPath = pathBuffer;
+        }
+
+        // Visual indicator so you know if the script successfully started during Play Mode
+        if (m_stageName == StageState::Play) {
+            if (script->hasStarted) {
+                ImGui::TextColored(ImVec4(0, 1, 0, 1), "Status: Running");
+            }
+            else {
+                ImGui::TextColored(ImVec4(1, 0, 0, 1), "Status: Error / Not Started");
+            }
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
     }
 
     ImGui::End();
