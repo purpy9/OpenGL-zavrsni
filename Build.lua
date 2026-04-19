@@ -1,3 +1,4 @@
+---@diagnostic disable: undefined-global
 workspace "OpenGL-zavrsni"
     architecture "x64"
     startproject "Editor"

@@ -1,0 +1,20 @@
+{
+    "workspace": {
+        "library": [
+            "Core/LuaAPI"
+        ]
+    },
+    "diagnostics": {
+        "disable": [
+            "lowercase-global"
+        ],
+        "globals": [
+            "Log",
+            "Input",
+            "Key",
+            "Time",
+            "Entity",
+            "Vector3"
+        ]
+    }
+}

@@ -1,3 +1,4 @@
+---@diagnostic disable: undefined-global
 project "Core"
    kind "StaticLib"
    language "C++"

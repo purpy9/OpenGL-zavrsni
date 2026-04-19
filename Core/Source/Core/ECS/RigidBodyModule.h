@@ -18,6 +18,8 @@ struct RigidBodyModule : public Module {
 	float mass = 1.0f;
 	float friction = 0.2f;
 	float restitution = 0.0f; // Bounciness (0.0 = thud, 1.0 = superball)
+	glm::vec3 velocity = glm::vec3(0.0f);
+	glm::vec3 appliedForce = glm::vec3(0.0f);
 
 	// Flag to tell our PhysicsProcess if we need to create this body in Jolt next frame
 	bool useCCD = false;

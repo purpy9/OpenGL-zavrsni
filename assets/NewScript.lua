@@ -1,18 +1,34 @@
--- spin_cube.lua
-speed = 2.0
-time = 0.0
+local speed = 10.0
 
+---@type Transform
+local transform = nil
+
+---@param entity Entity
 function OnStart(entity)
-    print("Script started on entity ID: " .. entity:GetID())
+    Log("Player Spawned!")
+    
+    -- Cache the Transform pointer ONCE
+    transform = entity:GetTransform()
+    
+    if transform == nil then
+        Log("WARNING: Player is missing a Transform module!")
+    end
 end
 
+---@param deltaTime number
+---@param entity Entity
 function OnUpdate(deltaTime, entity)
-    time = time + deltaTime
-    
-    -- Let's make the cube oscillate up and down
-    local currentPos = entity:GetPosition()
-    currentPos.x = math.cos(time * speed) * 2.0
-    currentPos.y = math.sin(time * speed) * 2.0
-    
-    entity:SetPosition(currentPos.x, currentPos.y, currentPos.z)
+    if transform == nil then return end
+
+    -- Input Movement!
+    local velX, velZ = 0, 0
+
+    if Input.IsKeyPressed(Key.W) then velZ = -speed * deltaTime end
+    if Input.IsKeyPressed(Key.S) then velZ = speed * deltaTime end
+    if Input.IsKeyPressed(Key.A) then velX = -speed * deltaTime end
+    if Input.IsKeyPressed(Key.D) then velX = speed * deltaTime end
+
+    -- Get current position, add velocity, and assign it back using .new()
+    local currentPos = transform.position
+    transform.position = Vector3.new(currentPos.x + velX, currentPos.y - velZ, currentPos.z)
 end

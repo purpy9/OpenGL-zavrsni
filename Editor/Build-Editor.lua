@@ -1,3 +1,4 @@
+---@diagnostic disable: undefined-global
 project "Editor"
    kind "ConsoleApp"
    language "C++"

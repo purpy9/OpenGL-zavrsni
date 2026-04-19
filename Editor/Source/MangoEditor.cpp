@@ -78,6 +78,8 @@ void MangoEditor::OnInit() {
         if (!error) MANGO_CORE_INFO << "Project Settings loaded successfully!" << "\n";
     }
 
+    GenerateVSCodeWorkspace();
+
     // 2. Initialize Asset System
     MANGO_CORE_INFO << "--- Registering Asset Loaders ---" << "\n";
     m_AssetManager.registerLoader(std::make_unique<GltfLoader>());
@@ -907,4 +909,58 @@ void MangoEditor::OnPrefabEdit(const PrefabEditEvent& event) {
 void MangoEditor::OnAssetSelected(const AssetSelectedEvent& event) {
     m_SelectedAssetPath = event.filepath;
     m_SelectedEntities.clear(); // Instantly switch UI focus from Entity to Asset!
+}
+
+#include <filesystem>
+#include <fstream>
+#include "Core/Engine/Logger.h"
+
+// Include Windows API so we can explicitly hide the folder
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+namespace fs = std::filesystem;
+
+void MangoEditor::GenerateVSCodeWorkspace() {
+    // 1. Define the target paths at the ROOT of the project
+    fs::path vscodeDir = ".vscode";
+    fs::path settingsFile = vscodeDir / "settings.json";
+
+    // 2. Ensure the .vscode directory exists
+    if (!fs::exists(vscodeDir)) {
+        fs::create_directories(vscodeDir);
+
+        // Explicitly tell Windows to hide the .vscode folder
+#ifdef _WIN32
+        SetFileAttributesA(vscodeDir.string().c_str(), FILE_ATTRIBUTE_HIDDEN);
+#endif
+    }
+
+    // 3. Generate the settings.json file
+    if (!fs::exists(settingsFile)) {
+        std::ofstream out(settingsFile);
+        if (out.is_open()) {
+            out << "{\n";
+
+            // Point IntelliSense to the Engine's API folder
+            out << "    \"Lua.workspace.library\": [\n";
+            out << "        \"Core/LuaAPI\"\n";
+            out << "    ],\n";
+
+            // Disable the annoying lowercase-global warning
+            out << "    \"Lua.diagnostics.disable\": [\n";
+            out << "        \"lowercase-global\"\n";
+            out << "    ],\n";
+
+            // Hide the Core/LuaAPI folder from the user's VS Code file explorer
+            out << "    \"files.exclude\": {\n";
+            out << "        \"Core/LuaAPI\": true\n";
+            out << "    }\n";
+
+            out << "}\n";
+            out.close();
+            MANGO_CORE_INFO << "Generated VS Code workspace settings at project root.";
+        }
+    }
 }

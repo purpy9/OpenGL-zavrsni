@@ -69,6 +69,8 @@ private:
 
 	void DrawLightGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer);
 
+	static void GenerateVSCodeWorkspace();
+
 	EventBus m_EventBus;
 	AssetManager m_AssetManager;
 	PanelManager m_PanelManager;
