@@ -7,7 +7,6 @@ local transform = nil
 function OnStart(entity)
     Log("Player Spawned!")
     
-    -- Cache the Transform pointer ONCE
     transform = entity:GetTransform()
     
     if transform == nil then
@@ -20,15 +19,19 @@ end
 function OnUpdate(deltaTime, entity)
     if transform == nil then return end
 
-    -- Input Movement!
-    local velX, velZ = 0, 0
+    -- Z is UP. Therefore, X is Left/Right, and Y is Forward/Backward.
+    local velX, velY = 0, 0
 
-    if Input.IsKeyPressed(Key.W) then velZ = -speed * deltaTime end
-    if Input.IsKeyPressed(Key.S) then velZ = speed * deltaTime end
+    -- Forward/Backward (Y-Axis)
+    -- If W still moves you backward after this, just swap the + and - here!
+    if Input.IsKeyPressed(Key.W) then velY = speed * deltaTime end
+    if Input.IsKeyPressed(Key.S) then velY = -speed * deltaTime end
+    
+    -- Left/Right (X-Axis)
     if Input.IsKeyPressed(Key.A) then velX = -speed * deltaTime end
     if Input.IsKeyPressed(Key.D) then velX = speed * deltaTime end
 
-    -- Get current position, add velocity, and assign it back using .new()
+    -- Apply X to X, Y to Y, and leave Z (Height) alone!
     local currentPos = transform.position
-    transform.position = Vector3.new(currentPos.x + velX, currentPos.y - velZ, currentPos.z)
+    transform.position = Vector3.new(currentPos.x + velX, currentPos.y + velY, currentPos.z)
 end

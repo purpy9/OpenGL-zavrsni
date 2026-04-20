@@ -83,4 +83,43 @@ namespace Mango {
             prevInner = currentInner;
         }
     }
+
+    void DebugRenderer::DrawFrustumGizmo(const glm::vec3& center, const glm::quat& rotation, float fovDeg, float aspect, float nearP, float farP, const glm::vec3& color) {
+        // OpenGL cameras look down the -Z axis natively
+        glm::vec3 forward = rotation * glm::vec3(0.0f, 0.0f, -1.0f);
+        glm::vec3 right = rotation * glm::vec3(1.0f, 0.0f, 0.0f);
+        glm::vec3 up = rotation * glm::vec3(0.0f, 1.0f, 0.0f);
+
+        float tanHalfFov = tan(glm::radians(fovDeg * 0.5f));
+        float nearH = nearP * tanHalfFov;
+        float nearW = nearH * aspect;
+        float farH = farP * tanHalfFov;
+        float farW = farH * aspect;
+
+        // Calculate the 4 corners of the Near Plane
+        glm::vec3 nc = center + forward * nearP;
+        glm::vec3 ntl = nc + (up * nearH) - (right * nearW);
+        glm::vec3 ntr = nc + (up * nearH) + (right * nearW);
+        glm::vec3 nbl = nc - (up * nearH) - (right * nearW);
+        glm::vec3 nbr = nc - (up * nearH) + (right * nearW);
+
+        // Calculate the 4 corners of the Far Plane
+        glm::vec3 fc = center + forward * farP;
+        glm::vec3 ftl = fc + (up * farH) - (right * farW);
+        glm::vec3 ftr = fc + (up * farH) + (right * farW);
+        glm::vec3 fbl = fc - (up * farH) - (right * farW);
+        glm::vec3 fbr = fc - (up * farH) + (right * farW);
+
+        // Draw Near Plane
+        DrawEngineLine(ntl, ntr, color); DrawEngineLine(ntr, nbr, color);
+        DrawEngineLine(nbr, nbl, color); DrawEngineLine(nbl, ntl, color);
+
+        // Draw Far Plane
+        DrawEngineLine(ftl, ftr, color); DrawEngineLine(ftr, fbr, color);
+        DrawEngineLine(fbr, fbl, color); DrawEngineLine(fbl, ftl, color);
+
+        // Draw Connecting Lines (The Pyramid edges)
+        DrawEngineLine(ntl, ftl, color); DrawEngineLine(ntr, ftr, color);
+        DrawEngineLine(nbl, fbl, color); DrawEngineLine(nbr, fbr, color);
+    }
 } // namespace Mango

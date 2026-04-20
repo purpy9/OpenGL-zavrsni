@@ -10,6 +10,12 @@
 
 #include <algorithm>
 #include <fstream>
+#include <cstdlib>
+
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 AssetBrowserPanel::AssetBrowserPanel(AssetManager& assetManager, EventBus& eventBus)
     : mAssetManager(assetManager), mEventBus(eventBus) {
@@ -136,8 +142,8 @@ void AssetBrowserPanel::renderAssetList() {
             }
 
             // ==========================================
-            // 2. DOUBLE CLICK TO OPEN SCENES & PREFABS
-            // ==========================================
+                        // 2. DOUBLE CLICK TO OPEN SCENES & PREFABS & SCRIPTS
+                        // ==========================================
             if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
                 std::string ext = entry.path().extension().string();
                 std::string standardizedPath = entry.path().string();
@@ -148,6 +154,27 @@ void AssetBrowserPanel::renderAssetList() {
                 }
                 else if (ext == ".prefab") {
                     mEventBus.Publish(PrefabEditEvent{ standardizedPath });
+                }
+                // ---> NEW: OPEN LUA SCRIPTS IN VS CODE <---
+                else if (ext == ".lua") {
+                    if (!IsVSCodeInstalled()) {
+                        MANGO_CORE_ERROR << "Failed to open script: Visual Studio Code is not installed or 'code' is not in PATH.";
+                        // Optional: You could also trigger an ImGui popup here alerting the user!
+                    }
+                    else {
+                        MANGO_CORE_INFO << "Launching VS Code for: " << filename;
+
+                #ifdef _WIN32
+                        // Windows: ShellExecuteA completely bypasses cmd.exe for a silent launch
+                        std::string params = "assets -g \"" + standardizedPath + "\"";
+                        ShellExecuteA(NULL, "open", "code", params.c_str(), NULL, SW_HIDE);
+                #else
+                        // Linux/macOS: The '&' runs it in the background, suppressing terminal hangs
+                        // '> /dev/null 2>&1' silences all stdout and stderr from leaking into your engine console
+                        std::string command = "code assets -g \"" + standardizedPath + "\" > /dev/null 2>&1 &";
+                        std::system(command.c_str());
+                #endif // !_WIN32
+                    }
                 }
             }
             // ---> NEW: SINGLE CLICK TO SELECT ASSET <---
@@ -262,4 +289,12 @@ std::string AssetBrowserPanel::getAssetTypeFromExtension(const std::string& extR
     if (std::find(scriptExts.begin(), scriptExts.end(), ext) != scriptExts.end()) return "Script";
 
     return "";
+}
+
+bool AssetBrowserPanel::IsVSCodeInstalled() {
+#ifdef _WIN32
+    return std::system("where code >nul 2>nul") == 0;
+#else
+    return std::system("which code > /dev/null 2>&1") == 0;
+#endif
 }

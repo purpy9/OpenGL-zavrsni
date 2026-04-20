@@ -10,6 +10,7 @@
 #include "Core/Editor/ClipboardManager.h"
 #include "Core/Editor/EditorCamera.h"
 #include "Core/Editor/ViewportPanel.h"
+#include "Core/Editor/GamePanel.h"
 #include "Core/Engine/Application.h"
 #include "Core/Engine/EventBus.h"
 #include "Core/Engine/ProjectSettings.h"
@@ -68,6 +69,7 @@ private:
 	void OnPrefabEdit(const PrefabEditEvent& event);
 
 	void DrawLightGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer);
+	void DrawCameraGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer);
 
 	static void GenerateVSCodeWorkspace();
 
@@ -86,6 +88,7 @@ private:
 	std::unique_ptr<PhysicsProcess> m_PhysicsProcess;
 	std::unique_ptr<GridRenderer> m_GridRenderer;
 	std::unique_ptr<Framebuffer> m_ViewportFBO;
+	std::unique_ptr<Framebuffer> m_GameFBO;
 	std::unique_ptr<ScriptProcess> m_ScriptProcess;
 	std::shared_ptr<Shader> m_MainShader;
 	std::shared_ptr<Shader> m_SolidColorShader;
@@ -111,6 +114,8 @@ private:
 	std::string m_CurrentAssetLoading = "";
 	std::string m_CurrentPrefabEditingPath = "";
 	std::string m_SelectedAssetPath = "";
+
+	bool m_IsGameWindowFocused = false;
 
 	struct AssetLoadingState {
 		std::vector<std::string> assetsToLoad;

@@ -9,6 +9,7 @@
 #include "../ECS/RigidBodyModule.h"
 #include "../ECS/ColliderModule.h"
 #include "../ECS/ScriptModule.h"
+#include "../ECS/CameraModule.h"
 #include "../Engine/Logger.h"
 #include "../Engine/TypeMeta.h"
 
@@ -38,6 +39,10 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
         }
         if (auto* l = entity->GetModule<LightModule>()) 
             dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
+
+        if (auto* cam = entity->GetModule<CameraModule>()) {
+            dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary };
+        }
 
         if (auto* rb = entity->GetModule<RigidBodyModule>()) 
             dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD };

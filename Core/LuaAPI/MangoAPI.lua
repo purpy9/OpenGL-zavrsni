@@ -1,114 +1,168 @@
 ---@diagnostic disable: missing-return
 -- MangoAPI.lua
--- EmmyLua type definitions for all C++ bindings exposed via ScriptGlue.
--- This file is NEVER executed at runtime — it exists solely for IDE autocomplete.
--- Keep this in sync with ScriptGlue.cpp whenever you add new bindings.
+-- EmmyLua type definitions for Mango Engine C++ bindings.
 
 --------------------------------------------------------------------------------
--- Vector3
+-- MATH & VECTORS
 --------------------------------------------------------------------------------
+
+---@class Vector2
+---@field x number
+---@field y number
+Vector2 = {}
+---@param x number
+---@param y number
+---@return Vector2
+function Vector2.new(x, y) end
 
 ---@class Vector3
 ---@field x number
 ---@field y number
 ---@field z number
-local Vector3 = {}
-
----Creates a new Vector3.
+Vector3 = {}
 ---@param x number
 ---@param y number
 ---@param z number
 ---@return Vector3
 function Vector3.new(x, y, z) end
 
+--------------------------------------------------------------------------------
+-- ENUMS
+--------------------------------------------------------------------------------
+
+---@class Key
+---@field W integer
+---@field A integer
+---@field S integer
+---@field D integer
+---@field Space integer
+---@field Escape integer
+Key = {}
+
+---@class MotionType
+---@field Static integer
+---@field Kinematic integer
+---@field Dynamic integer
+MotionType = {}
+
+---@class LightType
+---@field Directional integer
+---@field Point integer
+---@field Spot integer
+LightType = {}
 
 --------------------------------------------------------------------------------
--- Entity
--- Wraps LuaEntity (see LuaEntity.h). Every script receives 'self' as an Entity.
+-- COMPONENTS
+--------------------------------------------------------------------------------
+
+---@class Transform
+---@field position Vector3
+---@field scale Vector3
+---@field rotation Vector3 (Euler angles in degrees)
+Transform = {}
+
+---@class RigidBody
+---@field mass number
+---@field friction number
+---@field restitution number
+---@field velocity Vector3
+---@field appliedForce Vector3
+---@field motionType integer (Uses MotionType enum)
+---@field useCCD boolean
+RigidBody = {}
+
+---@class BoxCollider
+---@field offset Vector3
+---@field halfExtents Vector3
+---@field isTrigger boolean
+BoxCollider = {}
+
+---@class SphereCollider
+---@field offset Vector3
+---@field radius number
+---@field isTrigger boolean
+SphereCollider = {}
+
+---@class CapsuleCollider
+---@field offset Vector3
+---@field radius number
+---@field halfHeight number
+---@field isHorizontal boolean
+---@field isTrigger boolean
+CapsuleCollider = {}
+
+---@class Light
+---@field type integer (Uses LightType enum)
+---@field color Vector3
+---@field intensity number
+---@field enabled boolean
+---@field castShadows boolean
+---@field radius number
+Light = {}
+
+---@class Camera
+---@field fov number
+---@field nearPlane number
+---@field farPlane number
+---@field isPrimary boolean
+Camera = {}
+
+---@class AudioSource
+---@field volume number
+---@field pitch number
+---@field loop boolean
+---@field playOnAwake boolean
+---@field isSpatial boolean
+AudioSource = {}
+
+--------------------------------------------------------------------------------
+-- ENTITY API
 --------------------------------------------------------------------------------
 
 ---@class Entity
-local Entity = {}
+Entity = {}
 
 ---Returns the numeric ECS ID of this entity.
 ---@return integer
 function Entity:GetID() end
 
----Moves the entity to the given world-space position.
----@param x number
----@param y number
----@param z number
-function Entity:SetPosition(x, y, z) end
+---Returns the string name of this entity.
+---@return string
+function Entity:GetName() end
 
----Returns the entity's current world-space position.
----@return Vector3
-function Entity:GetPosition() end
-
----Sets the entity's Euler rotation (in degrees or radians — match your TransformModule convention).
----@param x number
----@param y number
----@param z number
-function Entity:SetRotation(x, y, z) end
-
----Directly sets the rigidbody's linear velocity, overwriting any existing velocity.
----Requires the entity to have a RigidBodyModule.
----@param x number
----@param y number
----@param z number
-function Entity:SetVelocity(x, y, z) end
-
----Adds an impulse/force to the rigidbody's accumulated force for this frame.
----Requires the entity to have a RigidBodyModule.
----@param x number
----@param y number
----@param z number
-function Entity:AddForce(x, y, z) end
-
----Searches the current stage for an entity with the given name.
----Returns an Entity handle, or an invalid entity if not found.
+---Finds an entity in the current stage by its name.
 ---@param name string
 ---@return Entity
-function Entity:FindEntityByName(name) end
+function Entity:Find(name) end
 
+---@return Transform
+function Entity:GetTransform() end
+---@return RigidBody
+function Entity:GetRigidBody() end
+---@return BoxCollider
+function Entity:GetBoxCollider() end
+---@return SphereCollider
+function Entity:GetSphereCollider() end
+---@return CapsuleCollider
+function Entity:GetCapsuleCollider() end
+---@return Light
+function Entity:GetLight() end
+---@return Camera
+function Entity:GetCamera() end
+---@return AudioSource
+function Entity:GetAudioSource() end
 
 --------------------------------------------------------------------------------
--- Time  (global table)
+-- GLOBAL SYSTEMS
 --------------------------------------------------------------------------------
+
+---@param message string
+function Log(message) end
 
 ---@class TimeTable
----Returns the number of seconds elapsed since the engine started (wraps glfwGetTime).
 ---@field GetElapsed fun(): number
 Time = {}
 
-
---------------------------------------------------------------------------------
--- Input  (global table)
---------------------------------------------------------------------------------
-
 ---@class InputTable
----Returns true if the given GLFW key is currently held down.
 ---@field IsKeyPressed fun(keycode: integer): boolean
 Input = {}
-
-
---------------------------------------------------------------------------------
--- Key  (enum table — maps friendly names to GLFW key codes)
---------------------------------------------------------------------------------
-
----@class KeyEnum
----@field W       integer
----@field A       integer
----@field S       integer
----@field D       integer
----@field Space   integer
----@field Escape  integer
-Key = {}
-
-
---------------------------------------------------------------------------------
--- Log  (global function)
---------------------------------------------------------------------------------
-
----Prints a message to the Mango engine console (prefixed with [Lua]).
----@param message string
-function Log(message) end

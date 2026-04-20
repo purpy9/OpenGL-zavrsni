@@ -38,6 +38,8 @@ namespace Mango {
 		void DrawSpotlightGizmo(const glm::vec3& pos, const glm::quat& rot, float length,
 			float innerCutOffDeg, float outerCutOffDeg, const glm::vec3& color);
 
+		void DrawFrustumGizmo(const glm::vec3& center, const glm::quat& rotation, float fovDeg, float aspect, float nearP, float farP, const glm::vec3& color);
+
 	private:
 		std::vector<DebugLineVertex> m_LineVertices;
 		std::vector<DebugLineVertex> m_TriangleVertices;

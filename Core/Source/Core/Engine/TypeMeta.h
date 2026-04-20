@@ -74,8 +74,7 @@ template <> struct glz::meta<RigidBodyDTO> { using T = RigidBodyDTO; static cons
 template <> struct glz::meta<BoxColliderDTO> { using T = BoxColliderDTO; static constexpr auto value = object("halfExtents", &T::halfExtents, "offset", &T::offset); };
 template <> struct glz::meta<SphereColliderDTO> { using T = SphereColliderDTO; static constexpr auto value = object("radius", &T::radius, "offset", &T::offset); };
 template <> struct glz::meta<CapsuleColliderDTO> { using T = CapsuleColliderDTO; static constexpr auto value = object("radius", &T::radius, "halfHeight", &T::halfHeight, "offset", &T::offset, "isHorizontal", &T::isHorizontal); };
-template <> struct glz::meta<CameraDTO> { using T = CameraDTO; static constexpr auto value = object("fov", &T::fov, "nearPlane", &T::nearPlane, "farPlane", &T::farPlane, "isPrimary", &T::isPrimary); };
-template <> struct glz::meta<AudioReceiverDTO> { using T = AudioReceiverDTO; static constexpr auto value = object("isActive", &T::isActive); };
+template <> struct glz::meta<CameraDTO> { using T = CameraDTO; static constexpr auto value = object("fov", &T::fov, "nearPlane", &T::nearPlane, "farPlane", &T::farPlane, "isPrimary", &T::isPrimary); };template <> struct glz::meta<AudioReceiverDTO> { using T = AudioReceiverDTO; static constexpr auto value = object("isActive", &T::isActive); };
 template <> struct glz::meta<AudioSourceDTO> { using T = AudioSourceDTO; static constexpr auto value = object("audioFilePath", &T::audioFilePath, "volume", &T::volume, "pitch", &T::pitch, "loop", &T::loop, "playOnAwake", &T::playOnAwake, "isSpatial", &T::isSpatial, "minDistance", &T::minDistance, "maxDistance", &T::maxDistance); };
 template <> struct glz::meta<ScriptDTO> { using T = ScriptDTO; static constexpr auto value = object("scriptPath", &T::filePath); };
 

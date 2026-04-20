@@ -1,0 +1,8 @@
+{
+    "Lua.workspace.library": [
+        "../Core/LuaAPI"
+    ],
+    "Lua.diagnostics.disable": [
+        "lowercase-global"
+    ]
+}

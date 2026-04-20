@@ -7,6 +7,10 @@
 class ScriptGlue {
 public:
     static void Register(sol::state& lua);
+    static void SetGameFocused(bool focused);
+
+private:
+    static bool s_IsGameFocused;
 };
 
 #endif // !SCRIPTGLUE_H

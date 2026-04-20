@@ -31,6 +31,9 @@ public:
 
 	void Draw(const Shader& shader) const;
 
+	const std::vector<Vertex>& GetVertices() const { return vertices; }
+	const std::vector<GLuint>& GetIndices() const { return indices; }
+
 private:
 	std::vector<Vertex> vertices;
 	std::vector<GLuint> indices;
@@ -43,6 +46,8 @@ public:
 	Model(std::shared_ptr<ModelAsset> asset);
 	void Draw(const Shader& shader) const;
 	const std::string& GetPath() const { return m_path; }
+
+	const std::vector<Mesh>& GetMeshes() const { return meshes; }
 
 private:
 	std::vector<Mesh> meshes;

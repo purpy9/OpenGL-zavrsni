@@ -42,6 +42,8 @@ void ScriptProcess::OnRuntimeStart(Stage& stage) {
                 if (!startResult.valid()) {
                     sol::error err = startResult;
                     MANGO_CORE_ERROR << "Lua Runtime Error (OnStart): " << err.what();
+                    script->hasStarted = false; // Don't run OnUpdate for broken scripts
+                    continue;
                 }
             }
 

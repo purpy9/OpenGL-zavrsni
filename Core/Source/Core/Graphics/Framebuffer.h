@@ -19,6 +19,9 @@ public:
 
 	unsigned int getColorAttachmentID() const;					//gets the ID of the color texture attachment
 
+	unsigned int getWidth() const { return m_Width; }
+	unsigned int getHeight() const { return m_Height; }
+
 
 private:
 	unsigned int m_FBO = 0;

@@ -45,6 +45,7 @@ private:
 	std::string getFileExtension(const std::string& path) const;
 	std::string getAssetTypeFromExtension(const std::string& ext) const;
 	ImVec4 getAssetTypeColor(const std::string& type) const;
+	static bool IsVSCodeInstalled();
 };
 
 #endif

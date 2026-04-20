@@ -29,6 +29,8 @@ public:
 	void Update(Stage& stage, float deltaTime, int collisionSteps, bool isPlaying);
 	void Shutdown();
 
+	void Clear();
+
 	void DrawDebugColliders(Stage& stage, const std::vector<EntityID>& selectedEntities);
 
 	void SetGravity(const glm::vec3& gravity);

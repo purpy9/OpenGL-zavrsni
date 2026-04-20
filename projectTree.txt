@@ -1,5 +1,5 @@
 Folder PATH listing
-Volume serial number is 50F8-BA90
+Volume serial number is 4642-C28E
 C:.
 ³   .gitignore
 ³   Build.lua
@@ -17,6 +17,7 @@ C:.
 ³       Cube.glb
 ³       Default_Lit.mat
 ³       diffuse.png
+³       new.lua
 ³       NewScript.lua
 ³       normal.png
 ³       roughness.png
@@ -1807,12 +1808,7 @@ C:.
 ³   ³   ³       ³   ³   InstallScripts.json
 ³   ³   ³       ³   ³   TargetDirectories.txt
 ³   ³   ³       ³   ³   
-³   ³   ³       ³   ÃÄÄÄ3caf16dfecdc33668291b55ea3e7df72
-³   ³   ³       ³   ³       generate.stamp.rule
-³   ³   ³       ³   ³       INSTALL_force.rule
-³   ³   ³       ³   ³       RUN_TESTS_force.rule
-³   ³   ³       ³   ³       
-³   ³   ³       ³   ÃÄÄÄ4.3.1
+³   ³   ³       ³   ÃÄÄÄ4.2.3
 ³   ³   ³       ³   ³   ³   CMakeCXXCompiler.cmake
 ³   ³   ³       ³   ³   ³   CMakeDetermineCompilerABI_CXX.bin
 ³   ³   ³       ³   ³   ³   CMakeRCCompiler.cmake
@@ -1851,7 +1847,13 @@ C:.
 ³   ³   ³       ³   ³   ³                   
 ³   ³   ³       ³   ³   ÀÄÄÄx64
 ³   ³   ³       ³   ³       ÀÄÄÄDebug
-³   ³   ³       ³   ÃÄÄÄc31790b3c920bf43dc34a063b19ca83b
+³   ³   ³       ³   ÃÄÄÄ49ad8fabb44d0b21b9445009ab81e55e
+³   ³   ³       ³   ³       generate.stamp.rule
+³   ³   ³       ³   ³       INSTALL_force.rule
+³   ³   ³       ³   ³       RUN_TESTS_force.rule
+³   ³   ³       ³   ³       
+³   ³   ³       ³   ÃÄÄÄCMakeScratch
+³   ³   ³       ³   ÃÄÄÄdc9d977f558c2a729d145e1bd2e9f2ef
 ³   ³   ³       ³   ³       HairApplyDeltaTransform.dxil.rule
 ³   ³   ³       ³   ³       HairApplyGlobalPose.dxil.rule
 ³   ³   ³       ³   ³       HairCalculateCollisionPlanes.dxil.rule
@@ -1870,7 +1872,6 @@ C:.
 ³   ³   ³       ³   ³       TestCompute.dxil.rule
 ³   ³   ³       ³   ³       TestCompute2.dxil.rule
 ³   ³   ³       ³   ³       
-³   ³   ³       ³   ÃÄÄÄCMakeScratch
 ³   ³   ³       ³   ÃÄÄÄExport
 ³   ³   ³       ³   ³   ÀÄÄÄcea1bc68d41896c5630c7e50fde4880c
 ³   ³   ³       ³   ³           JoltConfig-debug.cmake
@@ -1990,7 +1991,7 @@ C:.
 ³   ³   ³       ³       ³   ³   ³   InstallScripts.json
 ³   ³   ³       ³       ³   ³   ³   TargetDirectories.txt
 ³   ³   ³       ³       ³   ³   ³   
-³   ³   ³       ³       ³   ³   ÃÄÄÄ935ca437536d44350a4436232d4393d9
+³   ³   ³       ³       ³   ³   ÃÄÄÄ0d3e68ef593d3f498870be8e5ba66fee
 ³   ³   ³       ³       ³   ³   ³       generate.stamp.rule
 ³   ³   ³       ³       ³   ³   ³       
 ³   ³   ³       ³       ³   ³   ÀÄÄÄpkgRedirects

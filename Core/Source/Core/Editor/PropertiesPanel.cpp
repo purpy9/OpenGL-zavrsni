@@ -105,6 +105,14 @@ void PropertiesPanel::initializeModuleOptions() {
         });
 
     m_availableModules.push_back({
+        "Mesh Collider",
+        [](Entity* e) { e->AddModule<MeshColliderModule>(); },
+        [](Entity* e) { return e->HasModule<MeshColliderModule>(); },
+        [](Entity* e) {},
+        true
+        });
+
+    m_availableModules.push_back({
         "Audio Source",
         [](Entity* e) { e->AddModule<AudioSourceModule>(); },
         [](Entity* e) { return false; },
@@ -117,6 +125,14 @@ void PropertiesPanel::initializeModuleOptions() {
         [](Entity* e) { e->AddModule<ScriptModule>(); },
         [](Entity* e) { return e->HasModule<ScriptModule>(); },
         [](Entity* e) { e->RemoveModuleInstance(e->GetModule<ScriptModule>()); },
+        true
+        });
+
+    m_availableModules.push_back({
+        "Camera",
+        [](Entity* e) { e->AddModule<CameraModule>(); },
+        [](Entity* e) { return e->HasModule<CameraModule>(); },
+        [](Entity* e) {},
         true
         });
 }
@@ -315,14 +331,16 @@ void PropertiesPanel::Draw() {
         }
     }
 
-    // Camera
-    if (auto* cam = entity->GetModule<CameraModule>()) {
-        drawModuleHeader(entity, "Camera", true, [entity, cam]() { entity->RemoveModuleInstance(cam); });
+    // Camera (Singleton)
+    if (auto* camera = entity->GetModule<CameraModule>()) {
+        drawModuleHeader(entity, "Camera", true, [entity, camera]() { entity->RemoveModuleInstance(camera); });
 
-        ImGui::Checkbox("Is Primary", &cam->isPrimary);
-        ImGui::DragFloat("FOV", &cam->fov, 0.1f, 1.0f, 180.0f);
-        ImGui::DragFloat("Near Plane", &cam->nearPlane, 0.1f);
-        ImGui::DragFloat("Far Plane", &cam->farPlane, 1.0f);
+        ImGui::Checkbox("Primary Camera", &camera->isPrimary);
+        ImGui::DragFloat("FOV", &camera->fov, 0.5f, 1.0f, 179.0f, "%.1f deg");
+        ImGui::DragFloat("Near Plane", &camera->nearPlane, 0.1f, 0.001f, 100.0f);
+        ImGui::DragFloat("Far Plane", &camera->farPlane, 10.0f, 1.0f, 10000.0f);
+
+        ImGui::Separator();
     }
 
     // ==========================================
@@ -403,6 +421,7 @@ void PropertiesPanel::Draw() {
 
         ImGui::DragFloat3("Half Extents", &box->halfExtents[0], 0.1f, 0.01f);
         ImGui::DragFloat3("Offset", &box->offset[0], 0.1f);
+        ImGui::Checkbox("Is Sensor", &box->isSensor);
         ImGui::PopID();
     }
 
@@ -414,6 +433,7 @@ void PropertiesPanel::Draw() {
 
         ImGui::DragFloat("Radius", &sphere->radius, 0.1f, 0.01f);
         ImGui::DragFloat3("Offset", &sphere->offset[0], 0.1f);
+        ImGui::Checkbox("Is Sensor", &sphere->isSensor);
         ImGui::PopID();
     }
 
@@ -427,6 +447,19 @@ void PropertiesPanel::Draw() {
         ImGui::DragFloat("Half Height", &capsule->halfHeight, 0.1f, 0.01f);
         ImGui::DragFloat3("Offset", &capsule->offset[0], 0.1f);
         ImGui::Checkbox("Is Horizontal", &capsule->isHorizontal);
+        ImGui::Checkbox("Is Sensor", &capsule->isSensor);
+        ImGui::PopID();
+    }
+
+    // MESH COLLIDERS
+    int meshIndex = 0;
+    for (auto* meshCol : entity->GetModules<MeshColliderModule>()) {
+        ImGui::PushID(meshIndex++);
+        drawModuleHeader(entity, "Mesh Collider", true, [entity, meshCol]() { entity->RemoveModuleInstance(meshCol); });
+
+        ImGui::Checkbox("Is Sensor", &meshCol->isSensor);
+        ImGui::TextDisabled("Note: Mesh Colliders should only be used\nwith Static Motion Types.");
+
         ImGui::PopID();
     }
 

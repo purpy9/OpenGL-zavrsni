@@ -13,6 +13,8 @@
 #include "Core/Assets/PrefabSerializer.h"
 #include "Core/ECS/LightModule.h"
 #include "Core/ECS/RenderModule.h"
+#include "Core/ECS/CameraModule.h"
+#include "Core/ECS/ScriptGlue.h"
 #include "Core/Editor/ConsolePanel.h"
 #include "Core/Editor/HierarchyPanel.h"
 #include "Core/Editor/PropertiesPanel.h"
@@ -58,6 +60,7 @@ MangoEditor::~MangoEditor() {
 void MangoEditor::OnInit() {
     // 1. Initialize Render Systems (Safe to do here because OpenGL context is ready)
     m_ViewportFBO = std::make_unique<Framebuffer>(m_Width, m_Height);
+    m_GameFBO = std::make_unique<Framebuffer>(m_Width, m_Height);
     m_GridRenderer = std::make_unique<GridRenderer>();
     m_TransformProcess = std::make_unique<TransformProcess>();
     m_RenderProcess = std::make_unique<RenderProcess>();
@@ -140,6 +143,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
             m_PanelManager.RegisterPanel("assetBrowser",
                 std::make_unique<AssetBrowserPanel>(m_AssetManager, m_EventBus));
             m_PanelManager.RegisterPanel("console", std::make_unique<ConsolePanel>());
+            m_PanelManager.RegisterPanel("Game", std::make_unique<GamePanel>(m_Stage, *m_GameFBO, *m_RenderProcess, m_ProjectSettings));
 
             InitStage();
 
@@ -197,6 +201,12 @@ void MangoEditor::OnUpdate(float deltaTime) {
     else {
         m_AssetManager.Update();
 
+        if (Panel* gamePanel = m_PanelManager.GetPanel("Game")) {
+            m_IsGameWindowFocused = static_cast<GamePanel*>(gamePanel)->IsFocused();
+        }
+
+        ScriptGlue::SetGameFocused(m_IsGameWindowFocused);
+
         m_PhysicsAccumulator += deltaTime;
         if (m_PhysicsAccumulator > 0.25f) m_PhysicsAccumulator = 0.25f;
 
@@ -218,6 +228,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
         m_PhysicsProcess->DrawDebugColliders(m_Stage, m_SelectedEntities);
         DrawLightGizmos(m_Stage, m_SelectedEntities, m_PhysicsProcess->GetDebugRenderer());
+        DrawCameraGizmos(m_Stage, m_SelectedEntities, m_PhysicsProcess->GetDebugRenderer());
 
         bool forceAbort = ImGuizmo::IsUsing() || ImGuizmo::IsOver();
         bool isViewportHovered = false;
@@ -229,10 +240,12 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
         m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, isViewportHovered, forceAbort);
 
-        ProcessToolShortcuts();
-        ProcessClipboardShortcuts();
-        ProcessUndoRedoShortcuts();
-        ProcessSelectionShortcuts();
+        if (!m_IsGameWindowFocused) {
+            ProcessToolShortcuts();
+            ProcessClipboardShortcuts();
+            ProcessUndoRedoShortcuts();
+            ProcessSelectionShortcuts();
+        }
     }
 }
 
@@ -253,6 +266,7 @@ void MangoEditor::OnShutdown() {
     // Cleanup any specific editor memory here if necessary
     m_ModelCache.clear();
     m_AudioProcess->Shutdown();
+    m_PhysicsProcess->Clear();
     m_PhysicsProcess->Shutdown();
 
     if (m_ScriptProcess) {
@@ -545,6 +559,7 @@ void MangoEditor::CreateMainMenuBar() {
         if (ImGui::BeginMenu("File")) {
             if (ImGui::MenuItem("New Stage")) {
                 m_Stage.Clear();
+                m_PhysicsProcess->Clear();
                 m_SelectedEntities.clear();
                 m_CommandHistory.Clear();
                 InitStage();
@@ -670,35 +685,29 @@ void MangoEditor::CreateToolbar() {
     float buttonSize = ImGui::GetWindowHeight() - 8.0f;
     ImGui::SetCursorPosX((ImGui::GetWindowContentRegionMax().x * 0.5f) - (buttonSize * 2.0f));
 
-    // Play / Stop Logic
+    // FIX: Branch on STATE, not on button return value
     if (m_currentStageState == StageState::Edit) {
         if (ImGui::Button("PLAY", ImVec2(buttonSize * 2.0f, buttonSize))) {
             m_currentStageState = StageState::Play;
-
-            // 1. BACKUP THE STATE: Save a hidden temp file right before things move
             StageSerializer::Save(m_Stage, "assets/.temp_play_state.mango");
-
-            // 2. BOOT UP RUNTIME: Start the physics world and run Lua OnStart()
             m_ScriptProcess->OnRuntimeStart(m_Stage);
+            ImGui::SetWindowFocus("Game");
         }
     }
     else {
         if (ImGui::Button("STOP", ImVec2(buttonSize * 2.0f, buttonSize))) {
             m_currentStageState = StageState::Edit;
-
-            // 1. SHUTDOWN RUNTIME: Stop physics and Lua
             m_ScriptProcess->OnRuntimeStop();
-
-            // 2. RESTORE THE STATE: Clear the modified stage and reload the backup!
             m_Stage.Clear();
             m_SelectedEntities.clear();
+            m_PhysicsProcess->Clear();
             StageSerializer::Load(m_Stage, m_AssetManager, "assets/.temp_play_state.mango", m_EntityPendingModelLoad);
         }
     }
 
     ImGui::SameLine();
 
-    // Pause / Resume Logic
+    // Pause / Resume Logic (unchanged)
     if (m_currentStageState == StageState::Play) {
         if (ImGui::Button("PAUSE", ImVec2(buttonSize * 2.0f, buttonSize))) m_currentStageState = StageState::Pause;
     }
@@ -832,6 +841,40 @@ void MangoEditor::DrawLightGizmos(Stage& stage, const std::vector<EntityID>& sel
     }
 }
 
+void MangoEditor::DrawCameraGizmos(Stage& stage, const std::vector<EntityID>& selectedEntities, Mango::DebugRenderer* debugRenderer) {
+    if (!debugRenderer) return;
+
+    // Grab the GameFBO aspect ratio so the gizmo matches the Game Panel perfectly
+    float aspect = 16.0f / 9.0f; // Default fallback
+    if (m_GameFBO && m_GameFBO->getHeight() > 0) {
+        aspect = (float)m_GameFBO->getWidth() / (float)m_GameFBO->getHeight();
+    }
+
+    for (EntityID id : selectedEntities) {
+        Entity* entity = stage.GetEntity(id);
+        if (!entity) continue;
+
+        auto* transform = entity->GetModule<TransformModule>();
+        if (!transform) continue;
+
+        glm::vec3 worldPos(transform->WorldMatrix[3]);
+        glm::quat worldRot = glm::normalize(glm::quat_cast(transform->WorldMatrix));
+
+        for (auto* camera : entity->GetModules<CameraModule>()) {
+            // Draw a bright white/gray camera frustum
+            debugRenderer->DrawFrustumGizmo(
+                worldPos,
+                worldRot,
+                camera->fov,
+                aspect,
+                camera->nearPlane,
+                camera->farPlane,
+                glm::vec3(0.8f, 0.8f, 0.8f)
+            );
+        }
+    }
+}
+
 void MangoEditor::ProcessUndoRedoShortcuts() {
     // Only trigger if we aren't typing in a text box
     if (ImGui::GetIO().WantTextInput) return;
@@ -923,44 +966,35 @@ void MangoEditor::OnAssetSelected(const AssetSelectedEvent& event) {
 namespace fs = std::filesystem;
 
 void MangoEditor::GenerateVSCodeWorkspace() {
-    // 1. Define the target paths at the ROOT of the project
-    fs::path vscodeDir = ".vscode";
+    fs::path vscodeDir = "assets/.vscode";
     fs::path settingsFile = vscodeDir / "settings.json";
 
-    // 2. Ensure the .vscode directory exists
     if (!fs::exists(vscodeDir)) {
         fs::create_directories(vscodeDir);
 
-        // Explicitly tell Windows to hide the .vscode folder
 #ifdef _WIN32
+        // Explicitly tell Windows to hide the .vscode folder
         SetFileAttributesA(vscodeDir.string().c_str(), FILE_ATTRIBUTE_HIDDEN);
 #endif
     }
 
-    // 3. Generate the settings.json file
-    if (!fs::exists(settingsFile)) {
-        std::ofstream out(settingsFile);
-        if (out.is_open()) {
-            out << "{\n";
+    // Always overwrite/generate to ensure settings are up-to-date
+    std::ofstream out(settingsFile);
+    if (out.is_open()) {
+        out << "{\n";
 
-            // Point IntelliSense to the Engine's API folder
-            out << "    \"Lua.workspace.library\": [\n";
-            out << "        \"Core/LuaAPI\"\n";
-            out << "    ],\n";
+        // FIX: Point up one directory level because VS Code's root is now 'assets'
+        out << "    \"Lua.workspace.library\": [\n";
+        out << "        \"../Core/LuaAPI\"\n";
+        out << "    ],\n";
 
-            // Disable the annoying lowercase-global warning
-            out << "    \"Lua.diagnostics.disable\": [\n";
-            out << "        \"lowercase-global\"\n";
-            out << "    ],\n";
+        // Disable the annoying lowercase-global warning
+        out << "    \"Lua.diagnostics.disable\": [\n";
+        out << "        \"lowercase-global\"\n";
+        out << "    ]\n";
 
-            // Hide the Core/LuaAPI folder from the user's VS Code file explorer
-            out << "    \"files.exclude\": {\n";
-            out << "        \"Core/LuaAPI\": true\n";
-            out << "    }\n";
-
-            out << "}\n";
-            out.close();
-            MANGO_CORE_INFO << "Generated VS Code workspace settings at project root.";
-        }
+        out << "}\n";
+        out.close();
+        MANGO_CORE_INFO << "Generated VS Code workspace settings in assets/.vscode";
     }
 }
