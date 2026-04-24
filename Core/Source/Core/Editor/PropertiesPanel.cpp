@@ -271,6 +271,11 @@ void PropertiesPanel::Draw() {
         ImGui::DragFloat("Friction", &rb->friction, 0.05f, 0.0f, 1.0f);
         ImGui::DragFloat("Bounciness", &rb->restitution, 0.05f, 0.0f, 1.0f);
         ImGui::Checkbox("Continuous Collision (CCD)", &rb->useCCD);
+
+        ImGui::SeparatorText("Constraints");
+        ImGui::Checkbox("Freeze Rot X", &rb->freezeRotX); ImGui::SameLine();
+        ImGui::Checkbox("Freeze Rot Y", &rb->freezeRotY); ImGui::SameLine();
+        ImGui::Checkbox("Freeze Rot Z", &rb->freezeRotZ);
     }
 
 // Render

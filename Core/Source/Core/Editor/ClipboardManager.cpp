@@ -61,7 +61,6 @@ void ClipboardManager::CaptureHierarchy(Stage& stage, const std::vector<EntityID
 
         if (auto* t = entity->GetModule<TransformModule>()) dto.transform = TransformDTO{ t->GetPosition(), t->GetRotation(), t->GetScale(), INVALID_ENTITY_ID };
         if (auto* r = entity->GetModule<RenderModule>()) {
-            // THE FIX: Use the module's standardized path directly! No more asking the model!
             dto.render = RenderDTO();
             dto.render->modelPath = r->modelPath;
             dto.render->materialPath = r->materialPath;
@@ -70,11 +69,12 @@ void ClipboardManager::CaptureHierarchy(Stage& stage, const std::vector<EntityID
             dto.render->receivesShadows = r->receivesShadows;
         }
         if (auto* l = entity->GetModule<LightModule>()) dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
-        if (auto* rb = entity->GetModule<RigidBodyModule>()) dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD };
-        if (auto* bc = entity->GetModule<BoxColliderModule>()) dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset };
-        if (auto* sc = entity->GetModule<SphereColliderModule>()) dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset };
-        if (auto* cc = entity->GetModule<CapsuleColliderModule>()) dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal };
-        if (auto* cam = entity->GetModule<CameraModule>()) { dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary }; }
+        if (auto* rb = entity->GetModule<RigidBodyModule>()) dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD, rb->freezeRotX, rb->freezeRotY, rb->freezeRotZ };
+        if (auto* bc = entity->GetModule<BoxColliderModule>()) dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset, bc->isSensor };
+        if (auto* sc = entity->GetModule<SphereColliderModule>()) dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset, sc->isSensor };
+        if (auto* cc = entity->GetModule<CapsuleColliderModule>()) dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal, cc->isSensor };
+        if (auto* mc = entity->GetModule<MeshColliderModule>()) dto.meshCollider = MeshColliderDTO{ mc->isSensor };
+        if (auto* cam = entity->GetModule<CameraModule>()) dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary };
         if (auto* ar = entity->GetModule<AudioReceiverModule>()) dto.audioReceiver = AudioReceiverDTO{ ar->isActive };
         if (auto* as = entity->GetModule<AudioSourceModule>()) dto.audioSource = AudioSourceDTO{ as->audioFilePath, as->volume, as->pitch, as->loop, as->playOnAwake, as->isSpatial, as->minDistance, as->maxDistance };
         if (auto* sm = entity->GetModule<ScriptModule>()) dto.script = ScriptDTO{ sm->scriptPath };
@@ -162,16 +162,21 @@ std::vector<EntityID> ClipboardManager::Paste(Stage& stage, AssetManager& assetM
             rb.friction = dto.rigidBody->friction;
             rb.restitution = dto.rigidBody->restitution;
             rb.useCCD = dto.rigidBody->useCCD;
+            rb.freezeRotX = dto.rigidBody->freezeRotX;
+            rb.freezeRotY = dto.rigidBody->freezeRotY;
+            rb.freezeRotZ = dto.rigidBody->freezeRotZ;
         }
         if (dto.boxCollider) {
             auto& bc = newEntity->AddModule<BoxColliderModule>();
             bc.halfExtents = dto.boxCollider->halfExtents;
             bc.offset = dto.boxCollider->offset;
+            bc.isSensor = dto.boxCollider->isSensor;
         }
         if (dto.sphereCollider) {
             auto& sc = newEntity->AddModule<SphereColliderModule>();
             sc.radius = dto.sphereCollider->radius;
             sc.offset = dto.sphereCollider->offset;
+            sc.isSensor = dto.sphereCollider->isSensor;
         }
         if (dto.capsuleCollider) {
             auto& cc = newEntity->AddModule<CapsuleColliderModule>();
@@ -179,6 +184,11 @@ std::vector<EntityID> ClipboardManager::Paste(Stage& stage, AssetManager& assetM
             cc.halfHeight = dto.capsuleCollider->halfHeight;
             cc.offset = dto.capsuleCollider->offset;
             cc.isHorizontal = dto.capsuleCollider->isHorizontal;
+            cc.isSensor = dto.capsuleCollider->isSensor;
+        }
+        if (dto.meshCollider) {
+            auto& mc = newEntity->AddModule<MeshColliderModule>();
+            mc.isSensor = dto.meshCollider->isSensor;
         }
         if (dto.camera) {
             auto& cam = newEntity->AddModule<CameraModule>();
@@ -201,7 +211,7 @@ std::vector<EntityID> ClipboardManager::Paste(Stage& stage, AssetManager& assetM
         }
 
         if (dto.script) {
-            auto& sm = newEntity->AddModule<ScriptModule>(); // or newEntity->AddModule
+            auto& sm = newEntity->AddModule<ScriptModule>();
             sm.scriptPath = dto.script->filePath;
         }
 

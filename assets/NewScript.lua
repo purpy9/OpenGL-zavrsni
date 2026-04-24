@@ -1,37 +1,57 @@
-local speed = 10.0
+local maxSpeed = 8.0
+local acceleration = 10.0
+local friction = 8.0
+local jumpForce = 10.0
 
----@type Transform
-local transform = nil
+---@type RigidBody
+local rb = nil
 
----@param entity Entity
 function OnStart(entity)
-    Log("Player Spawned!")
-    
-    transform = entity:GetTransform()
-    
-    if transform == nil then
-        Log("WARNING: Player is missing a Transform module!")
+    rb = entity:GetRigidbody()
+    if rb == nil then
+        Log("WARNING: Player is missing a RigidBody module!")
     end
 end
 
----@param deltaTime number
----@param entity Entity
 function OnUpdate(deltaTime, entity)
-    if transform == nil then return end
+    if rb == nil then return end
 
-    -- Z is UP. Therefore, X is Left/Right, and Y is Forward/Backward.
-    local velX, velY = 0, 0
+    -- 1. Get raw input
+    local inputDir = Vector3.new(0, 0, 0)
+    if Input.IsKeyPressed(Key.W) then inputDir.y = 1 end
+    if Input.IsKeyPressed(Key.S) then inputDir.y = -1 end
+    if Input.IsKeyPressed(Key.A) then inputDir.x = -1 end
+    if Input.IsKeyPressed(Key.D) then inputDir.x = 1 end
 
-    -- Forward/Backward (Y-Axis)
-    -- If W still moves you backward after this, just swap the + and - here!
-    if Input.IsKeyPressed(Key.W) then velY = speed * deltaTime end
-    if Input.IsKeyPressed(Key.S) then velY = -speed * deltaTime end
+    -- 2. Normalize input to prevent diagonal speed boosting
+    inputDir = inputDir:Normalized()
+
+    -- 3. Calculate target speeds
+    local targetVelX = inputDir.x * maxSpeed
+    local targetVelY = inputDir.y * maxSpeed
+
+    -- 4. Apply smooth acceleration & friction to X and Y
+    local currentVel = rb.velocity
+    local newX, newY = 0, 0
+
+    if inputDir:Length() > 0.1 then
+        -- Accelerating
+        newX = currentVel.x + (targetVelX - currentVel.x) * acceleration * deltaTime
+        newY = currentVel.y + (targetVelY - currentVel.y) * acceleration * deltaTime
+    else
+        -- Stopping (Friction)
+        newX = currentVel.x + (0 - currentVel.x) * 2 * friction * deltaTime
+        newY = currentVel.y + (0 - currentVel.y) * 2 * friction * deltaTime
+    end
+
+    -- 5. Jump Logic (Keep Z untouched unless jumping!)
+    local newZ = currentVel.z
     
-    -- Left/Right (X-Axis)
-    if Input.IsKeyPressed(Key.A) then velX = -speed * deltaTime end
-    if Input.IsKeyPressed(Key.D) then velX = speed * deltaTime end
+    -- Only allow jump if the Z velocity is basically 0 (meaning we are on the ground)
+    if Input.IsKeyPressed(Key.Space) and math.abs(newZ) < 0.1 then
+        newZ = jumpForce
+    end
 
-    -- Apply X to X, Y to Y, and leave Z (Height) alone!
-    local currentPos = transform.position
-    transform.position = Vector3.new(currentPos.x + velX, currentPos.y + velY, currentPos.z)
+    -- 6. Apply back to Physics Engine
+    rb.velocity = Vector3.new(newX, newY, newZ)
 end

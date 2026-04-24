@@ -24,7 +24,6 @@ void PrefabSerializer::Save(Entity* rootEntity, const std::string& filepath) {
 
     if (auto* t = rootEntity->GetModule<TransformModule>()) dto.transform = TransformDTO{ t->GetPosition(), t->GetRotation(), t->GetScale(), INVALID_ENTITY_ID };
     if (auto* r = rootEntity->GetModule<RenderModule>()) {
-        // THE FIX: Use the module's standardized path directly! No more asking the model!
         dto.render = RenderDTO();
         dto.render->modelPath = r->modelPath;
         dto.render->materialPath = r->materialPath;
@@ -33,10 +32,11 @@ void PrefabSerializer::Save(Entity* rootEntity, const std::string& filepath) {
         dto.render->receivesShadows = r->receivesShadows;
     }
     if (auto* l = rootEntity->GetModule<LightModule>()) dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
-    if (auto* rb = rootEntity->GetModule<RigidBodyModule>()) dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD };
-    if (auto* bc = rootEntity->GetModule<BoxColliderModule>()) dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset };
-    if (auto* sc = rootEntity->GetModule<SphereColliderModule>()) dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset };
-    if (auto* cc = rootEntity->GetModule<CapsuleColliderModule>()) dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal };
+    if (auto* rb = rootEntity->GetModule<RigidBodyModule>()) dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD, rb->freezeRotX, rb->freezeRotY, rb->freezeRotZ };
+    if (auto* bc = rootEntity->GetModule<BoxColliderModule>()) dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset, bc->isSensor };
+    if (auto* sc = rootEntity->GetModule<SphereColliderModule>()) dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset, sc->isSensor };
+    if (auto* cc = rootEntity->GetModule<CapsuleColliderModule>()) dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal, cc->isSensor };
+    if (auto* mc = rootEntity->GetModule<MeshColliderModule>()) dto.meshCollider = MeshColliderDTO{ mc->isSensor };
     if (auto* cam = rootEntity->GetModule<CameraModule>()) dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary };
     if (auto* ar = rootEntity->GetModule<AudioReceiverModule>()) dto.audioReceiver = AudioReceiverDTO{ ar->isActive };
     if (auto* as = rootEntity->GetModule<AudioSourceModule>()) dto.audioSource = AudioSourceDTO{ as->audioFilePath, as->volume, as->pitch, as->loop, as->playOnAwake, as->isSpatial, as->minDistance, as->maxDistance };
@@ -70,12 +70,9 @@ EntityID PrefabSerializer::Load(Stage& stage, AssetManager& assetManager, const 
         r.visible = dto.render->visible;
         r.castsShadows = dto.render->castsShadows;
         r.receivesShadows = dto.render->receivesShadows;
-        r.materialPath = dto.render->materialPath; // <--- THE FIX: Load the material path!
+        r.materialPath = dto.render->materialPath;
         r.modelPath = dto.render->modelPath;
-
-        if (!dto.render->modelPath.empty()) {
-            assetManager.loadAsset(dto.render->modelPath);
-        }
+        if (!dto.render->modelPath.empty()) assetManager.loadAsset(dto.render->modelPath);
     }
     if (dto.light) {
         auto& l = entity->AddModule<LightModule>();
@@ -95,16 +92,21 @@ EntityID PrefabSerializer::Load(Stage& stage, AssetManager& assetManager, const 
         rb.friction = dto.rigidBody->friction;
         rb.restitution = dto.rigidBody->restitution;
         rb.useCCD = dto.rigidBody->useCCD;
+        rb.freezeRotX = dto.rigidBody->freezeRotX;
+        rb.freezeRotY = dto.rigidBody->freezeRotY;
+        rb.freezeRotZ = dto.rigidBody->freezeRotZ;
     }
     if (dto.boxCollider) {
         auto& bc = entity->AddModule<BoxColliderModule>();
         bc.halfExtents = dto.boxCollider->halfExtents;
         bc.offset = dto.boxCollider->offset;
+        bc.isSensor = dto.boxCollider->isSensor;
     }
     if (dto.sphereCollider) {
         auto& sc = entity->AddModule<SphereColliderModule>();
         sc.radius = dto.sphereCollider->radius;
         sc.offset = dto.sphereCollider->offset;
+        sc.isSensor = dto.sphereCollider->isSensor;
     }
     if (dto.capsuleCollider) {
         auto& cc = entity->AddModule<CapsuleColliderModule>();
@@ -112,6 +114,11 @@ EntityID PrefabSerializer::Load(Stage& stage, AssetManager& assetManager, const 
         cc.halfHeight = dto.capsuleCollider->halfHeight;
         cc.offset = dto.capsuleCollider->offset;
         cc.isHorizontal = dto.capsuleCollider->isHorizontal;
+        cc.isSensor = dto.capsuleCollider->isSensor;
+    }
+    if (dto.meshCollider) {
+        auto& mc = entity->AddModule<MeshColliderModule>();
+        mc.isSensor = dto.meshCollider->isSensor;
     }
     if (dto.camera) {
         auto& cam = entity->AddModule<CameraModule>();
@@ -133,7 +140,7 @@ EntityID PrefabSerializer::Load(Stage& stage, AssetManager& assetManager, const 
         as.maxDistance = dto.audioSource->maxDistance;
     }
     if (dto.script) {
-        auto& sm = entity->AddModule<ScriptModule>(); // or newEntity->AddModule
+        auto& sm = entity->AddModule<ScriptModule>();
         sm.scriptPath = dto.script->filePath;
     }
 

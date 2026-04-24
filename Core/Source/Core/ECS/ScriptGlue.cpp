@@ -17,12 +17,22 @@ void ScriptGlue::Register(sol::state& lua) {
     // 1. MATH
     lua.new_usertype<glm::vec2>("Vector2",
         sol::constructors<glm::vec2(), glm::vec2(float, float)>(),
-        "x", &glm::vec2::x, "y", &glm::vec2::y
+        "x", &glm::vec2::x, "y", &glm::vec2::y,
+        "Normalized", [](const glm::vec2& v) {
+            float len = glm::length(v);
+            return len > 0.0001f ? v / len : glm::vec2(0.0f);
+        },
+        "Length", [](const glm::vec2& v) { return glm::length(v); }
     );
 
     lua.new_usertype<glm::vec3>("Vector3",
         sol::constructors<glm::vec3(), glm::vec3(float, float, float)>(),
-        "x", &glm::vec3::x, "y", &glm::vec3::y, "z", &glm::vec3::z
+        "x", &glm::vec3::x, "y", &glm::vec3::y, "z", &glm::vec3::z,
+        "Normalized", [](const glm::vec3& v) {
+            float len = glm::length(v);
+            return len > 0.0001f ? v / len : glm::vec3(0.0f);
+        },
+        "Length", [](const glm::vec3& v) { return glm::length(v); }
     );
 
     // 2. ENGINE SYSTEMS
@@ -60,7 +70,10 @@ void ScriptGlue::Register(sol::state& lua) {
     lua.new_usertype<RigidBodyModule>("RigidBody",
         "mass", &RigidBodyModule::mass, "friction", &RigidBodyModule::friction, "restitution", &RigidBodyModule::restitution,
         "velocity", &RigidBodyModule::velocity, "appliedForce", &RigidBodyModule::appliedForce,
-        "motionType", &RigidBodyModule::motionType, "useCCD", &RigidBodyModule::useCCD
+        "motionType", &RigidBodyModule::motionType, "useCCD", &RigidBodyModule::useCCD,
+        "freezeRotX", &RigidBodyModule::freezeRotX,
+        "freezeRotY", &RigidBodyModule::freezeRotY,
+        "freezeRotZ", &RigidBodyModule::freezeRotZ
     );
 
     lua.new_usertype<BoxColliderModule>("BoxCollider", "offset", &BoxColliderModule::offset, "halfExtents", &BoxColliderModule::halfExtents, "isSensor", &BoxColliderModule::isSensor);
@@ -125,6 +138,26 @@ void ScriptGlue::Register(sol::state& lua) {
         "GetAudioSource", [](LuaEntity& e) -> AudioSourceModule* {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
             return ent ? ent->GetModule<AudioSourceModule>() : nullptr;
+        },
+        "GetTriggerEnters", [](LuaEntity& e) {
+            std::vector<LuaEntity> entities;
+            auto* rb = e.GetStage()->GetEntity(e.GetID())->GetModule<RigidBodyModule>();
+            if (rb) {
+                for (EntityID id : rb->triggerEnters) {
+                    entities.push_back(LuaEntity(id, e.GetStage()));
+                }
+            }
+            return entities; // Sol2 automatically converts std::vector to a Lua table array!
+        },
+        "GetTriggerExits", [](LuaEntity& e) {
+            std::vector<LuaEntity> entities;
+            auto* rb = e.GetStage()->GetEntity(e.GetID())->GetModule<RigidBodyModule>();
+            if (rb) {
+                for (EntityID id : rb->triggerExits) {
+                    entities.push_back(LuaEntity(id, e.GetStage()));
+                }
+            }
+            return entities;
         }
     );
 }

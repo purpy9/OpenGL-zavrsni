@@ -18,18 +18,14 @@
 void StageSerializer::Save(Stage& stage, const std::string& filepath) {
     StageSaveData saveData;
 
-    // Loop through EVERY entity in the stage
     for (const auto& [id, entity] : stage.GetEntities()) {
         if (!entity) continue;
 
         EntityDTO dto;
         dto.name = entity->GetName();
 
-        if (auto* t = entity->GetModule<TransformModule>())
-            dto.transform = TransformDTO{ t->GetPosition(), t->GetRotation(), t->GetScale(), t->Parent };
-
+        if (auto* t = entity->GetModule<TransformModule>()) dto.transform = TransformDTO{ t->GetPosition(), t->GetRotation(), t->GetScale(), t->Parent };
         if (auto* r = entity->GetModule<RenderModule>()) {
-            // THE FIX: Use the module's standardized path directly! No more asking the model!
             dto.render = RenderDTO();
             dto.render->modelPath = r->modelPath;
             dto.render->materialPath = r->materialPath;
@@ -37,39 +33,22 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
             dto.render->castsShadows = r->castsShadows;
             dto.render->receivesShadows = r->receivesShadows;
         }
-        if (auto* l = entity->GetModule<LightModule>()) 
-            dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
-
-        if (auto* cam = entity->GetModule<CameraModule>()) {
-            dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary };
-        }
-
-        if (auto* rb = entity->GetModule<RigidBodyModule>()) 
-            dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD };
-
-        if (auto* bc = entity->GetModule<BoxColliderModule>()) 
-            dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset };
-
-        if (auto* sc = entity->GetModule<SphereColliderModule>()) 
-            dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset };
-
-        if (auto* cc = entity->GetModule<CapsuleColliderModule>()) 
-            dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal };
-
-        if (auto* sm = entity->GetModule<ScriptModule>())
-            dto.script = ScriptDTO{ sm->scriptPath };
+        if (auto* l = entity->GetModule<LightModule>()) dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
+        if (auto* cam = entity->GetModule<CameraModule>()) dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary };
+        if (auto* rb = entity->GetModule<RigidBodyModule>()) dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD, rb->freezeRotX, rb->freezeRotY, rb->freezeRotZ };
+        if (auto* bc = entity->GetModule<BoxColliderModule>()) dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset, bc->isSensor };
+        if (auto* sc = entity->GetModule<SphereColliderModule>()) dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset, sc->isSensor };
+        if (auto* cc = entity->GetModule<CapsuleColliderModule>()) dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal, cc->isSensor };
+        if (auto* mc = entity->GetModule<MeshColliderModule>()) dto.meshCollider = MeshColliderDTO{ mc->isSensor };
+        if (auto* sm = entity->GetModule<ScriptModule>()) dto.script = ScriptDTO{ sm->scriptPath };
 
         saveData.entities.push_back(dto);
     }
 
     std::string buffer;
     auto err = glz::write_file_json(saveData, filepath, buffer);
-    if (err) {
-        MANGO_CORE_ERROR << "Failed to save Stage to: " << filepath;
-    }
-    else {
-        MANGO_CORE_INFO << "Successfully saved Stage to: " << filepath;
-    }
+    if (err) MANGO_CORE_ERROR << "Failed to save Stage to: " << filepath;
+    else MANGO_CORE_INFO << "Successfully saved Stage to: " << filepath;
 }
 
 void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::string& filepath, EntityID& pendingModelTracker) {
@@ -82,22 +61,17 @@ void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::
         return;
     }
 
-    // Optional: Clear existing stage here before loading new entities!
-    // For now, it just spawns them into the current scene.
-
     std::vector<Entity*> createdEntities;
 
-    // 1. Recreate entities
     for (const auto& dto : loadData.entities) {
         Entity* entity = stage.CreateEntity(dto.name);
         createdEntities.push_back(entity);
 
         if (dto.transform) {
-            auto* t = entity->GetModule<TransformModule>(); // Already added by CreateEntity
+            auto* t = entity->GetModule<TransformModule>();
             t->SetPosition(dto.transform->position);
             t->SetRotation(dto.transform->rotation);
             t->SetScale(dto.transform->scale);
-            // Note: Hierarchy parenting would be applied in a second pass if IDs were preserved!
         }
         if (dto.render) {
             auto& r = entity->AddModule<RenderModule>();
@@ -106,10 +80,7 @@ void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::
             r.receivesShadows = dto.render->receivesShadows;
             r.materialPath = dto.render->materialPath;
             r.modelPath = dto.render->modelPath;
-
-            if (!dto.render->modelPath.empty()) {
-                assetManager.loadAsset(dto.render->modelPath);
-            }
+            if (!dto.render->modelPath.empty()) assetManager.loadAsset(dto.render->modelPath);
         }
         if (dto.light) {
             auto& l = entity->AddModule<LightModule>();
@@ -129,16 +100,21 @@ void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::
             rb.friction = dto.rigidBody->friction;
             rb.restitution = dto.rigidBody->restitution;
             rb.useCCD = dto.rigidBody->useCCD;
+            rb.freezeRotX = dto.rigidBody->freezeRotX;
+            rb.freezeRotY = dto.rigidBody->freezeRotY;
+            rb.freezeRotZ = dto.rigidBody->freezeRotZ;
         }
         if (dto.boxCollider) {
             auto& bc = entity->AddModule<BoxColliderModule>();
             bc.halfExtents = dto.boxCollider->halfExtents;
             bc.offset = dto.boxCollider->offset;
+            bc.isSensor = dto.boxCollider->isSensor;
         }
         if (dto.sphereCollider) {
             auto& sc = entity->AddModule<SphereColliderModule>();
             sc.radius = dto.sphereCollider->radius;
             sc.offset = dto.sphereCollider->offset;
+            sc.isSensor = dto.sphereCollider->isSensor;
         }
         if (dto.capsuleCollider) {
             auto& cc = entity->AddModule<CapsuleColliderModule>();
@@ -146,12 +122,16 @@ void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::
             cc.halfHeight = dto.capsuleCollider->halfHeight;
             cc.offset = dto.capsuleCollider->offset;
             cc.isHorizontal = dto.capsuleCollider->isHorizontal;
+            cc.isSensor = dto.capsuleCollider->isSensor;
+        }
+        if (dto.meshCollider) {
+            auto& mc = entity->AddModule<MeshColliderModule>();
+            mc.isSensor = dto.meshCollider->isSensor;
         }
         if (dto.script) {
-            auto& sm = entity->AddModule<ScriptModule>(); // or newEntity->AddModule
+            auto& sm = entity->AddModule<ScriptModule>();
             sm.scriptPath = dto.script->filePath;
         }
     }
-
     MANGO_CORE_INFO << "Successfully loaded Stage: " << filepath;
 }
