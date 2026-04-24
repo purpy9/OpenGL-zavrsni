@@ -203,11 +203,7 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
         ScriptGlue::SetGameFocused(m_IsGameWindowFocused);
 
-        // ==============================================================
-        // ARCHITECTURAL FIX: EXECUTION ORDER
-        // Transforms MUST update before Physics so that UI Gizmo changes 
-        // from the previous frame's render are properly baked into the WorldMatrix.
-        // ==============================================================
+        // 1. Bake UI Gizmo changes into the world matrix before Physics
         m_TransformProcess->Update(m_Stage, deltaTime);
 
         m_PhysicsAccumulator += deltaTime;
@@ -225,6 +221,10 @@ void MangoEditor::OnUpdate(float deltaTime) {
             m_ScriptProcess->Update(m_Stage, deltaTime);
         }
 
+        // 2. CRITICAL FIX: Bake Physics & Script changes! 
+        // This ensures child objects (like Cameras) instantly follow their physics parents without stuttering.
+        m_TransformProcess->Update(m_Stage, deltaTime);
+
         // Normal Editor Loop Updates
         m_AudioProcess->Update(m_Stage, m_EditorCamera.GetPosition(), m_EditorCamera.GetFront(), m_EditorCamera.GetUp());
 
@@ -237,6 +237,12 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
         if (Panel* vpPanel = m_PanelManager.GetPanel("viewport")) {
             isViewportHovered = static_cast<ViewportPanel*>(vpPanel)->IsHovered();
+        }
+
+        // 3. CRITICAL FIX: Prevent Editor Camera from moving while Game Panel is focused
+        if (m_IsGameWindowFocused) {
+            isViewportHovered = false;
+            forceAbort = true;
         }
 
         m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, isViewportHovered, forceAbort);

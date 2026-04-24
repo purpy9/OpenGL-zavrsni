@@ -25,6 +25,7 @@ private:
     RenderProcess& m_renderProcess;
     ProjectSettings& m_projectSettings;
     bool m_isFocused = false;
+    int m_currentAspectIndex = 0;
 };
 
 #endif // !GAMEPANEL_H

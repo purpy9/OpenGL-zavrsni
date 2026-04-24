@@ -10,6 +10,7 @@
 #include "../ECS/ColliderModule.h"
 #include "../ECS/ScriptModule.h"
 #include "../ECS/CameraModule.h"
+#include "../ECS/AudioModules.h"
 #include "../Engine/Logger.h"
 #include "../Engine/TypeMeta.h"
 
@@ -40,6 +41,8 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
         if (auto* sc = entity->GetModule<SphereColliderModule>()) dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset, sc->isSensor };
         if (auto* cc = entity->GetModule<CapsuleColliderModule>()) dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal, cc->isSensor };
         if (auto* mc = entity->GetModule<MeshColliderModule>()) dto.meshCollider = MeshColliderDTO{ mc->isSensor };
+        if (auto* ar = entity->GetModule<AudioReceiverModule>()) dto.audioReceiver = AudioReceiverDTO{ ar->isActive };
+        if (auto* as = entity->GetModule<AudioSourceModule>()) dto.audioSource = AudioSourceDTO{ as->audioFilePath, as->volume, as->pitch, as->loop, as->playOnAwake, as->isSpatial, as->minDistance, as->maxDistance };
         if (auto* sm = entity->GetModule<ScriptModule>()) dto.script = ScriptDTO{ sm->scriptPath };
 
         saveData.entities.push_back(dto);
@@ -61,11 +64,8 @@ void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::
         return;
     }
 
-    std::vector<Entity*> createdEntities;
-
     for (const auto& dto : loadData.entities) {
         Entity* entity = stage.CreateEntity(dto.name);
-        createdEntities.push_back(entity);
 
         if (dto.transform) {
             auto* t = entity->GetModule<TransformModule>();
@@ -127,6 +127,25 @@ void StageSerializer::Load(Stage& stage, AssetManager& assetManager, const std::
         if (dto.meshCollider) {
             auto& mc = entity->AddModule<MeshColliderModule>();
             mc.isSensor = dto.meshCollider->isSensor;
+        }
+        if (dto.camera) {
+            auto& cam = entity->AddModule<CameraModule>();
+            cam.fov = dto.camera->fov;
+            cam.nearPlane = dto.camera->nearPlane;
+            cam.farPlane = dto.camera->farPlane;
+            cam.isPrimary = dto.camera->isPrimary;
+        }
+        if (dto.audioReceiver) entity->AddModule<AudioReceiverModule>().isActive = dto.audioReceiver->isActive;
+        if (dto.audioSource) {
+            auto& as = entity->AddModule<AudioSourceModule>();
+            as.audioFilePath = dto.audioSource->audioFilePath;
+            as.volume = dto.audioSource->volume;
+            as.pitch = dto.audioSource->pitch;
+            as.loop = dto.audioSource->loop;
+            as.playOnAwake = dto.audioSource->playOnAwake;
+            as.isSpatial = dto.audioSource->isSpatial;
+            as.minDistance = dto.audioSource->minDistance;
+            as.maxDistance = dto.audioSource->maxDistance;
         }
         if (dto.script) {
             auto& sm = entity->AddModule<ScriptModule>();

@@ -1,4 +1,4 @@
-#include "GamePanel.h"
+    #include "GamePanel.h"
 #include "imgui.h"
 
 #include "../Graphics/Framebuffer.h"
@@ -13,65 +13,57 @@ GamePanel::GamePanel(Stage& stage, Framebuffer& gameFBO, RenderProcess& renderPr
 }
 
 void GamePanel::Draw() {
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    ImGui::Begin(GetPanelName());
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::Begin("Game");
 
     m_isFocused = ImGui::IsWindowFocused();
-    ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
 
-    if (viewportPanelSize.x > 0.0f && viewportPanelSize.y > 0.0f) {
+    // 1. Draw the Aspect Ratio dropdown bar at the top
+    const char* aspects[] = { "Free Aspect", "16:9 (FHD/4K)", "21:9 (Ultrawide)", "4:3 (Classic)" };
 
-        // 1. Resize your FBO using your lowercase method
-        m_gameFBO.resize((unsigned int)viewportPanelSize.x, (unsigned int)viewportPanelSize.y);
-        m_gameFBO.bind();
+    ImGui::SetCursorPos(ImVec2(10, 5)); // Slight padding for the combo box
+    ImGui::PushItemWidth(150);
+    ImGui::Combo("##Aspect", &m_currentAspectIndex, aspects, 4);
+    ImGui::PopItemWidth();
 
-        // Protect OpenGL state from ImGui (Just like in ViewportPanel)
-        glEnable(GL_DEPTH_TEST);
-        glDepthMask(GL_TRUE);
-        glDepthFunc(GL_LEQUAL);
-        glDisable(GL_BLEND);
-        glEnable(GL_CULL_FACE);
-        glCullFace(GL_BACK);
+    // Move cursor down below the combo box
+    ImGui::SetCursorPosY(35.0f);
 
-        // 2. Find the Primary Camera
-        Entity* primaryCameraEntity = nullptr;
-        for (auto& [id, entity] : m_stage.GetEntities()) {
-            auto* cam = entity->GetModule<CameraModule>();
-            if (cam && cam->isPrimary) {
-                primaryCameraEntity = entity.get();
-                break;
-            }
-        }
+    // 2. Calculate the available rendering area
+    ImVec2 avail = ImGui::GetContentRegionAvail();
 
-        // 3. Render the Scene
-        if (primaryCameraEntity) {
-            auto* camModule = primaryCameraEntity->GetModule<CameraModule>();
-            auto* transform = primaryCameraEntity->GetModule<TransformModule>();
+    float targetAspect = 0.0f;
+    if (m_currentAspectIndex == 1) targetAspect = 16.0f / 9.0f;
+    else if (m_currentAspectIndex == 2) targetAspect = 21.0f / 9.0f;
+    else if (m_currentAspectIndex == 3) targetAspect = 4.0f / 3.0f;
 
-            float aspect = viewportPanelSize.x / viewportPanelSize.y;
+    ImVec2 renderSize = avail;
 
-            glClearColor(m_projectSettings.graphics.clearColor.r, m_projectSettings.graphics.clearColor.g, m_projectSettings.graphics.clearColor.b, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    // 3. Letterboxing Logic
+    if (targetAspect > 0.0f && avail.y > 0.0f) {
+        float windowAspect = avail.x / avail.y;
 
-            m_renderProcess.Draw(
-                m_stage,
-                camModule->GetViewMatrix(transform->WorldMatrix),
-                camModule->GetProjection(aspect),
-                transform->GetPosition(),
-                m_projectSettings.graphics
-            );
+        if (windowAspect > targetAspect) {
+            // Window is too wide -> Pillarbox (bars on left and right)
+            renderSize.x = avail.y * targetAspect;
+            renderSize.y = avail.y;
         }
         else {
-            // If no camera exists, just draw a blank screen
-            glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+            // Window is too tall -> Letterbox (bars on top and bottom)
+            renderSize.x = avail.x;
+            renderSize.y = avail.x / targetAspect;
         }
+    }
 
-        m_gameFBO.unbind();
+    // 4. Center the image within the available space
+    ImVec2 cursorStart = ImGui::GetCursorPos();
+    cursorStart.x += (avail.x - renderSize.x) * 0.5f;
+    cursorStart.y += (avail.y - renderSize.y) * 0.5f;
+    ImGui::SetCursorPos(cursorStart);
 
-        // 4. Draw the FBO to ImGui
-        uint32_t textureID = m_gameFBO.getColorAttachmentID();
-        ImGui::Image((void*)(intptr_t)textureID, viewportPanelSize, ImVec2(0, 1), ImVec2(1, 0));
+    // Render the Framebuffer
+    if (m_gameFBO.getColorAttachmentID() != 0) {
+        ImGui::Image((void*)(intptr_t)m_gameFBO.getColorAttachmentID(), renderSize, ImVec2(0, 1), ImVec2(1, 0));
     }
 
     ImGui::End();
