@@ -109,7 +109,9 @@ void AssetManager::Update() {
 		uploadsAllowedThisFrame--;
 
 		// Finalize (Upload to GPU) on the Main Thread
-		bool success = mLoaders[item.extension]->finalize(item.asset);
+		auto loaderIt = mLoaders.find(item.extension);
+		if (loaderIt == mLoaders.end()) continue;
+		bool success = loaderIt->second->finalize(item.asset);
 
 		if (success) {
 			// Fully cache it
@@ -131,64 +133,6 @@ void AssetManager::Update() {
 			}
 		}
 	}
-}
-
-void AssetManager::loadAsset(const std::string& path) {
-	loadAssetAsync(path);
-	/*
-	// Normalize path to canonical form for better caching
-	std::string standardizedPath = path;
-	try {
-		if (fs::exists(path)) {
-			standardizedPath = fs::canonical(path).string();
-		}
-	}
-	catch (const fs::filesystem_error& e) {
-		std::cerr << "Warning: Could not canonicalize path '" << path << "': " << e.what() << "\n";
-	}
-
-	// Check cache using canonical path
-	if (mAssetCache.count(standardizedPath)) {
-		std::cout << "Asset '" << standardizedPath << "' found in cache. Publishing existing data." << "\n";
-		auto asset = mAssetCache[standardizedPath];
-
-		if (auto model = std::dynamic_pointer_cast<ModelAsset>(asset)) {
-			mEventBus.Publish(AssetLoadedEvent<ModelAsset>{model});
-		}
-		else if (auto texture = std::dynamic_pointer_cast<TextureAsset>(asset)) {
-			mEventBus.Publish(AssetLoadedEvent<TextureAsset>{texture});
-		}
-		else if (auto sound = std::dynamic_pointer_cast<SoundAsset>(asset)) {
-			mEventBus.Publish(AssetLoadedEvent<SoundAsset>{sound});
-		}
-		return;
-	}
-
-	std::string extension = getFileExtension(path);
-	if (mLoaders.count(extension)) {
-		std::shared_ptr<Asset> asset = mLoaders[extension]->load(path);
-		if (asset) {
-			// Cache with canonical path
-			mAssetCache[standardizedPath] = asset;
-
-			if (auto model = std::dynamic_pointer_cast<ModelAsset>(asset)) {
-				mEventBus.Publish(AssetLoadedEvent<ModelAsset>{model});
-			}
-			else if (auto texture = std::dynamic_pointer_cast<TextureAsset>(asset)) {
-				mEventBus.Publish(AssetLoadedEvent<TextureAsset>{texture});
-			}
-			else if (auto sound = std::dynamic_pointer_cast<SoundAsset>(asset)) {
-				mEventBus.Publish(AssetLoadedEvent<SoundAsset>{sound});
-			}
-		}
-		else {
-			std::cerr << "Loader failed to load asset: " << path << "\n";
-		}
-	}
-	else {
-		std::cerr << "No loader registered for file type: '" << extension << "'" << "\n";
-	}
-	*/
 }
 
 std::string AssetManager::getFileExtension(const std::string& path) {

@@ -16,7 +16,7 @@ void GamePanel::Draw() {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::Begin(GetPanelName());
 
-    m_isFocused = ImGui::IsWindowFocused();
+    m_isFocused = ImGui::IsWindowFocused() || ImGui::IsWindowHovered();
     ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
 
     if (viewportPanelSize.x > 0.0f && viewportPanelSize.y > 0.0f) {

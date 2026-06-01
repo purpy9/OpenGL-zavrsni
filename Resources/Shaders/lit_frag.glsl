@@ -73,6 +73,7 @@ vec3 getNormalFromMap(vec2 tiledCoords) {
 
     vec3 tangentNormal = texture(uNormalTexture, tiledCoords).xyz * 2.0 - 1.0;
     tangentNormal.xy *= uNormalStrength; 
+	tangentNormal = normalize(tangentNormal);
 
     vec3 Q1  = dFdx(FragPos);
     vec3 Q2  = dFdy(FragPos);
@@ -84,9 +85,9 @@ vec3 getNormalFromMap(vec2 tiledCoords) {
     
     // THE FIX: If the 3D model has broken/stretched UVs, the determinant is 0.
     // Dividing by 0 causes NaN black holes. We catch it here and fall back to the base normal!
-    if (abs(det) < 0.00001) {
-        return N; 
-    } 
+	if (abs(det) < 0.000000001) { // Added more zeros!
+		return N;
+	}
 
     float invDet = 1.0 / det;
     vec3 T = normalize((Q1 * st2.t - Q2 * st1.t) * invDet);

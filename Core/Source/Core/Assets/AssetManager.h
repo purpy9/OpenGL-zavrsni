@@ -18,7 +18,6 @@ public:
 	~AssetManager() = default;
 
 	void registerLoader(std::unique_ptr<IAssetLoader> loader);
-	void loadAsset(const std::string& path);
 
 	void loadAssetAsync(const std::string& path);
 	void Update();

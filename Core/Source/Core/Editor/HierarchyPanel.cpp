@@ -67,27 +67,20 @@ void HierarchyPanel::Draw() {
         }
 
         if (ImGui::BeginDragDropTarget()) {
-            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("HIERARCHY_ENTITY")) {
-                EntityID childId = *(const EntityID*)payload->Data;
+            if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload("HIERARCHY_ENTITY")) {
+                EntityID childId = *(const EntityID*)p->Data;
                 m_stage.SetParent(childId, INVALID_ENTITY_ID);
             }
-            ImGui::EndDragDropTarget();
-        }
-
-        if (ImGui::BeginDragDropTarget()) {
-            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
-                std::string droppedPath = (const char*)payload->Data;
-
-                // If they dropped a prefab, instantly instantiate it in the Stage!
-                if (droppedPath.find(".prefab") != std::string::npos) {
+            if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
+                std::string droppedPath = (const char*)p->Data;
+                if (droppedPath.find(".prefab") != std::string::npos)
                     PrefabSerializer::Load(m_stage, m_assetManager, droppedPath, m_entityPendingModelLoad);
-                }
             }
             ImGui::EndDragDropTarget();
         }
 
         // Delete key handling
-        if (ImGui::IsKeyPressed(ImGuiKey_Delete) && !m_selectedEntities.empty() && !ImGui::GetIO().WantTextInput) {
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Delete) && !m_selectedEntities.empty() && !ImGui::GetIO().WantTextInput) {
             auto entitiesToDelete = m_selectedEntities;
             for (EntityID id : entitiesToDelete) {
                 // Use 'id' here, NOT 'entityId'

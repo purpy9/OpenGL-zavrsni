@@ -8,123 +8,153 @@
 #include "../ECS/AudioModules.h"
 #include "../ECS/RenderModule.h"
 #include "../Engine/Logger.h"
+
 #include <glfw3.h>
 
 bool ScriptGlue::s_IsGameFocused = false;
-void ScriptGlue::SetGameFocused(bool focused) { s_IsGameFocused = focused; }
+
+void ScriptGlue::SetGameFocused(bool focused) {
+    s_IsGameFocused = focused;
+}
 
 void ScriptGlue::Register(sol::state& lua) {
-    // 1. MATH
+
     lua.new_usertype<glm::vec2>("Vector2",
         sol::constructors<glm::vec2(), glm::vec2(float, float)>(),
-        "x", &glm::vec2::x, "y", &glm::vec2::y
+        "x", &glm::vec2::x, "y", &glm::vec2::y,
+        sol::meta_function::addition, [](const glm::vec2& a, const glm::vec2& b) { return a + b; },
+        sol::meta_function::subtraction, [](const glm::vec2& a, const glm::vec2& b) { return a - b; },
+        sol::meta_function::multiplication, [](const glm::vec2& a, float b) { return a * b; }
     );
 
     lua.new_usertype<glm::vec3>("Vector3",
         sol::constructors<glm::vec3(), glm::vec3(float, float, float)>(),
-        "x", &glm::vec3::x, "y", &glm::vec3::y, "z", &glm::vec3::z
+        "x", &glm::vec3::x, "y", &glm::vec3::y, "z", &glm::vec3::z,
+        sol::meta_function::addition, [](const glm::vec3& a, const glm::vec3& b) { return a + b; },
+        sol::meta_function::subtraction, [](const glm::vec3& a, const glm::vec3& b) { return a - b; },
+        sol::meta_function::multiplication, [](const glm::vec3& a, float b) { return a * b; }
     );
 
-    // 2. ENGINE SYSTEMS
-    lua.set_function("Log", [](const std::string& msg) { MANGO_CORE_INFO << "[Lua] " << msg; });
-
-    sol::table timeTable = lua.create_table();
-    timeTable["GetElapsed"] = []() { return (float)glfwGetTime(); };
-    lua["Time"] = timeTable;
+    lua.set_function("Log", [](const std::string& msg) {
+        MANGO_CORE_INFO << "[Lua] " << msg;
+        });
 
     sol::table inputTable = lua.create_table();
-    inputTable["IsKeyPressed"] = [](int keycode) {
-        if (!ScriptGlue::s_IsGameFocused) return false;
 
+    inputTable.set_function("GetKey", [](int keycode) {
+        if (!s_IsGameFocused) return false;
         GLFWwindow* window = glfwGetCurrentContext();
         if (!window) return false;
         return glfwGetKey(window, keycode) == GLFW_PRESS;
-        };
+        });
+
+    inputTable.set_function("GetMouseButton", [](int button) {
+        if (!s_IsGameFocused) return false;
+        GLFWwindow* window = glfwGetCurrentContext();
+        if (!window) return false;
+        return glfwGetMouseButton(window, button) == GLFW_PRESS;
+        });
+
     lua["Input"] = inputTable;
 
-    lua.new_enum("Key", "W", GLFW_KEY_W, "A", GLFW_KEY_A, "S", GLFW_KEY_S, "D", GLFW_KEY_D, "Space", GLFW_KEY_SPACE, "Escape", GLFW_KEY_ESCAPE);
-    lua.new_enum("MotionType", "Static", MotionType::Static, "Kinematic", MotionType::Kinematic, "Dynamic", MotionType::Dynamic);
-    lua.new_enum("LightType",
-        "Directional", LightType::Directional,
-        "Point", LightType::Point,
-        "Spot", LightType::Spot
-    );
-
-    // 3. ECS COMPONENTS
-    lua.new_usertype<TransformModule>("Transform",
-        "position", sol::property([](TransformModule& t) { return t.GetPosition(); }, [](TransformModule& t, const glm::vec3& pos) { t.SetPosition(pos); }),
-        "scale", sol::property([](TransformModule& t) { return t.GetScale(); }, [](TransformModule& t, const glm::vec3& scale) { t.SetScale(scale); }),
-        "rotation", sol::property([](TransformModule& t) { return glm::degrees(glm::eulerAngles(t.GetRotation())); }, [](TransformModule& t, const glm::vec3& rot) { t.SetRotation(glm::quat(glm::radians(rot))); })
-    );
-
-    lua.new_usertype<RigidBodyModule>("RigidBody",
-        "mass", &RigidBodyModule::mass, "friction", &RigidBodyModule::friction, "restitution", &RigidBodyModule::restitution,
-        "velocity", &RigidBodyModule::velocity, "appliedForce", &RigidBodyModule::appliedForce,
-        "motionType", &RigidBodyModule::motionType, "useCCD", &RigidBodyModule::useCCD
-    );
-
-    lua.new_usertype<BoxColliderModule>("BoxCollider", "offset", &BoxColliderModule::offset, "halfExtents", &BoxColliderModule::halfExtents, "isSensor", &BoxColliderModule::isSensor);
-    lua.new_usertype<SphereColliderModule>("SphereCollider", "offset", &SphereColliderModule::offset, "radius", &SphereColliderModule::radius, "isSensor", &SphereColliderModule::isSensor);
-    lua.new_usertype<CapsuleColliderModule>("CapsuleCollider", "offset", &CapsuleColliderModule::offset, "radius", &CapsuleColliderModule::radius, "halfHeight", &CapsuleColliderModule::halfHeight, "isHorizontal", &CapsuleColliderModule::isHorizontal, "isSensor", &CapsuleColliderModule::isSensor);
-
-    lua.new_usertype<LightModule>("Light",
-        "type", &LightModule::type, "color", &LightModule::color, "intensity", &LightModule::intensity,
-        "enabled", &LightModule::enabled, "castShadows", &LightModule::castShadows, "radius", &LightModule::radius
-    );
-
-    lua.new_usertype<CameraModule>("Camera",
-        "fov", &CameraModule::fov, "nearPlane", &CameraModule::nearPlane,
-        "farPlane", &CameraModule::farPlane, "isPrimary", &CameraModule::isPrimary
-    );
-
-    lua.new_usertype<AudioSourceModule>("AudioSource",
-        "volume", &AudioSourceModule::volume, "pitch", &AudioSourceModule::pitch,
-        "loop", &AudioSourceModule::loop, "playOnAwake", &AudioSourceModule::playOnAwake,
-        "isSpatial", &AudioSourceModule::isSpatial
-    );
-
-    // 4. ENTITY API
     lua.new_usertype<LuaEntity>("Entity",
         "GetID", &LuaEntity::GetID,
-        "GetName", [](LuaEntity& e) { return e.GetStage()->GetEntity(e.GetID())->GetName(); },
-        "Find", [](LuaEntity& caller, const std::string& name) {
-            if (!caller.IsValid()) return LuaEntity(INVALID_ENTITY_ID, nullptr);
-            for (auto& [id, ent] : caller.GetStage()->GetEntities()) {
-                if (ent->GetName() == name) return LuaEntity(id, caller.GetStage());
+        "IsValid", &LuaEntity::IsValid,
+
+        "GetPosition", [](LuaEntity& e) {
+            Entity* ent = e.GetStage()->GetEntity(e.GetID());
+            if (ent && ent->HasModule<TransformModule>())
+                return ent->GetModule<TransformModule>()->GetPosition();
+            return glm::vec3(0.0f);
+        },
+
+        "SetPosition", [](LuaEntity& e, glm::vec3 pos) {
+            Entity* ent = e.GetStage()->GetEntity(e.GetID());
+            if (ent && ent->HasModule<TransformModule>())
+                ent->GetModule<TransformModule>()->SetPosition(pos);
+        },
+
+        "Translate", [](LuaEntity& e, glm::vec3 translation) {
+            Entity* ent = e.GetStage()->GetEntity(e.GetID());
+            if (ent && ent->HasModule<TransformModule>()) {
+                auto t = ent->GetModule<TransformModule>();
+                t->SetPosition(t->GetPosition() + translation);
             }
-            return LuaEntity(INVALID_ENTITY_ID, nullptr);
         },
-        "GetTransform", [](LuaEntity& e) -> TransformModule* {
+
+        "GetRotation", [](LuaEntity& e) {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
-            return ent ? ent->GetModule<TransformModule>() : nullptr;
+            if (ent && ent->HasModule<TransformModule>())
+                return glm::degrees(glm::eulerAngles(ent->GetModule<TransformModule>()->GetRotation()));
+            return glm::vec3(0.0f);
         },
-        "GetRigidbody", [](LuaEntity& e) -> RigidBodyModule* {
+
+        "SetRotation", [](LuaEntity& e, glm::vec3 eulerDegrees) {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
-            return ent ? ent->GetModule<RigidBodyModule>() : nullptr;
+            if (ent && ent->HasModule<TransformModule>())
+                ent->GetModule<TransformModule>()->SetRotation(eulerDegrees);
         },
-        "GetBoxCollider", [](LuaEntity& e) -> BoxColliderModule* {
+
+        "Rotate", [](LuaEntity& e, glm::vec3 eulerDegrees) {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
-            return ent ? ent->GetModule<BoxColliderModule>() : nullptr;
+            if (ent && ent->HasModule<TransformModule>()) {
+                auto t = ent->GetModule<TransformModule>();
+                glm::quat currentRot = t->GetRotation();
+                glm::quat deltaRot = glm::quat(glm::radians(eulerDegrees));
+                t->SetRotation(currentRot * deltaRot);
+            }
         },
-        "GetSphereCollider", [](LuaEntity& e) -> SphereColliderModule* {
+
+        "GetScale", [](LuaEntity& e) {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
-            return ent ? ent->GetModule<SphereColliderModule>() : nullptr;
+            if (ent && ent->HasModule<TransformModule>())
+                return ent->GetModule<TransformModule>()->GetScale();
+            return glm::vec3(1.0f);
         },
-        "GetCapsuleCollider", [](LuaEntity& e) -> CapsuleColliderModule* {
+
+        "SetScale", [](LuaEntity& e, glm::vec3 scale) {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
-            return ent ? ent->GetModule<CapsuleColliderModule>() : nullptr;
+            if (ent && ent->HasModule<TransformModule>())
+                ent->GetModule<TransformModule>()->SetScale(scale);
         },
-        "GetLight", [](LuaEntity& e) -> LightModule* {
+
+        "AddForce", [](LuaEntity& e, glm::vec3 force) {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
-            return ent ? ent->GetModule<LightModule>() : nullptr;
+            if (ent && ent->HasModule<RigidBodyModule>()) {
+                ent->GetModule<RigidBodyModule>()->AddForce(force);
+            }
         },
-        "GetCamera", [](LuaEntity& e) -> CameraModule* {
+
+        "AddImpulse", [](LuaEntity& e, glm::vec3 impulse) {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
-            return ent ? ent->GetModule<CameraModule>() : nullptr;
+            if (ent && ent->HasModule<RigidBodyModule>()) {
+                ent->GetModule<RigidBodyModule>()->AddImpulse(impulse);
+            }
         },
-        "GetAudioSource", [](LuaEntity& e) -> AudioSourceModule* {
+
+        "SetVelocity", [](LuaEntity& e, glm::vec3 vel) {
             Entity* ent = e.GetStage()->GetEntity(e.GetID());
-            return ent ? ent->GetModule<AudioSourceModule>() : nullptr;
+            if (ent && ent->HasModule<RigidBodyModule>()) {
+                ent->GetModule<RigidBodyModule>()->SetVelocity(vel);
+            }
+        },
+
+        "GetVelocity", [](LuaEntity& e) {
+            Entity* ent = e.GetStage()->GetEntity(e.GetID());
+            if (ent && ent->HasModule<RigidBodyModule>()) {
+                return ent->GetModule<RigidBodyModule>()->velocity;
+            }
+            return glm::vec3(0.0f);
+        },
+
+        "HasTransform", [](LuaEntity& e) {
+            Entity* ent = e.GetStage()->GetEntity(e.GetID());
+            return ent ? ent->HasModule<TransformModule>() : false;
+        },
+
+        "HasRigidBody", [](LuaEntity& e) {
+            Entity* ent = e.GetStage()->GetEntity(e.GetID());
+            return ent ? ent->HasModule<RigidBodyModule>() : false;
         }
     );
 }

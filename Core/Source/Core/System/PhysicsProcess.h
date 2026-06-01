@@ -35,6 +35,8 @@ public:
 
 	void SetGravity(const glm::vec3& gravity);
 
+	void WakeUpAllBodies();
+
 	JPH::PhysicsSystem* GetPhysicsSystem() const { return m_physicsSystem; }
 	Mango::DebugRenderer* GetDebugRenderer() const { return m_DebugRenderer; }
 

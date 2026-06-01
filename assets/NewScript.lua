@@ -1,37 +1,47 @@
-local speed = 10.0
+-- player_controller.lua
+
+local MOVE_SPEED = 3.0
+local JUMP_FORCE = 6.0
 
 ---@type Transform
 local transform = nil
+---@type RigidBody
+local rb = nil
 
 ---@param entity Entity
 function OnStart(entity)
-    Log("Player Spawned!")
-    
     transform = entity:GetTransform()
-    
-    if transform == nil then
-        Log("WARNING: Player is missing a Transform module!")
+    rb        = entity:GetRigidBody()
+
+    if rb == nil then
+        Log("PlayerController ERROR: no RigidBody on this entity.")
+        return
     end
+    Log("Player ready.")
 end
 
 ---@param deltaTime number
 ---@param entity Entity
 function OnUpdate(deltaTime, entity)
-    if transform == nil then return end
+    if rb == nil then return end
 
-    -- Z is UP. Therefore, X is Left/Right, and Y is Forward/Backward.
-    local velX, velY = 0, 0
+    -- ------------------------------------------------
+    -- HORIZONTAL MOVEMENT
+    -- ------------------------------------------------
+    local vel = rb:GetVelocity()   -- explicit getter, no chain access
 
-    -- Forward/Backward (Y-Axis)
-    -- If W still moves you backward after this, just swap the + and - here!
-    if Input.IsKeyPressed(Key.W) then velY = speed * deltaTime end
-    if Input.IsKeyPressed(Key.S) then velY = -speed * deltaTime end
-    
-    -- Left/Right (X-Axis)
-    if Input.IsKeyPressed(Key.A) then velX = -speed * deltaTime end
-    if Input.IsKeyPressed(Key.D) then velX = speed * deltaTime end
+    local vx = vel.x
+    local vy = vel.y
 
-    -- Apply X to X, Y to Y, and leave Z (Height) alone!
-    local currentPos = transform.position
-    transform.position = Vector3.new(currentPos.x + velX, currentPos.y + velY, currentPos.z)
+    if Input.IsKeyPressed(Key.W) then vy =  MOVE_SPEED end
+    if Input.IsKeyPressed(Key.S) then vy = -MOVE_SPEED end
+    if Input.IsKeyPressed(Key.A) then vx = -MOVE_SPEED end
+    if Input.IsKeyPressed(Key.D) then vx =  MOVE_SPEED end
+
+    -- Preserve Z (vertical) velocity so gravity and jump aren't cancelled
+    rb:SetVelocity(Vector3.new(vx, vy, vel.z))
+
+    if Input.IsKeyPressed(Key.Space) then
+        rb:SetVelocity(Vector3.new(vx, vy, JUMP_FORCE))
+    end
 end

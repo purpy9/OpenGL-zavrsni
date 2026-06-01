@@ -12,18 +12,24 @@ enum class MotionType {
 };
 
 struct RigidBodyModule : public Module {
-	JPH::BodyID bodyID;
+    JPH::BodyID bodyID;
+    MotionType motionType = MotionType::Dynamic;
+    float mass = 1.0f;
+    float friction = 0.2f;
+    float restitution = 0.0f;
+    glm::vec3 velocity = glm::vec3(0.0f);
+    glm::vec3 appliedForce = glm::vec3(0.0f);
 
-	MotionType motionType = MotionType::Dynamic;
-	float mass = 1.0f;
-	float friction = 0.2f;
-	float restitution = 0.0f; // Bounciness (0.0 = thud, 1.0 = superball)
-	glm::vec3 velocity = glm::vec3(0.0f);
-	glm::vec3 appliedForce = glm::vec3(0.0f);
+    bool useCCD = false;
+    bool isInitialized = false;
 
-	// Flag to tell our PhysicsProcess if we need to create this body in Jolt next frame
-	bool useCCD = false;
-	bool isInitialized = false;
+    glm::vec3 pendingImpulse = glm::vec3(0.0f);
+    bool setVelocityNextFrame = false;
+    glm::vec3 pendingVelocity = glm::vec3(0.0f);
+
+    void AddForce(const glm::vec3& force) { appliedForce += force; }
+    void AddImpulse(const glm::vec3& impulse) { pendingImpulse += impulse; }
+    void SetVelocity(const glm::vec3& vel) { pendingVelocity = vel; setVelocityNextFrame = true; }
 };
 
 #endif // !RIGIDBODYMODULE_H

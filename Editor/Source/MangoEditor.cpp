@@ -263,18 +263,19 @@ void MangoEditor::OnUIRender() {
 }
 
 void MangoEditor::OnShutdown() {
-    // Cleanup any specific editor memory here if necessary
     m_ModelCache.clear();
     m_AudioProcess->Shutdown();
     m_PhysicsProcess->Clear();
     m_PhysicsProcess->Shutdown();
 
-    if (m_ScriptProcess) {
+    if (m_ScriptProcess)
         m_ScriptProcess->OnRuntimeStop();
-    }
+
+    m_Stage.Clear();
 }
 
 void MangoEditor::InitStage() {
+    //default light (sun)
     Entity* defaultLight = m_Stage.CreateEntity("Default Light");
 
     auto& lightModule = defaultLight->AddModule<LightModule>();
@@ -289,6 +290,16 @@ void MangoEditor::InitStage() {
     auto* lightTransform = defaultLight->GetModule<TransformModule>();
     lightTransform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
     lightTransform->SetRotation(glm::vec3(-90.0f, 0.0f, 0.0f));
+
+
+    // default camera
+    Entity* defaultCamera = m_Stage.CreateEntity("Default Camera");
+
+    auto& cameraModule = defaultCamera->AddModule<CameraModule>();
+
+    auto* cameraTransform = defaultCamera->GetModule<TransformModule>();
+    cameraTransform->SetRotation(glm::vec3(90.0f, 0.0f, 0.0f));
+
 }
 
 // ==============================================================================
@@ -336,7 +347,7 @@ bool MangoEditor::LoadAssetsIncremental() {
         MANGO_CORE_INFO << "Preloading asset [" << (m_LoadingState.currentIndex + 1) << "/"
             << m_LoadingState.assetsToLoad.size() << "]: " << path << "\n";
 
-        m_AssetManager.loadAsset(path);
+        m_AssetManager.loadAssetAsync(path);
 
         m_LoadingState.currentIndex++;
         assetsLoadedThisFrame++;
@@ -689,8 +700,17 @@ void MangoEditor::CreateToolbar() {
     if (m_currentStageState == StageState::Edit) {
         if (ImGui::Button("PLAY", ImVec2(buttonSize * 2.0f, buttonSize))) {
             m_currentStageState = StageState::Play;
+
+            // 1. BACKUP THE STATE
             StageSerializer::Save(m_Stage, "assets/.temp_play_state.mango");
+
+            // ---> 2. WAKE UP ALL PHYSICS BODIES <---
+            m_PhysicsProcess->WakeUpAllBodies();
+
+            // 3. BOOT UP RUNTIME
             m_ScriptProcess->OnRuntimeStart(m_Stage);
+
+            // 4. Auto-Focus Game view
             ImGui::SetWindowFocus("Game");
         }
     }

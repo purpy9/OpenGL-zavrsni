@@ -74,7 +74,7 @@ EntityID PrefabSerializer::Load(Stage& stage, AssetManager& assetManager, const 
         r.modelPath = dto.render->modelPath;
 
         if (!dto.render->modelPath.empty()) {
-            assetManager.loadAsset(dto.render->modelPath);
+            assetManager.loadAssetAsync(dto.render->modelPath);
         }
     }
     if (dto.light) {

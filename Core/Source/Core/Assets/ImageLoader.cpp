@@ -7,11 +7,12 @@ std::shared_ptr<Asset> ImageLoader::load(const std::string& path) {
     auto textureAsset = std::make_shared<TextureAsset>();
     textureAsset->path = path;
 
-    stbi_set_flip_vertically_on_load(false);
-    textureAsset->data = stbi_load(path.c_str(), &textureAsset->width, &textureAsset->height, &textureAsset->channels, 0);
+    // Must be consistent with Texture loading – also flip for the same reasons.
+    stbi_set_flip_vertically_on_load(true);
+    textureAsset->data = stbi_load(path.c_str(), &textureAsset->width,
+        &textureAsset->height, &textureAsset->channels, 0);
 
     if (textureAsset->data) {
-        // Look how clean this is now! We just load it and hand it back.
         MANGO_CORE_INFO << "Successfully loaded texture: " << path;
         return textureAsset;
     }

@@ -93,7 +93,7 @@ void DeleteEntityCommand::Undo() {
 
         if (!dto.render->modelPath.empty()) {
             m_pendingModelTracker = m_entityID;
-            m_assetManager.loadAsset(dto.render->modelPath);
+            m_assetManager.loadAssetAsync(dto.render->modelPath);
         }
     }
     if (dto.light) {

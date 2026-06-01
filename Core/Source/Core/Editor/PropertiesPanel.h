@@ -51,6 +51,9 @@ private:
     EntityID m_lastSelectedEntity = INVALID_ENTITY_ID;
     size_t m_lastSelectedEntityCount = 0;
 
+    glm::vec3 m_cachedEulerAngles = glm::vec3(0.0f);
+    EntityID m_eulerCacheEntity = INVALID_ENTITY_ID;
+
     // Module registration system
     struct ModuleOption {
         std::string name;

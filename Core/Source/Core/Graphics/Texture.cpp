@@ -1,23 +1,19 @@
 #include "Texture.h"
-
 #include "../Engine/Logger.h"
-
 #include "stb_image.h"
 
 Texture::Texture(const std::string& path, TextureType type, bool generateMipmaps)
     : m_path(path), m_type(type) {
+    // FIX: Set flip to true so the image data matches OpenGL's bottom‑left origin.
+    //      This, combined with the V‑flip performed by model loaders, gives correct orientation.
+    stbi_set_flip_vertically_on_load(true);
 
-    // FIX: Set flip state immediately before this load so it can never be
-    // clobbered by ImageLoader (which sets it to false) running concurrently
-    // during incremental asset loading.
-    stbi_set_flip_vertically_on_load(false);
-
-    // Force 4 channels (RGBA) to completely avoid OpenGL byte-alignment skewing bugs!
+    // Force 4 channels (RGBA) to avoid alignment issues.
     int originalChannels;
     unsigned char* data = stbi_load(path.c_str(), &m_width, &m_height, &originalChannels, 4);
 
     if (data) {
-        m_channels = 4; // We forced it to 4
+        m_channels = 4;
         createFromData(data, m_width, m_height, m_channels, generateMipmaps);
         stbi_image_free(data);
         MANGO_CORE_INFO << "Loaded texture: " << path << " (" << m_width << "x" << m_height << ")\n";
@@ -27,13 +23,14 @@ Texture::Texture(const std::string& path, TextureType type, bool generateMipmaps
     }
 }
 
+// ... rest of the file remains unchanged ...
+// (Keep the existing Texture constructor from raw data, destructor, move operations, and helper methods)
+
 Texture::Texture(unsigned char* data, int width, int height, int channels,
     const std::string& path, TextureType type, bool generateMipmaps)
     : m_path(path), m_type(type), m_width(width), m_height(height), m_channels(channels) {
-
-    if (data) {
+    if (data)
         createFromData(data, width, height, channels, generateMipmaps);
-    }
 }
 
 Texture::~Texture() {
@@ -41,28 +38,20 @@ Texture::~Texture() {
 }
 
 Texture::Texture(Texture&& other) noexcept
-    : m_textureID(other.m_textureID)
-    , m_path(std::move(other.m_path))
-    , m_type(other.m_type)
-    , m_width(other.m_width)
-    , m_height(other.m_height)
-    , m_channels(other.m_channels) {
+    : m_textureID(other.m_textureID), m_path(std::move(other.m_path)), m_type(other.m_type),
+    m_width(other.m_width), m_height(other.m_height), m_channels(other.m_channels) {
     other.m_textureID = 0;
 }
 
 Texture& Texture::operator=(Texture&& other) noexcept {
     if (this != &other) {
-        if (m_textureID) {
-            glDeleteTextures(1, &m_textureID);
-        }
-
+        if (m_textureID) glDeleteTextures(1, &m_textureID);
         m_textureID = other.m_textureID;
         m_path = std::move(other.m_path);
         m_type = other.m_type;
         m_width = other.m_width;
         m_height = other.m_height;
         m_channels = other.m_channels;
-
         other.m_textureID = 0;
     }
     return *this;
@@ -71,24 +60,13 @@ Texture& Texture::operator=(Texture&& other) noexcept {
 void Texture::createFromData(unsigned char* data, int width, int height, int channels, bool generateMipmaps) {
     glGenTextures(1, &m_textureID);
     glBindTexture(GL_TEXTURE_2D, m_textureID);
-
-    // Tell OpenGL not to expect padding if we somehow get weird channel counts
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
     GLenum format = GL_RGBA;
     GLenum internalFormat = GL_RGBA;
-
-    if (channels == 4) {
-        format = GL_RGBA;
-    }
-    else if (channels == 3) {
-        format = GL_RGB;
-        internalFormat = GL_RGB;
-    }
-    else if (channels == 1) {
-        format = GL_RED;
-        internalFormat = GL_RED;
-    }
+    if (channels == 4) { format = GL_RGBA; internalFormat = GL_RGBA; }
+    else if (channels == 3) { format = GL_RGB;  internalFormat = GL_RGB; }
+    else if (channels == 1) { format = GL_RED;  internalFormat = GL_RED; }
 
     glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, GL_UNSIGNED_BYTE, data);
 
@@ -99,7 +77,6 @@ void Texture::createFromData(unsigned char* data, int width, int height, int cha
     else {
         SetFilter(TextureFilter::Linear, TextureFilter::Linear);
     }
-
     SetWrap(TextureWrap::Repeat, TextureWrap::Repeat);
     glBindTexture(GL_TEXTURE_2D, 0);
 }

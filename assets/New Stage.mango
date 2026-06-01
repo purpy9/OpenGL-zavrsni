@@ -1,0 +1,372 @@
+{
+  "entities": [
+    {
+      "name": "Cube (Copy) (Copy)",
+      "transform": {
+        "position": [
+          -0.20779383,
+          0.3142332,
+          1.1233251
+        ],
+        "rotation": [
+          0.9243231,
+          0.06363228,
+          0.3319338,
+          0.17719409
+        ],
+        "scale": [
+          0.71000075,
+          0.7099999,
+          0.71
+        ],
+        "parentID": 12
+      },
+      "render": {
+        "modelPath": "assets/Cube.glb",
+        "materialPath": "",
+        "visible": true,
+        "castsShadows": true,
+        "receivesShadows": true
+      }
+    },
+    {
+      "name": "Default Light",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0.8141194,
+          -0.18048593,
+          0.11946103,
+          -0.5388539
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "parentID": 0
+      },
+      "light": {
+        "type": 0,
+        "color": [
+          1,
+          1,
+          1
+        ],
+        "intensity": 1,
+        "enabled": true,
+        "castShadows": true,
+        "radius": 10,
+        "cutOff": 12.5,
+        "outerCutOff": 15
+      }
+    },
+    {
+      "name": "Cube (Copy) (Copy) (Copy)",
+      "transform": {
+        "position": [
+          -0.20779383,
+          -0.13384435,
+          1.4462233
+        ],
+        "rotation": [
+          0.924323,
+          0.06363228,
+          0.3319338,
+          0.1771941
+        ],
+        "scale": [
+          0.7100008,
+          0.7099999,
+          0.71000016
+        ],
+        "parentID": 12
+      },
+      "render": {
+        "modelPath": "assets/Cube.glb",
+        "materialPath": "",
+        "visible": true,
+        "castsShadows": true,
+        "receivesShadows": true
+      }
+    },
+    {
+      "name": "Default Camera",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0.70710677,
+          0.70710677,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "parentID": 0
+      },
+      "camera": {
+        "fov": 60,
+        "nearPlane": 0.1,
+        "farPlane": 1000,
+        "isPrimary": true
+      }
+    },
+    {
+      "name": "Cube",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          15,
+          15,
+          0.1
+        ],
+        "parentID": 12
+      },
+      "render": {
+        "modelPath": "assets/Cube.glb",
+        "materialPath": "",
+        "visible": true,
+        "castsShadows": true,
+        "receivesShadows": true
+      }
+    },
+    {
+      "name": "Cube",
+      "transform": {
+        "position": [
+          0,
+          0,
+          1.0061693
+        ],
+        "rotation": [
+          0.924323,
+          0.06363224,
+          0.3319338,
+          0.1771942
+        ],
+        "scale": [
+          1.0000005,
+          1.0000001,
+          1.0000001
+        ],
+        "parentID": 12
+      },
+      "render": {
+        "modelPath": "assets/Cube.glb",
+        "materialPath": "",
+        "visible": true,
+        "castsShadows": true,
+        "receivesShadows": true
+      }
+    },
+    {
+      "name": "Cube (Copy)",
+      "transform": {
+        "position": [
+          0.24248856,
+          -0.27803513,
+          1.1233253
+        ],
+        "rotation": [
+          0.9243231,
+          0.06363227,
+          0.3319338,
+          0.17719409
+        ],
+        "scale": [
+          0.71000046,
+          0.7099999,
+          0.7099999
+        ],
+        "parentID": 12
+      },
+      "render": {
+        "modelPath": "assets/Cube.glb",
+        "materialPath": "",
+        "visible": true,
+        "castsShadows": true,
+        "receivesShadows": true
+      }
+    },
+    {
+      "name": "Cube (Copy) (Copy) (Copy) (Copy)",
+      "transform": {
+        "position": [
+          0.2480075,
+          0.07343024,
+          0.8319495
+        ],
+        "rotation": [
+          0.924323,
+          0.06363228,
+          0.33193383,
+          0.17719413
+        ],
+        "scale": [
+          0.7100009,
+          0.71000004,
+          0.7100002
+        ],
+        "parentID": 12
+      },
+      "render": {
+        "modelPath": "assets/Cube.glb",
+        "materialPath": "",
+        "visible": true,
+        "castsShadows": true,
+        "receivesShadows": true
+      }
+    },
+    {
+      "name": "Entity",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "parentID": 0
+      }
+    },
+    {
+      "name": "Point Light",
+      "transform": {
+        "position": [
+          1.0502433,
+          0.2817372,
+          0.39299026
+        ],
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "parentID": 0
+      },
+      "light": {
+        "type": 1,
+        "color": [
+          1,
+          0,
+          0
+        ],
+        "intensity": 10.8,
+        "enabled": true,
+        "castShadows": true,
+        "radius": 10,
+        "cutOff": 12.5,
+        "outerCutOff": 15
+      }
+    },
+    {
+      "name": "Point Light (Copy)",
+      "transform": {
+        "position": [
+          -1.6337231,
+          0.98478305,
+          0.39298663
+        ],
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "parentID": 0
+      },
+      "light": {
+        "type": 1,
+        "color": [
+          0,
+          0,
+          1
+        ],
+        "intensity": 24.5,
+        "enabled": true,
+        "castShadows": true,
+        "radius": 10,
+        "cutOff": 12.5,
+        "outerCutOff": 15
+      }
+    },
+    {
+      "name": "Spot Light",
+      "transform": {
+        "position": [
+          4.3927007,
+          -0.8605416,
+          3.201264
+        ],
+        "rotation": [
+          0.5973026,
+          -0.6252152,
+          0.41986284,
+          0.2757732
+        ],
+        "scale": [
+          1.0000001,
+          0.9999991,
+          1
+        ],
+        "parentID": 0
+      },
+      "light": {
+        "type": 2,
+        "color": [
+          0,
+          1,
+          0.0531559
+        ],
+        "intensity": 3.3,
+        "enabled": true,
+        "castShadows": true,
+        "radius": 10,
+        "cutOff": 12.5,
+        "outerCutOff": 15
+      }
+    }
+  ]
+}

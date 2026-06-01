@@ -66,11 +66,9 @@ void AssetBrowserPanel::renderToolbar() {
 void AssetBrowserPanel::renderSearchBar() {
     ImGui::Text("Search:");
     ImGui::SameLine();
-    char buffer[256];
-    strncpy(buffer, mState.searchFilter.c_str(), sizeof(buffer) - 1);
-    if (ImGui::InputText("##Search", buffer, sizeof(buffer))) {
-        mState.searchFilter = buffer;
-    }
+    static char searchBuf[256] = "";
+    if (ImGui::InputText("##Search", searchBuf, sizeof(searchBuf)))
+        mState.searchFilter = searchBuf;
 }
 
 void AssetBrowserPanel::renderAssetList() {
@@ -178,7 +176,8 @@ void AssetBrowserPanel::renderAssetList() {
                 }
             }
             // ---> NEW: SINGLE CLICK TO SELECT ASSET <---
-            else if (ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && ImGui::GetIO().MouseDragMaxDistanceSqr[0] < 15.0f) {
+            else if (ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Left)
+                && ImGui::GetIO().MouseDragMaxDistanceSqr[0] < 15.0f) {
                 std::string standardizedPath = entry.path().string();
                 std::replace(standardizedPath.begin(), standardizedPath.end(), '\\', '/');
 
@@ -292,9 +291,13 @@ std::string AssetBrowserPanel::getAssetTypeFromExtension(const std::string& extR
 }
 
 bool AssetBrowserPanel::IsVSCodeInstalled() {
+    static int result = -1;
+    if (result == -1) {
 #ifdef _WIN32
-    return std::system("where code >nul 2>nul") == 0;
+        result = std::system("where code >nul 2>nul");
 #else
-    return std::system("which code > /dev/null 2>&1") == 0;
+        result = std::system("which code > /dev/null 2>&1");
 #endif
+    }
+    return result == 0;
 }

@@ -104,7 +104,10 @@ std::shared_ptr<Asset> GltfLoader::load(const std::string& path) {
                     ModelAsset::Vertex vertex = {};
                     cgltf_accessor_read_float(posAcc, vi, &vertex.Position.x, 3);
                     if (normAcc) cgltf_accessor_read_float(normAcc, vi, &vertex.Normal.x, 3);
-                    if (uvAcc) cgltf_accessor_read_float(uvAcc, vi, &vertex.TexCoords.x, 2);
+                    if (uvAcc) {
+                        cgltf_accessor_read_float(uvAcc, vi, &vertex.TexCoords.x, 2);
+                        vertex.TexCoords.y = 1.0f - vertex.TexCoords.y;
+                    }
 
                     // Deduplicate even for non-indexed meshes
                     auto it = uniqueVertices.find(vertex);
@@ -204,7 +207,7 @@ std::shared_ptr<Asset> ObjLoader::load(const std::string& path) {
             if (index.texcoord_index >= 0) {
                 vertex.TexCoords = {
                     attrib.texcoords[2 * index.texcoord_index + 0],
-                    1.0f - attrib.texcoords[2 * index.texcoord_index + 1]
+                    attrib.texcoords[2 * index.texcoord_index + 1]
                 };
             }
             else {
@@ -307,7 +310,7 @@ std::shared_ptr<Asset> FbxLoader::load(const std::string& path) {
 
                     if (fbxMesh->vertex_uv.exists) {
                         ufbx_vec2 uv = ufbx_get_vertex_vec2(&fbxMesh->vertex_uv, index);
-                        vertex.TexCoords = glm::vec2(uv.x, 1.0f - uv.y);
+                        vertex.TexCoords = glm::vec2(uv.x, uv.y);
                     }
                     else {
                         vertex.TexCoords = glm::vec2(0.0f, 0.0f);

@@ -264,7 +264,7 @@ void ViewportPanel::Draw() {
                             renderModule.material->data.albedoColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
 
                             m_entityPendingModelLoad = newEntity;
-                            m_assetManager.loadAsset(assetPath);
+                            m_assetManager.loadAssetAsync(assetPath);
 
                             m_selectedEntities.clear();
                             m_selectedEntities.push_back(newEntity);
@@ -421,11 +421,9 @@ void ViewportPanel::processViewportSelection(const ImVec2& viewportContentStart,
     }
 }
 
-// GPU COLOR PICKING - Single pixel
 EntityID ViewportPanel::pickEntityGPU(int mouseX, int glMouseY, int viewportWidth, int viewportHeight,
     const glm::mat4& projM, const glm::mat4& viewM) {
 
-    // Safety check: Don't read if mouse is outside the rendered image!
     if (mouseX < 0 || glMouseY < 0 || mouseX >= viewportWidth || glMouseY >= viewportHeight) {
         return INVALID_ENTITY_ID;
     }
@@ -446,7 +444,6 @@ EntityID ViewportPanel::pickEntityGPU(int mouseX, int glMouseY, int viewportWidt
         auto* renderModule = entity->GetModule<RenderModule>();
         auto* transformModule = entity->GetModule<TransformModule>();
 
-        // Only draw visible objects to the picking buffer
         if (renderModule && renderModule->model && transformModule && renderModule->visible) {
             float r = ((entityIndex >> 0) & 0xFF) / 255.0f;
             float g = ((entityIndex >> 8) & 0xFF) / 255.0f;
@@ -463,7 +460,6 @@ EntityID ViewportPanel::pickEntityGPU(int mouseX, int glMouseY, int viewportWidt
         }
     }
 
-    // Read the exact single pixel
     unsigned char pixel[4];
     glReadPixels(mouseX, glMouseY, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
 
@@ -477,7 +473,7 @@ EntityID ViewportPanel::pickEntityGPU(int mouseX, int glMouseY, int viewportWidt
 
     return INVALID_ENTITY_ID;
 }
-// GPU COLOR PICKING - Box selection
+
 std::unordered_set<EntityID> ViewportPanel::pickEntitiesInBoxGPU(
     const ImVec2& startPos, const ImVec2& endPos,
     const ImVec2& viewportContentStart, const ImVec2& viewportPanelSize,

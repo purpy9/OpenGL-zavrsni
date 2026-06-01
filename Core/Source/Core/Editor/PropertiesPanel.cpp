@@ -148,7 +148,8 @@ void PropertiesPanel::Draw() {
         (!m_selectedEntities.empty() && m_selectedEntities[0] != m_lastSelectedEntity);
 
     if (entitySelectionChanged && !m_selectedEntities.empty()) {
-        m_selectedAssetPath = ""; // Clear the asset path to switch back to Entity mode
+        m_selectedAssetPath = "";
+        m_eulerCacheEntity = INVALID_ENTITY_ID; // force re-read on next draw
     }
 
     m_lastSelectedEntityCount = m_selectedEntities.size();
@@ -217,23 +218,24 @@ void PropertiesPanel::Draw() {
         }
 
         // --- 2. ROTATION ---
-        // Convert Quaternion to Euler degrees for the UI
-        glm::vec3 eulerRot = glm::degrees(glm::eulerAngles(transform->GetRotation()));
-        if (ImGui::DragFloat3("Rotation", glm::value_ptr(eulerRot), 0.5f)) {
-            // Your SetRotation function already has an overload that takes degrees!
-            transform->SetRotation(eulerRot);
+        // Only decompose from quaternion when entity changes.
+        // Keeping the cache as source-of-truth prevents the ±180 flicker.
+        if (entity->GetId() != m_eulerCacheEntity) {
+            m_eulerCacheEntity = entity->GetId();
+            m_cachedEulerAngles = glm::degrees(glm::eulerAngles(transform->GetRotation()));
+        }
+
+        if (ImGui::DragFloat3("Rotation", glm::value_ptr(m_cachedEulerAngles), 0.5f)) {
+            transform->SetRotation(m_cachedEulerAngles); // degrees overload
         }
         if (ImGui::IsItemActivated()) {
             m_dragInitialState = { transform->GetPosition(), transform->GetRotation(), transform->GetScale() };
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             TransformCommand::TransformData newData = { transform->GetPosition(), transform->GetRotation(), transform->GetScale() };
-
-            // Wrap the single change in a vector!
-            std::vector<TransformCommand::TransformChange> changes = {
-                { entity->GetId(), m_dragInitialState, newData }
-            };
-            m_commandHistory.ExecuteCommand(std::make_unique<TransformCommand>(m_stage, changes));
+            m_commandHistory.ExecuteCommand(std::make_unique<TransformCommand>(
+                m_stage, std::vector<TransformCommand::TransformChange>{{ entity->GetId(), m_dragInitialState, newData }}
+            ));
         }
 
         // --- 3. SCALE ---
@@ -294,7 +296,7 @@ void PropertiesPanel::Draw() {
             if (!modelPath.empty()) {
                 render->modelPath = modelPath; // <--- ADD THIS LINE!
                 m_entityPendingModelLoad = entity->GetId();
-                m_assetManager.loadAsset(modelPath);
+                m_assetManager.loadAssetAsync(modelPath);
             }
             else {
                 render->model = nullptr;
@@ -470,7 +472,7 @@ void PropertiesPanel::Draw() {
         drawModuleHeader(entity, "Audio Source", true, [entity, source]() { entity->RemoveModuleInstance(source); });
 
         if (DrawAssetSlot("Audio File", "Audio", "SOUND_ASSET", source->audioFilePath)) {
-            m_assetManager.loadAsset(source->audioFilePath);
+            m_assetManager.loadAssetAsync(source->audioFilePath);
         }
 
         ImGui::DragFloat("Volume", &source->volume, 0.05f, 0.0f, 5.0f);

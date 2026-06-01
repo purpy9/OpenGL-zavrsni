@@ -67,9 +67,18 @@ Transform = {}
 ---@field restitution number
 ---@field velocity Vector3
 ---@field appliedForce Vector3
----@field motionType integer (Uses MotionType enum)
+---@field motionType integer
 ---@field useCCD boolean
 RigidBody = {}
+
+---@return Vector3
+function RigidBody:GetVelocity() end
+---@param force Vector3
+function RigidBody:AddForce(force) end
+---@param impulse Vector3
+function RigidBody:AddImpulse(impulse) end
+---@param vel Vector3
+function RigidBody:SetVelocity(vel) end
 
 ---@class BoxCollider
 ---@field offset Vector3

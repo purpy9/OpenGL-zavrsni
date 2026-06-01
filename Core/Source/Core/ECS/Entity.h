@@ -59,7 +59,6 @@ private:
 
 template<typename T, typename... Args>
 T& Entity::AddModule(Args&&... args) {
-    // 1. SINGLETON CHECK: Prevent multiple Transforms and RigidBodies
     if constexpr (std::is_same_v<T, TransformModule> || std::is_same_v<T, RigidBodyModule>) {
         if (HasModule<T>()) {
             throw std::runtime_error("Entity already has a singleton module of this type.");
@@ -70,7 +69,7 @@ T& Entity::AddModule(Args&&... args) {
     newModule->entity = this;
 
     ComponentTypeID typeID = GetComponentID<T>();
-    m_ModuleMap.insert({ typeID, newModule.get() }); // insert into multimap
+    m_ModuleMap.insert({ typeID, newModule.get() });
     m_Modules.push_back(std::move(newModule));
 
     return static_cast<T&>(*m_Modules.back());

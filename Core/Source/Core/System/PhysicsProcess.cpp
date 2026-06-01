@@ -331,6 +331,8 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, int collisionSteps, b
                 rigidBody->bodyID = body->GetID();
                 rigidBody->isInitialized = true;
                 m_activeBodies[id] = body->GetID();
+
+                transform->physicsDirty = false;
             }
             else if (!isPlaying) {
                 bodyInterface.SetShape(rigidBody->bodyID, joltShape, false, JPH::EActivation::DontActivate);
@@ -348,30 +350,81 @@ void PhysicsProcess::Update(Stage& stage, float deltaTime, int collisionSteps, b
                 );
                 bodyInterface.SetLinearAndAngularVelocity(rigidBody->bodyID, JPH::Vec3::sZero(), JPH::Vec3::sZero());
             }
+            else if (isPlaying && transform->physicsDirty) {
+                // ---> NEW: SCRIPT/UI TELEPORT LOGIC <---
+                // A script explicitly wrote to transform.position! 
+                // We instantly snap the Jolt body to the new location.
+                bodyInterface.SetPositionAndRotation(
+                    rigidBody->bodyID,
+                    JPH::RVec3(worldPos.x, worldPos.y, worldPos.z),
+                    JPH::Quat(worldRot.x, worldRot.y, worldRot.z, worldRot.w),
+                    JPH::EActivation::Activate
+                );
+
+                // Clear the flag so we don't teleport it again next frame
+                transform->physicsDirty = false;
+            }
         }
     }
 
     // ==========================================
-    // PHASE 2: STEP THE SIMULATION
-    // ==========================================
+        // PHASE 2: STEP THE SIMULATION
+        // ==========================================
     if (isPlaying) {
+        // ---> NEW: CONSUME LUA PHYSICS COMMANDS BEFORE STEPPING <---
+        for (auto& [id, entity] : stage.GetEntities()) {
+            auto* rb = entity->GetModule<RigidBodyModule>();
+
+            if (rb && rb->isInitialized && rb->motionType == MotionType::Dynamic) {
+                // 1. Apply Instant Impulses (Jumping)
+                if (glm::length(rb->pendingImpulse) > 0.001f) {
+                    bodyInterface.AddImpulse(rb->bodyID, JPH::Vec3(rb->pendingImpulse.x, rb->pendingImpulse.y, rb->pendingImpulse.z));
+                    rb->pendingImpulse = glm::vec3(0.0f); // Clear it!
+                }
+
+                // 2. Apply Continuous Forces (Thrusters, Wind)
+                if (glm::length(rb->appliedForce) > 0.001f) {
+                    bodyInterface.AddForce(rb->bodyID, JPH::Vec3(rb->appliedForce.x, rb->appliedForce.y, rb->appliedForce.z));
+                    rb->appliedForce = glm::vec3(0.0f); // Clear it!
+                }
+
+                // 3. Explicit Velocity Overrides
+                if (rb->setVelocityNextFrame) {
+                    bodyInterface.SetLinearVelocity(rb->bodyID, JPH::Vec3(rb->pendingVelocity.x, rb->pendingVelocity.y, rb->pendingVelocity.z));
+                    rb->setVelocityNextFrame = false; // Clear it!
+                }
+            }
+        }
+
         const int cCollisionSteps = 3;
         m_physicsSystem->Update(deltaTime, collisionSteps, m_tempAllocator, m_jobSystem);
 
         // ==========================================
-        // PHASE 3: SYNC JOLT BACK TO THE ENGINE
-        // ==========================================
+// PHASE 3: READ BACK PHYSICS RESULTS
+// ==========================================
         for (auto& [id, entity] : stage.GetEntities()) {
-            auto* rigidBody = entity->GetModule<RigidBodyModule>();
+            auto* rb = entity->GetModule<RigidBodyModule>();
             auto* transform = entity->GetModule<TransformModule>();
 
-            if (rigidBody && transform && rigidBody->isInitialized && rigidBody->motionType != MotionType::Static) {
-                RVec3 position = bodyInterface.GetCenterOfMassPosition(rigidBody->bodyID);
-                Quat rotation = bodyInterface.GetRotation(rigidBody->bodyID);
+            if (!rb || !rb->isInitialized || !transform)
+                continue;
 
-                transform->SetPosition(glm::vec3(position.GetX(), position.GetY(), position.GetZ()));
-                transform->SetRotation(glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
-            }
+            // Static bodies never move — no need to read them back
+            if (rb->motionType == MotionType::Static)
+                continue;
+
+            JPH::BodyInterface& bodyInterface = m_physicsSystem->GetBodyInterface();
+
+            JPH::RVec3 pos = bodyInterface.GetPosition(rb->bodyID);
+            JPH::Quat  rot = bodyInterface.GetRotation(rb->bodyID);
+            JPH::Vec3  vel = bodyInterface.GetLinearVelocity(rb->bodyID);
+
+            // Use the "FromPhysics" setters — they set isDirty but NOT physicsDirty,
+            // so TransformProcess rebuilds the matrix without triggering a teleport next frame.
+            transform->SetPositionFromPhysics({ pos.GetX(), pos.GetY(), pos.GetZ() });
+            transform->SetRotationFromPhysics({ rot.GetX(), rot.GetY(), rot.GetZ(), rot.GetW() });
+
+            rb->velocity = { vel.GetX(), vel.GetY(), vel.GetZ() };
         }
     }
 }
@@ -477,4 +530,15 @@ void PhysicsProcess::Clear() {
     }
 
     m_activeBodies.clear();
+}
+
+void PhysicsProcess::WakeUpAllBodies() {
+    if (!m_physicsSystem) return;
+
+    JPH::BodyInterface& bodyInterface = m_physicsSystem->GetBodyInterface();
+
+    // Loop through all active bodies and force them awake so gravity works!
+    for (const auto& [entityID, bodyID] : m_activeBodies) {
+        bodyInterface.ActivateBody(bodyID);
+    }
 }

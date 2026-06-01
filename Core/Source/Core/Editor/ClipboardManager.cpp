@@ -141,7 +141,7 @@ std::vector<EntityID> ClipboardManager::Paste(Stage& stage, AssetManager& assetM
             r.modelPath = dto.render->modelPath;
 
             if (!dto.render->modelPath.empty()) {
-                assetManager.loadAsset(dto.render->modelPath);
+                assetManager.loadAssetAsync(dto.render->modelPath);
             }
         }
         if (dto.light) {
