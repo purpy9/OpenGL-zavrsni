@@ -171,20 +171,16 @@ void MangoEditor::OnUpdate(float deltaTime) {
                 if (!entity) continue;
 
                 if (auto* render = entity->GetModule<RenderModule>()) {
-
-                    // 1. WIRE UP THE MODEL POINTER
                     if (!render->modelPath.empty() && render->model == nullptr) {
-                        // If the editor already has this model in memory, hand it over!
                         if (m_ModelCache.find(render->modelPath) != m_ModelCache.end()) {
                             render->model = m_ModelCache[render->modelPath];
                         }
                     }
 
-                    // 2. WIRE UP THE MATERIAL POINTER
                     if (render->material == nullptr) {
                         render->material = std::make_shared<Material>();
                         render->material->shader = m_MainShader;
-                        render->material->data.albedoColor = glm::vec4(1.0f); // Default white
+                        render->material->data.albedoColor = glm::vec4(1.0f);
 
                         if (!render->materialPath.empty()) {
                             auto matData = MaterialLoader::loadMaterialData(render->materialPath);
@@ -207,6 +203,9 @@ void MangoEditor::OnUpdate(float deltaTime) {
 
         ScriptGlue::SetGameFocused(m_IsGameWindowFocused);
 
+        // 1. Bake UI Gizmo changes into the world matrix before Physics
+        m_TransformProcess->Update(m_Stage, deltaTime);
+
         m_PhysicsAccumulator += deltaTime;
         if (m_PhysicsAccumulator > 0.25f) m_PhysicsAccumulator = 0.25f;
 
@@ -222,8 +221,11 @@ void MangoEditor::OnUpdate(float deltaTime) {
             m_ScriptProcess->Update(m_Stage, deltaTime);
         }
 
-        // Normal Editor Loop
+        // 2. CRITICAL FIX: Bake Physics & Script changes! 
+        // This ensures child objects (like Cameras) instantly follow their physics parents without stuttering.
         m_TransformProcess->Update(m_Stage, deltaTime);
+
+        // Normal Editor Loop Updates
         m_AudioProcess->Update(m_Stage, m_EditorCamera.GetPosition(), m_EditorCamera.GetFront(), m_EditorCamera.GetUp());
 
         m_PhysicsProcess->DrawDebugColliders(m_Stage, m_SelectedEntities);
@@ -233,9 +235,14 @@ void MangoEditor::OnUpdate(float deltaTime) {
         bool forceAbort = ImGuizmo::IsUsing() || ImGuizmo::IsOver();
         bool isViewportHovered = false;
 
-        // Grab the Viewport panel to check if the mouse is inside it
         if (Panel* vpPanel = m_PanelManager.GetPanel("viewport")) {
             isViewportHovered = static_cast<ViewportPanel*>(vpPanel)->IsHovered();
+        }
+
+        // 3. CRITICAL FIX: Prevent Editor Camera from moving while Game Panel is focused
+        if (m_IsGameWindowFocused) {
+            isViewportHovered = false;
+            forceAbort = true;
         }
 
         m_EditorCamera.UpdateInput(glfwGetCurrentContext(), deltaTime, isViewportHovered, forceAbort);

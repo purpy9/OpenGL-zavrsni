@@ -6,9 +6,9 @@
 #include <Jolt/Physics/Body/BodyID.h>
 
 enum class MotionType {
-	Static,		// Doesn't move (Floors, Walls)
-	Kinematic,	// Moves only when YOU tell it to via code (Moving platforms)
-	Dynamic		// Fully affected by gravity and getting hit by other objects (Crates, players)
+    Static,		// Doesn't move (Floors, Walls)
+    Kinematic,	// Moves only when YOU tell it to via code (Moving platforms)
+    Dynamic		// Fully affected by gravity and getting hit by other objects (Crates, players)
 };
 
 struct RigidBodyModule : public Module {

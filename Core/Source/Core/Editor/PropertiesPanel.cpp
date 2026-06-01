@@ -275,7 +275,7 @@ void PropertiesPanel::Draw() {
         ImGui::Checkbox("Continuous Collision (CCD)", &rb->useCCD);
     }
 
-// Render
+    // Render
     if (auto* render = entity->GetModule<RenderModule>()) {
         drawModuleHeader(entity, "Render", true, [entity, render]() { entity->RemoveModuleInstance(render); });
 

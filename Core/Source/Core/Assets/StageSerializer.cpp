@@ -37,23 +37,23 @@ void StageSerializer::Save(Stage& stage, const std::string& filepath) {
             dto.render->castsShadows = r->castsShadows;
             dto.render->receivesShadows = r->receivesShadows;
         }
-        if (auto* l = entity->GetModule<LightModule>()) 
+        if (auto* l = entity->GetModule<LightModule>())
             dto.light = LightDTO{ static_cast<int>(l->type), l->color, l->intensity, l->enabled, l->castShadows, l->radius, l->cutOff, l->outerCutOff };
 
         if (auto* cam = entity->GetModule<CameraModule>()) {
             dto.camera = CameraDTO{ cam->fov, cam->nearPlane, cam->farPlane, cam->isPrimary };
         }
 
-        if (auto* rb = entity->GetModule<RigidBodyModule>()) 
+        if (auto* rb = entity->GetModule<RigidBodyModule>())
             dto.rigidBody = RigidBodyDTO{ static_cast<int>(rb->motionType), rb->mass, rb->friction, rb->restitution, rb->useCCD };
 
-        if (auto* bc = entity->GetModule<BoxColliderModule>()) 
+        if (auto* bc = entity->GetModule<BoxColliderModule>())
             dto.boxCollider = BoxColliderDTO{ bc->halfExtents, bc->offset };
 
-        if (auto* sc = entity->GetModule<SphereColliderModule>()) 
+        if (auto* sc = entity->GetModule<SphereColliderModule>())
             dto.sphereCollider = SphereColliderDTO{ sc->radius, sc->offset };
 
-        if (auto* cc = entity->GetModule<CapsuleColliderModule>()) 
+        if (auto* cc = entity->GetModule<CapsuleColliderModule>())
             dto.capsuleCollider = CapsuleColliderDTO{ cc->radius, cc->halfHeight, cc->offset, cc->isHorizontal };
 
         if (auto* sm = entity->GetModule<ScriptModule>())
